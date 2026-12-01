@@ -2,13 +2,18 @@
 # Os segredos NÃO ficam aqui: vão no campo "environment" do projeto na Hostinger.
 services:
   app:
-    build: https://github.com/gesteves-lang/escutanexo.git#main
+    image: python:3.12-slim
+    # Sem etapa de build: o iniciar.py baixa o código do GitHub a cada reinício.
+    command: ["python", "-c", "import urllib.request as u\nURL='https://raw.githubusercontent.com/gesteves-lang/escutanexo/main/deploy/iniciar.py'\ntry:\n    d = u.urlopen(URL, timeout=60).read(); open('/srv/iniciar.py', 'wb').write(d)\nexcept Exception as e:\n    print('Usando iniciar.py guardado:', e)\nexec(open('/srv/iniciar.py').read())"]
+    working_dir: /srv
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
       AMBIENTE: producao
+      PASTA_DADOS: /data
+      PIP_CACHE_DIR: /srv/pip
       SITE_URL: https://escutanexo.com
       DATABASE_URL: postgresql://nexo:${DB_SENHA}@db:5432/nexo
       SECRET_KEY: ${SECRET_KEY}
@@ -26,6 +31,7 @@ services:
       GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
     volumes:
       - dados:/data
+      - codigo:/srv
     labels:
       - traefik.enable=true
       - traefik.http.routers.nexoapp.rule=Host(`escutanexo.com`) || Host(`www.escutanexo.com`)
@@ -64,6 +70,7 @@ services:
     entrypoint: ["/bin/sh", "-c", "while true; do H=$$(TZ=America/Sao_Paulo date +%H); if [ \"$$H\" = \"03\" ]; then pg_dump -h db -U nexo nexo | gzip > /backups/nexo-$$(date +%F).sql.gz; ls -1t /backups/*.gz | tail -n +15 | xargs -r rm; sleep 3600; fi; sleep 600; done"]
 
 volumes:
+  codigo:
   dados:
   banco:
   backups:

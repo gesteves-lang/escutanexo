@@ -21,16 +21,17 @@
 {% block robos %}{% endblock %}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/app.css?v=2">
+<link rel="stylesheet" href="/static/css/app.css?v=3">
 {% block cabeca %}{% endblock %}
 </head>
 <body>
 <a class="pular" href="#principal">Pular para o conteúdo</a>
-<div class="ajuda" role="note">Este site não é serviço de emergência. Em crise, ligue <a href="tel:188">188 (CVV, 24h, gratuito)</a> · SAMU <a href="tel:192">192</a> · Mulher <a href="tel:180">180</a></div>
 <header class="topo">
   <div class="in">
     <a class="marca" href="/"><img src="/static/img/logo-nexo.png" alt="" width="40" height="40"><span><b>Rede Nexo</b><small>Psicologia, Psicanálise e Tecnologia</small></span></a>
-    <nav class="menu" aria-label="Principal">
+    {% if usuario %}<a class="bt peq so-celular atalho" href="{{ '/admin' if usuario.eh_admin else '/painel' }}">Minha área</a>{% else %}<a class="bt peq so-celular atalho" href="/entrar">Entrar</a>{% endif %}
+    <button class="abrir-menu" type="button" aria-expanded="false" aria-controls="menu-principal" aria-label="Abrir menu"><span></span><span></span><span></span></button>
+    <nav class="menu" id="menu-principal" aria-label="Principal">
       {% set caminho = request.url.path %}
       <a href="/" {% if caminho == '/' %}aria-current="page"{% endif %}>Início</a>
       <a href="/guilhermesteves" {% if caminho == '/guilhermesteves' %}aria-current="page"{% endif %}>Guilherme</a>
@@ -66,7 +67,8 @@
           <label class="check" style="flex-basis:100%"><input type="checkbox" name="consentimento" required> Autorizo receber e-mails da Rede Nexo. Posso sair quando quiser.</label>
         </form></div>
     </div>
-    <div class="fim">© {{ ANO() }} Rede Nexo · <a href="/privacidade">Privacidade</a> · <a href="/termos">Termos de uso</a> · <a href="/instalar">Instalar no celular</a> · Este site não substitui atendimento de emergência.</div>
+    <p class="ajuda-rodape" role="note">Este site não é serviço de emergência. Em crise, ligue <a href="tel:188">188 (CVV, 24h, gratuito)</a> · SAMU <a href="tel:192">192</a> · Mulher <a href="tel:180">180</a> · Polícia <a href="tel:190">190</a></p>
+    <div class="fim">© {{ ANO() }} Rede Nexo · <a href="/privacidade">Privacidade</a> · <a href="/termos">Termos de uso</a> · <a href="/instalar">Instalar no celular</a></div>
   </div>
 </footer>
 {% endblock %}
@@ -91,6 +93,7 @@
 })();
 </script>
 {% block scripts %}{% endblock %}
+<script>(function(){var b=document.querySelector('.abrir-menu'),m=document.getElementById('menu-principal');if(!b||!m)return;b.addEventListener('click',function(){var a=m.classList.toggle('aberto');b.setAttribute('aria-expanded',a?'true':'false');b.setAttribute('aria-label',a?'Fechar menu':'Abrir menu')})})();</script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}</script>
 </body>
 </html>

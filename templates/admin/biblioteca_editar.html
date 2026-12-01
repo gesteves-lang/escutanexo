@@ -7,7 +7,9 @@
   <div class="campo"><label for="titulo">Título</label><input id="titulo" type="text" name="titulo" value="{{ a.titulo if a else '' }}" required></div>
   <div class="campo"><label for="resumo">Resumo (aparece no Google e nos cartões)</label><input id="resumo" type="text" name="resumo" maxlength="300" value="{{ a.resumo if a else '' }}"></div>
   <div class="campo"><label for="tema">Tema</label><input id="tema" type="text" name="tema" value="{{ a.tema if a else 'relacionamentos' }}"></div>
-  <div class="campo"><label for="corpo">Texto (deixe uma linha em branco entre parágrafos)</label><textarea id="corpo" name="corpo" style="min-height:320px" required>{{ a.corpo if a else '' }}</textarea></div>
+  <div class="campo"><label for="video">Vídeo do YouTube (opcional)</label><input id="video" type="url" name="video" value="{{ ('https://youtu.be/' ~ a.video_youtube) if a and a.video_youtube else '' }}" placeholder="Cole aqui o link do vídeo">
+    <p class="ajuda-campo">No YouTube: abra o vídeo → Compartilhar → Copiar. O vídeo aparece no alto do texto.</p></div>
+  <div class="campo"><label for="corpo">Texto (deixe uma linha em branco entre parágrafos; pode ficar vazio se houver vídeo)</label><textarea id="corpo" name="corpo" style="min-height:320px">{{ a.corpo if a else '' }}</textarea></div>
   <label class="check"><input type="checkbox" name="publicado" {{ 'checked' if not a or a.publicado }}> Publicado</label>
   <p class="ajuda-campo">Lembrete das regras do CFP: sem promessa de resultado, sem depoimentos, sem diagnóstico.</p>
   <div class="acoes"><button class="bt esc" type="submit">Salvar</button>{% if a %}<button class="bt linha" name="acao" value="excluir" type="submit" onclick="return confirm('Excluir este texto?')">Excluir</button>{% endif %}</div>

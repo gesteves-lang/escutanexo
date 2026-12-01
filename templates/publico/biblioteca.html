@@ -5,7 +5,7 @@
   <div class="titulo"><h1>Biblioteca</h1><p>Textos de Guilherme e Gisele sobre relacionamentos, ansiedade, limites e escolhas.</p></div>
   <p class="acoes"><a class="bt {{ '' if not tema else 'linha' }} peq" href="/biblioteca">Todos</a>{% for t in temas %}<a class="bt {{ '' if t == tema else 'linha' }} peq" href="/biblioteca?tema={{ t }}">{{ t | capitalize }}</a>{% endfor %}</p>
   <div class="grade g3" style="margin-top:18px">
-  {% for a in artigos %}<a class="cartao" href="/biblioteca/{{ a.slug }}"><span class="selo">{{ a.tema }}</span><h3 style="margin-top:10px">{{ a.titulo }}</h3><p class="mudo">{{ a.resumo }}</p><p class="mudo" style="font-size:13.5px">{{ a.autor.nome_curto if a.autor else 'Rede Nexo' }}</p></a>
+  {% for a in artigos %}<a class="cartao" href="/biblioteca/{{ a.slug }}"><span class="selo">{{ a.tema }}</span>{% if a.video_youtube %} <span class="selo">vídeo</span>{% endif %}<h3 style="margin-top:10px">{{ a.titulo }}</h3><p class="mudo">{{ a.resumo }}</p><p class="mudo" style="font-size:13.5px">{{ a.autor.nome_curto if a.autor else 'Rede Nexo' }}</p></a>
   {% else %}<p>Nenhum texto publicado ainda.</p>{% endfor %}
   </div>
 </div></section>

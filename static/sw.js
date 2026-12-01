@@ -1,7 +1,7 @@
 /* Rede Nexo: permite instalar o site como aplicativo.
    Guarda só arquivos visuais (estilo e imagens). Páginas com dados pessoais nunca ficam guardadas no aparelho. */
 const VERSAO = 'nexo-v1';
-const BASICOS = ['/static/css/app.css?v=2', '/static/img/logo-nexo.png', '/static/img/icone-192.png', '/offline'];
+const BASICOS = ['/static/css/app.css?v=3', '/static/img/logo-nexo.png', '/static/img/icone-192.png', '/offline'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASICOS)).then(() => self.skipWaiting()));
 });

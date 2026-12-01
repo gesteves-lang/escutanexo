@@ -188,3 +188,24 @@ def test_folga_da_gisele_nao_mexe_no_guilherme(client, db):
     db.commit()
     assert dias_bloqueados(db, _prof(db).id, date(2030, 1, 1), date(2030, 1, 5)) == set()
     assert len(dias_bloqueados(db, gi.id, date(2030, 1, 1), date(2030, 1, 5))) == 5
+
+
+def test_profissional_marca_fora_do_expediente_paciente_nao_ve(client, db):
+    from datetime import date
+    prof = _prof(db)
+    p = Usuario(nome="Noite Exemplo", papel="paciente", profissional_id=prof.id)
+    db.add(p)
+    db.commit()
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    token = csrf_de(client, "/admin")
+    dia = date.today() + timedelta(days=(2 - date.today().weekday()) % 7 or 7)
+    r = client.post(f"/admin/pacientes/{p.id}", data={"csrf": token, "acao": "fixo", "data_inicio": dia.isoformat(),
+                                                      "hora": "20:30", "frequencia": "7"}, follow_redirects=False)
+    assert r.status_code == 303
+    r = client.post(f"/admin/pacientes/{p.id}", data={"csrf": token, "acao": "avulsa", "quando": f"{dia.isoformat()}T07:00"},
+                    follow_redirects=False)
+    assert r.status_code == 303
+    livres = [h.strftime("%H:%M") for d in horarios_livres(db, prof, dias=14) for h in d.horarios]
+    assert "20:30" not in livres and "07:00" not in livres
+    r = client.post(f"/admin/pacientes/{p.id}", data={"csrf": token, "acao": "avulsa", "quando": f"{dia.isoformat()}T07:00"})
+    assert r.status_code == 400

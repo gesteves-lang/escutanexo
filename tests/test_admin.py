@@ -202,3 +202,23 @@ def test_ajustes_chave_e_link(client, db):
     client.post("/admin/ajustes", data={"csrf": token, "acao": "chave", "anthropic_chave": ""})
     ajustes.limpar_cache()
     assert not ia_disponivel()
+
+
+def test_biblioteca_com_video_do_youtube(client, db):
+    from app.routers.admin import codigo_youtube
+    for link in ("https://youtu.be/dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10",
+                 "https://youtube.com/shorts/dQw4w9WgXcQ?si=x", "dQw4w9WgXcQ"):
+        assert codigo_youtube(link) == "dQw4w9WgXcQ"
+    assert codigo_youtube("https://vimeo.com/123") == ""
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    token = csrf_de(client, "/admin/biblioteca/novo")
+    r = client.post("/admin/biblioteca/novo", data={"csrf": token, "titulo": "Vídeo sobre ciúme", "corpo": "",
+                                                    "video": "https://youtu.be/dQw4w9WgXcQ", "tema": "relacionamentos",
+                                                    "publicado": "1"}, follow_redirects=False)
+    assert r.status_code == 303
+    pagina = client.get("/biblioteca/video-sobre-ciume").text
+    assert 'data-video="dQw4w9WgXcQ"' in pagina and "youtube-nocookie.com/embed/" in pagina
+    assert "vídeo" in client.get("/biblioteca").text
+    r = client.post("/admin/biblioteca/novo", data={"csrf": token, "titulo": "Errado", "video": "https://vimeo.com/1",
+                                                    "tema": "geral", "publicado": "1"})
+    assert r.status_code == 400

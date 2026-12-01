@@ -8,7 +8,16 @@
   <span class="selo">{{ artigo.tema }}</span>
   <h1 style="margin-top:12px">{{ artigo.titulo }}</h1>
   {% if artigo.autor %}<p class="mudo">Por {{ artigo.autor.nome }}, {{ artigo.autor.titulo | lower }}{% if artigo.autor.registro %} ({{ artigo.autor.registro }}){% endif %}</p>{% endif %}
-  <div class="corpo">{% for par in artigo.corpo.split('\n\n') %}<p>{{ par }}</p>{% endfor %}</div>
+  {% if artigo.video_youtube %}
+  <div class="video" data-video="{{ artigo.video_youtube }}">
+    <button type="button" class="video-capa" aria-label="Assistir ao vídeo: {{ artigo.titulo }}">
+      <img src="https://i.ytimg.com/vi/{{ artigo.video_youtube }}/hqdefault.jpg" alt="" loading="lazy" width="480" height="360">
+      <span class="video-play" aria-hidden="true"></span></button>
+    <p class="mudo" style="font-size:13.5px;margin-top:6px">O vídeo abre pelo YouTube ao tocar no botão.</p>
+  </div>
+  <script>document.querySelectorAll('.video .video-capa').forEach(function(b){b.addEventListener('click',function(){var w=b.parentNode,id=w.getAttribute('data-video');var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0';f.title='Vídeo';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.loading='lazy';w.replaceChild(f,b);});});</script>
+  {% endif %}
+  {% if artigo.corpo %}<div class="corpo">{% for par in artigo.corpo.split('\n\n') %}<p>{{ par }}</p>{% endfor %}</div>{% endif %}
   {% if artigo.autor %}<div class="cartao" style="margin-top:28px"><h3>Quer conversar sobre isso?</h3><p class="mudo">Atendimento online. Horários e valores pelo WhatsApp.</p>
   <a class="bt" href="https://wa.me/{{ artigo.autor.whatsapp }}">Falar com {{ artigo.autor.nome_curto }}</a></div>{% endif %}
 </article></div></section>

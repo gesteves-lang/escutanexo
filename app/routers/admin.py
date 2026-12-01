@@ -292,8 +292,8 @@ async def paciente_acao(paciente_id: int, request: Request, db: Session = Depend
             raise HTTPException(400, "Frequência inválida.")
         prof = db.get(Profissional, admin.profissional_id)
         inicio = combinar_local(dia, hora)
-        if not form.get("forcar") and not horario_esta_livre_para_fixo(db, prof, inicio, freq):
-            raise HTTPException(400, "Esse horário conflita com outro paciente ou está fora do seu horário de atendimento. "
+        if not form.get("forcar") and not horario_esta_livre_para_fixo(db, prof, inicio, freq, so_no_expediente=False):
+            raise HTTPException(400, "Esse horário conflita com outro paciente. "
                                      "Para casal ou exceção, marque 'marcar mesmo assim'.")
         for antigo in db.scalars(select(HorarioFixo).where(HorarioFixo.paciente_id == p.id, HorarioFixo.ativo.is_(True))):
             encerrar_horario_fixo(db, antigo)
@@ -314,6 +314,10 @@ async def paciente_acao(paciente_id: int, request: Request, db: Session = Depend
         except ValueError:
             raise HTTPException(400, "Data e hora inválidas.")
         inicio = utc(combinar_local(quando.date(), quando.time()))
+        from app.agenda import horario_ocupado
+
+        if not form.get("forcar") and horario_ocupado(db, admin.profissional_id, inicio):
+            raise HTTPException(400, "Já existe sessão nesse horário. Para marcar mesmo assim, marque 'marcar mesmo assim'.")
         db.add(Sessao(paciente_id=p.id, profissional_id=admin.profissional_id, inicio=inicio, fim=inicio + DURACAO,
                       origem="admin"))
     elif acao == "pagamento":
@@ -439,11 +443,15 @@ async def biblioteca_salvar(artigo_id: str, request: Request, db: Session = Depe
     a.titulo = (form.get("titulo") or "").strip()[:200]
     a.resumo = (form.get("resumo") or "").strip()[:300]
     a.corpo = (form.get("corpo") or "").strip()
+    link_video = (form.get("video") or "").strip()
+    a.video_youtube = codigo_youtube(link_video) if link_video else ""
+    if link_video and not a.video_youtube:
+        raise HTTPException(400, "Não reconheci esse link do YouTube. Copie o endereço do vídeo e cole de novo.")
     a.tema = _slugificar(form.get("tema") or "geral")[:40]
     a.publico = True  # decisão: todos os textos são públicos
     a.publicado = bool(form.get("publicado"))
-    if not a.titulo or not a.corpo:
-        raise HTTPException(400, "Título e texto são obrigatórios.")
+    if not a.titulo or not (a.corpo or a.video_youtube):
+        raise HTTPException(400, "Coloque um título e um texto ou um vídeo.")
     if not a.slug:
         base = _slugificar(a.titulo)
         slug, n = base, 2
@@ -453,6 +461,14 @@ async def biblioteca_salvar(artigo_id: str, request: Request, db: Session = Depe
         db.add(a)
     db.commit()
     return RedirectResponse("/admin/biblioteca?ok=1", status_code=303)
+
+
+def codigo_youtube(link: str) -> str:
+    """Aceita youtu.be/X, youtube.com/watch?v=X, /shorts/X, /embed/X, /live/X ou o próprio código."""
+    m = re.search(r"(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/))([A-Za-z0-9_-]{11})", link)
+    if m:
+        return m.group(1)
+    return link if re.fullmatch(r"[A-Za-z0-9_-]{11}", link) else ""
 
 
 # --- Importar ------------------------------------------------------------------

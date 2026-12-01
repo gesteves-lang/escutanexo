@@ -39,6 +39,32 @@ def _registrar(db: Session, usuario_id, canal, tipo, destino, sucesso, detalhe="
                            sucesso=sucesso, detalhe=detalhe[:500]))
 
 
+_CHAT_IDS: dict[str, str] = {}
+
+
+def _chat_id(destino: str, headers: dict) -> str | None:
+    """Pergunta ao WhatsApp qual é o endereço certo do número.
+
+    No Brasil, muitos celulares estão no WhatsApp sem o 9 extra (ex.: 55 31 9800-8712);
+    mandar para o formato errado "dá certo" mas a mensagem não chega.
+    """
+    if destino in _CHAT_IDS:
+        return _CHAT_IDS[destino]
+    try:
+        r = httpx.get(f"{config.WHATSAPP_API_URL.rstrip('/')}/api/contacts/check-exists",
+                      params={"phone": destino, "session": config.WHATSAPP_SESSAO}, headers=headers, timeout=20)
+        if r.status_code < 300:
+            dados = r.json()
+            if not dados.get("numberExists"):
+                return None
+            chat = dados.get("chatId") or f"{destino}@c.us"
+            _CHAT_IDS[destino] = chat
+            return chat
+    except (httpx.HTTPError, ValueError):
+        pass
+    return f"{destino}@c.us"  # sem resposta da verificação: tenta o formato padrão
+
+
 def enviar_whatsapp(numero: str, texto: str) -> tuple[bool, str]:
     destino = normalizar_whatsapp(numero)
     if not destino:
@@ -47,14 +73,19 @@ def enviar_whatsapp(numero: str, texto: str) -> tuple[bool, str]:
         log.info("WhatsApp desligado; mensagem para %s não enviada.", destino[-4:])
         return False, "whatsapp não configurado"
     headers = {"X-Api-Key": config.WHATSAPP_API_KEY} if config.WHATSAPP_API_KEY else {}
+    chat = _chat_id(destino, headers)
+    if chat is None:
+        return False, "número sem WhatsApp"
     try:
         r = httpx.post(
             f"{config.WHATSAPP_API_URL.rstrip('/')}/api/sendText",
-            json={"session": config.WHATSAPP_SESSAO, "chatId": f"{destino}@c.us", "text": texto},
+            json={"session": config.WHATSAPP_SESSAO, "chatId": chat, "text": texto},
             headers=headers,
             timeout=20,
         )
-        return r.status_code < 300, f"http {r.status_code}"
+        if r.status_code >= 300:
+            log.warning("WhatsApp recusou o envio: http %s %s", r.status_code, r.text[:200])
+        return r.status_code < 300, f"http {r.status_code} {chat.split('@')[0][-4:]}"
     except httpx.HTTPError as erro:
         return False, erro.__class__.__name__
 

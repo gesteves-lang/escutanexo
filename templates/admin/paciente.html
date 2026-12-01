@@ -17,13 +17,15 @@
     <details style="margin-top:12px"><summary><b>{{ 'Mudar' if fixos else 'Marcar' }} horário fixo</b></summary>
     <form method="post" class="grade g3" style="margin-top:10px;align-items:end"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="fixo">
       <div><label for="data_inicio">Primeira sessão</label><input id="data_inicio" type="date" name="data_inicio" min="{{ hoje.isoformat() }}" required></div>
-      <div><label for="hora">Hora</label><input id="hora" type="time" name="hora" step="3600" required></div>
+      <div><label for="hora">Hora</label><input id="hora" type="time" name="hora" step="300" required></div>
       <div><label for="frequencia">Frequência</label><select id="frequencia" name="frequencia"><option value="7">Semanal</option><option value="14">Quinzenal</option></select></div>
       <label class="check" style="grid-column:1/-1"><input type="checkbox" name="forcar"> Marcar mesmo assim se conflitar (ex.: casal no mesmo horário)</label>
       <div><button class="bt esc peq" type="submit">Salvar horário</button></div></form></details>
     <details style="margin-top:8px"><summary><b>Marcar sessão avulsa</b></summary>
     <form method="post" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="avulsa">
-      <input type="datetime-local" name="quando" step="3600" required style="max-width:260px"> <button class="bt esc peq" type="submit">Marcar</button></form></details>
+      <input type="datetime-local" name="quando" step="300" required style="max-width:260px"> <button class="bt esc peq" type="submit">Marcar</button>
+      <label class="check" style="margin-top:8px"><input type="checkbox" name="forcar"> Marcar mesmo assim se já houver sessão nesse horário</label>
+      <p class="ajuda-campo">Você pode marcar fora do seu horário de trabalho; os pacientes só veem horários dentro dele.</p></form></details>
   </div>
 
   <div class="cartao" style="margin-top:18px"><h3>Sessões</h3>

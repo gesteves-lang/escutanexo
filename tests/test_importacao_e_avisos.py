@@ -231,3 +231,26 @@ def test_teto_da_devolutiva(client, db, monkeypatch):
     monkeypatch.setitem(sys.modules, "anthropic", falso)
     assert ia.gerar_devolutiva("Hoje foi um dia comum.") == ""
     assert chamou == []
+
+
+def test_whatsapp_usa_o_endereco_certo_do_numero(monkeypatch):
+    import httpx
+
+    monkeypatch.setattr(config, "WHATSAPP_API_URL", "http://waha:3000")
+    notif._CHAT_IDS.clear()
+    enviados = []
+
+    class R:
+        def __init__(self, code, dados=None):
+            self.status_code, self._d, self.text = code, dados or {}, ""
+
+        def json(self):
+            return self._d
+
+    monkeypatch.setattr(httpx, "get", lambda url, **k: R(200, {"numberExists": True, "chatId": "553198008712@c.us"}))
+    monkeypatch.setattr(httpx, "post", lambda url, json, **k: (enviados.append(json["chatId"]) or R(201)))
+    ok, _ = notif.enviar_whatsapp("(31) 99800-8712", "oi")
+    assert ok and enviados == ["553198008712@c.us"]
+    monkeypatch.setattr(httpx, "get", lambda url, **k: R(200, {"numberExists": False}))
+    notif._CHAT_IDS.clear()
+    assert notif.enviar_whatsapp("31 90000-0000", "oi") == (False, "número sem WhatsApp")

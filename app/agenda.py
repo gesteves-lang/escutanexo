@@ -102,6 +102,10 @@ def horarios_do_dia(prof: Profissional, dia: date) -> list[datetime]:
     return sorted(inicios)
 
 
+def horario_ocupado(db: Session, profissional_id: int, inicio_utc: datetime) -> bool:
+    return _conflita(inicio_utc, _ocupados(db, profissional_id, inicio_utc, inicio_utc))
+
+
 def dias_bloqueados(db: Session, profissional_id: int, de: date, ate: date) -> set[date]:
     dias: set[date] = set()
     for b in db.scalars(select(Bloqueio).where(Bloqueio.profissional_id == profissional_id,
@@ -141,9 +145,13 @@ def horarios_livres(db: Session, prof: Profissional, dias: int = 21, a_partir: d
     return resultado
 
 
-def horario_esta_livre_para_fixo(db: Session, prof: Profissional, inicio_local: datetime, frequencia_dias: int) -> bool:
-    """Confere se o horário está livre em todas as próximas ocorrências."""
-    if inicio_local.astimezone(FUSO) not in horarios_do_dia(prof, inicio_local.astimezone(FUSO).date()):
+def horario_esta_livre_para_fixo(db: Session, prof: Profissional, inicio_local: datetime, frequencia_dias: int,
+                                  so_no_expediente: bool = True) -> bool:
+    """Confere se o horário está livre em todas as próximas ocorrências.
+
+    Pacientes só escolhem dentro do horário de trabalho; o/a profissional pode marcar fora dele.
+    """
+    if so_no_expediente and inicio_local.astimezone(FUSO) not in horarios_do_dia(prof, inicio_local.astimezone(FUSO).date()):
         return False
     de = utc(inicio_local)
     ate = de + timedelta(weeks=SEMANAS_GERADAS)

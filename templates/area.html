@@ -39,7 +39,8 @@
   </nav>
   <div class="conteudo">
     {% if not usuario %}<p class="aviso info">Você está usando sem conta: pode experimentar à vontade. Para <b>guardar</b> o que escrever, ou para <b>agendar</b>, é só <a href="/cadastro?proximo={{ request.url.path | urlencode }}">criar a sua conta</a> na hora.</p>{% endif %}
-    {% block area %}{% endblock %}</div>
+    {% block area %}{% endblock %}
+    {% if not usuario or not usuario.eh_admin %}<p class="ajuda-rodape area-sos" role="note">Em crise, ligue <a href="tel:188">188 (CVV, 24h)</a> · SAMU <a href="tel:192">192</a> · Mulher <a href="tel:180">180</a></p>{% endif %}</div>
 </div>
 {% endblock %}
 {% block rodape %}{% endblock %}

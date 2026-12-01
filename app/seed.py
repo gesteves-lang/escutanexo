@@ -50,6 +50,46 @@ ARTIGOS = [
 ]
 
 
+EBOOKS = [
+    {
+        "slug": "manual-das-emocoes",
+        "titulo": "Manual das emoções: por que sinto o que sinto?",
+        "tema": "autoconhecimento",
+        "autor": "giselesteves",
+        "arquivo": "/static/ebooks/manual-das-emocoes-gisele-miranda.pdf",
+        "capa": "/static/img/ebook-manual-das-emocoes.webp",
+        "resumo": "E-book gratuito de Gisele Miranda Esteves: um caminho para o autoconhecimento, a autoestima e "
+                  "relações mais saudáveis, com exercícios e um roteiro de 7 dias.",
+        "corpo": (
+            "Este e-book foi criado para ajudar você a compreender melhor suas emoções, reconhecer seus padrões "
+            "emocionais e descobrir o que seus sentimentos revelam sobre sua história, seus desejos e suas necessidades."
+            "\n\nAntes de tentar controlar o que você sente, aprenda a escutar. As emoções não são suas inimigas. "
+            "Elas fazem parte da experiência humana e podem sinalizar necessidades, limites, desejos, perdas, "
+            "expectativas e situações importantes para você. Escutá-las não significa obedecer a tudo o que elas pedem. "
+            "Significa reconhecer o que está acontecendo antes de escolher como agir."
+            "\n\nPense nas emoções como sinais, não como ordens. Três perguntas ajudam a começar: o que aconteceu "
+            "antes de eu me sentir assim? Que interpretação ou pensamento passou pela minha cabeça? Do que posso estar "
+            "precisando neste momento?"
+            "\n\nNo manual você encontra: como dar nome ao que sente (medo, receio, frustração, ressentimento, "
+            "vergonha), a necessidade que pode existir por trás de cada emoção, como as emoções aparecem nas relações, "
+            "um caminho para fortalecer a autoestima, o exercício \"pausa, nomeação e escolha\" e um roteiro de sete "
+            "dias para se escutar com mais atenção."
+            "\n\nVocê não precisa gostar de tudo o que sente para aprender com o que sente."
+        ),
+    },
+]
+
+
+def garantir_ebooks(db: Session) -> None:
+    """Cria na Biblioteca os e-books que ainda não existem (não mexe nos que já foram editados no admin)."""
+    profs = {p.slug: p for p in db.scalars(select(Profissional))}
+    for e in EBOOKS:
+        if db.scalar(select(Artigo.id).where(Artigo.slug == e["slug"])) is None and e["autor"] in profs:
+            dados = {k: v for k, v in e.items() if k != "autor"}
+            db.add(Artigo(**dados, autor_id=profs[e["autor"]].id, publico=True, publicado=True))
+    db.commit()
+
+
 def semear(db: Session) -> None:
     for dados in PROFISSIONAIS:
         prof = db.scalar(select(Profissional).where(Profissional.slug == dados["slug"]))
@@ -64,6 +104,7 @@ def semear(db: Session) -> None:
         for slug, titulo, tema, autor, resumo, corpo in ARTIGOS:
             db.add(Artigo(slug=slug, titulo=titulo, tema=tema, autor_id=profs[autor].id, resumo=resumo, corpo=corpo))
     db.commit()
+    garantir_ebooks(db)
 
 
 def _criar_admins(db: Session) -> None:

@@ -42,7 +42,7 @@
     {% if buscas_sem %}<h3 style="margin-top:16px;font-size:17px">Buscas sem resultado</h3>{{ lista(buscas_sem, "") }}
     <p class="ajuda-campo">Bons temas para um texto novo na Biblioteca: quem procurou isso não achou uma página pronta.</p>{% endif %}</div>
   <div class="cartao"><h3>Cliques</h3>
-    {{ lista(eventos, "Sem cliques registrados.", {"whatsapp": "WhatsApp", "telefone": "Telefone", "agendar": "Agendar (menu e botões)", "agendar_tema": "Agendar, numa página de tema", "agendar_temas": "Agendar, na lista de temas", "agendar_guia": "Agendar, num guia", "instalar": "Instalar o app", "ver_doctoralia": "Abriu as avaliações no Doctoralia", "ver_google": "Abriu o perfil no Google"}) }}</div>
+    {{ lista(eventos, "Sem cliques registrados.", {"whatsapp": "WhatsApp", "telefone": "Telefone", "agendar": "Agendar (menu e botões)", "agendar_tema": "Agendar, numa página de tema", "agendar_temas": "Agendar, na lista de temas", "agendar_guia": "Agendar, num guia", "instalar": "Instalar o app", "ver_doctoralia": "Abriu as avaliações no Doctoralia", "ver_google": "Abriu o perfil no Google", "baixar_ebook": "Baixou um e-book"}) }}</div>
   <div class="cartao"><h3>Aparelho</h3>
     {{ lista(dispositivos, "Sem dados ainda.") }}
     {% if campanhas %}<h3 style="margin-top:18px">Links com etiqueta</h3>{{ lista(campanhas, "") }}{% endif %}</div>

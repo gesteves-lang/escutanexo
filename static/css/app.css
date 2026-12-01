@@ -261,3 +261,4 @@ details.responsavel[open] summary{margin-bottom:10px}
 .so-celular-txt{display:none}
 @media(max-width:900px){.so-celular-txt{display:inline}}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ebook-baixar{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin:22px 0;padding:20px;border-radius:var(--raio);background:var(--painel);border:1px solid var(--linha)}.ebook-baixar img{width:160px;height:auto;border-radius:8px;box-shadow:var(--sombra)}.ebook-baixar>div{flex:1;min-width:220px}

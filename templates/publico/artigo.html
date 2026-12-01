@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}{{ artigo.titulo }} · Rede Nexo{% endblock %}
 {% block descricao %}{{ artigo.resumo }}{% endblock %}
-{% block cabeca %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":{{ artigo.titulo | tojson }},"author":{"@type":"Person","name":{{ (artigo.autor.nome if artigo.autor else 'Rede Nexo') | tojson }}},"datePublished":"{{ artigo.criado_em.date().isoformat() }}","publisher":{"@type":"Organization","name":"Rede Nexo"}}</script>{% endblock %}
+{% block cabeca %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"{{ 'Book' if artigo.arquivo else 'Article' }}",{% if artigo.arquivo %}"bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"inLanguage":"pt-BR","image":"{{ SITE_URL }}{{ artigo.capa }}","url":"{{ SITE_URL }}/biblioteca/{{ artigo.slug }}","name":{{ artigo.titulo | tojson }},{% endif %}"headline":{{ artigo.titulo | tojson }},"author":{"@type":"Person","name":{{ (artigo.autor.nome if artigo.autor else 'Rede Nexo') | tojson }}},"datePublished":"{{ artigo.criado_em.date().isoformat() }}","publisher":{"@type":"Organization","name":"Rede Nexo"}}</script>{% endblock %}
 {% block corpo %}
 <section class="secao branca"><div class="in"><article class="artigo">
   <p><a href="/biblioteca">← Biblioteca</a></p>
@@ -17,6 +17,11 @@
   </div>
   <script>document.querySelectorAll('.video .video-capa').forEach(function(b){b.addEventListener('click',function(){var w=b.parentNode,id=w.getAttribute('data-video');var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0';f.title='Vídeo';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.loading='lazy';w.replaceChild(f,b);});});</script>
   {% endif %}
+  {% if artigo.arquivo %}<div class="ebook-baixar">
+    {% if artigo.capa %}<img src="{{ artigo.capa }}" alt="Capa do e-book {{ artigo.titulo }}" width="240" height="339" loading="lazy">{% endif %}
+    <div><span class="selo">E-book gratuito · PDF</span><h2 style="font-size:24px;margin:10px 0 8px">Baixe o manual completo</h2>
+      <p class="mudo">Com os exercícios, o passo a passo e o roteiro de 7 dias para imprimir ou preencher.</p>
+      <a class="bt esc" href="{{ artigo.arquivo }}" download data-evento="baixar_ebook">Baixar o e-book</a></div></div>{% endif %}
   {% if artigo.corpo %}<div class="corpo">{% for par in artigo.corpo.split('\n\n') %}<p>{{ par }}</p>{% endfor %}</div>{% endif %}
   {% if artigo.autor %}<div class="cartao" style="margin-top:28px"><h3>Quer conversar sobre isso?</h3><p class="mudo">Atendimento online. Horários e valores pelo WhatsApp.</p>
   <a class="bt" href="https://wa.me/{{ artigo.autor.whatsapp }}">Falar com {{ artigo.autor.nome_curto }}</a></div>{% endif %}

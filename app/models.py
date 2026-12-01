@@ -310,6 +310,8 @@ class Artigo(Base):
     resumo: Mapped[str] = mapped_column(String(300), default="")
     corpo: Mapped[str] = mapped_column(Text)
     video_youtube: Mapped[str] = mapped_column(String(20), default="")  # código do vídeo (11 letras)
+    arquivo: Mapped[str] = mapped_column(String(200), default="")  # e-book para baixar (/static/ebooks/...)
+    capa: Mapped[str] = mapped_column(String(200), default="")  # imagem de capa (/static/img/...)
     tema: Mapped[str] = mapped_column(String(40), default="relacionamentos")
     autor_id: Mapped[int | None] = mapped_column(ForeignKey("profissionais.id"), nullable=True)
     publico: Mapped[bool] = mapped_column(Boolean, default=True)  # True: aberto a todos; False: só logados

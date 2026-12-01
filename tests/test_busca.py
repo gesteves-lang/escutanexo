@@ -28,3 +28,12 @@ def test_busca_conta_termo_generico_e_nao_guarda_numeros(client, db):
 def test_lupa_no_menu_e_searchaction(client):
     html = client.get("/").text
     assert 'href="/busca"' in html and "SearchAction" in html
+
+
+def test_ebook_da_gisele_na_biblioteca(client):
+    r = client.get("/biblioteca")
+    assert "Manual das emoções" in r.text and "e-book grátis" in r.text
+    a = client.get("/biblioteca/manual-das-emocoes")
+    assert a.status_code == 200 and "/static/ebooks/manual-das-emocoes-gisele-miranda.pdf" in a.text and '"Book"' in a.text
+    assert client.get("/static/ebooks/manual-das-emocoes-gisele-miranda.pdf").status_code == 200
+    assert "manual-das-emocoes" in client.get("/busca?q=emoções").text

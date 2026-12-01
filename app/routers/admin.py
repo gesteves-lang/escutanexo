@@ -695,7 +695,7 @@ def ajustes_ver(request: Request, admin: Usuario = Depends(exigir_admin)):
     gasto, chamadas = gasto_do_mes()
     return pagina(request, "admin/ajustes.html", {
         "aba": "ajustes", "tem_chave": bool(chave), "fim_chave": chave[-4:] if chave else "",
-        "link_avaliacao": ajustes.ler(f"link_avaliacao_{prof.slug}") if prof else "",
+        "link_avaliacao": __import__("app.config", fromlist=["link_avaliacao"]).link_avaliacao(prof.slug) if prof else "",
         "gasto": gasto, "chamadas": chamadas, "ok": request.query_params.get("ok"),
         "rep": __import__("app.reputacao", fromlist=["de"]).de(prof.slug) if prof else {},
         "tags": {k: ajustes.ler(k) for k in ("tag_gtm", "tag_ga4", "tag_ads", "tag_ads_whatsapp", "tag_ads_agendar",

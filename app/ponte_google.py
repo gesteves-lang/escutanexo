@@ -150,6 +150,8 @@ async def confirmar(request: Request, db: Session = Depends(get_db)):
             e.enviado_em = agora
     if dados.get("erros"):
         ajustes.gravar(db, "ponte_ultimos_erros", "\n".join(str(x)[:200] for x in dados["erros"][:10]))
+    elif dados.get("criados") or dados.get("emails") or dados.get("cancelados"):
+        ajustes.gravar(db, "ponte_ultimos_erros", "")
     _marcar_contato(db)
     db.commit()
     return {"ok": True}

@@ -66,12 +66,18 @@ SESSOES_ANTES_DE_PEDIR_AVALIACAO = 1  # WhatsApp depois da primeira sessão
 DIAS_EMAILS_AVALIACAO = (7, 30, 60, 90)
 
 
+LINKS_AVALIACAO_PADRAO = {
+    "guilhermesteves": "https://g.page/r/CXESb4_c-7BCEBM/review",
+    "giselesteves": "https://g.page/r/CTpwWw1FoHQ4EBM/review",
+}
+
+
 def link_avaliacao(slug: str | None) -> str:
     """Cada profissional tem o próprio Perfil no Google."""
     from app import ajustes
 
     return (ajustes.ler(f"link_avaliacao_{slug}") or _env(f"LINK_AVALIACAO_{(slug or '').upper()}")
-            or LINK_AVALIACAO_GOOGLE)
+            or LINKS_AVALIACAO_PADRAO.get(slug or "", "") or LINK_AVALIACAO_GOOGLE)
 
 # Enquanto a agenda do Theravus não for importada, o agendamento pelo site fica fechado
 # (evita alguém marcar num horário que já é de outro paciente). Ligar com AGENDA_ABERTA=1.

@@ -85,6 +85,7 @@ class Usuario(Base):
     origem_id: Mapped[str] = mapped_column(String(80), default="", index=True)
     aceitou_termos_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     aceita_novidades: Mapped[bool] = mapped_column(Boolean, default=False)
+    como_conheceu: Mapped[str] = mapped_column(String(40), default="")
     aceita_whatsapp: Mapped[bool] = mapped_column(Boolean, default=True)
     avaliacao_pedida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     avaliacao_emails: Mapped[int] = mapped_column(Integer, default=0)
@@ -321,6 +322,26 @@ class EmailFila(Base):
     texto: Mapped[str] = mapped_column(Text)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
     enviado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Visita(Base):
+    """Contagem anônima de visitas e cliques, por dia (sem cookie, sem IP, sem identificar ninguém)."""
+
+    __tablename__ = "visitas"
+    __table_args__ = (UniqueConstraint("dia", "tipo", "caminho", "origem", "utm_source", "utm_medium", "utm_campaign",
+                                       "evento", "dispositivo", name="uq_visita"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    dia: Mapped[date] = mapped_column(Date, index=True)
+    tipo: Mapped[str] = mapped_column(String(10))  # visita | evento
+    caminho: Mapped[str] = mapped_column(String(200), default="")
+    origem: Mapped[str] = mapped_column(String(60), default="")
+    utm_source: Mapped[str] = mapped_column(String(60), default="")
+    utm_medium: Mapped[str] = mapped_column(String(60), default="")
+    utm_campaign: Mapped[str] = mapped_column(String(80), default="")
+    evento: Mapped[str] = mapped_column(String(40), default="")
+    dispositivo: Mapped[str] = mapped_column(String(12), default="")
+    contagem: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class Ajuste(Base):

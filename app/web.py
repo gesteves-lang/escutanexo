@@ -72,6 +72,7 @@ templates.env.filters["tema_ld"] = lambda t: {"@type": "WebPage", "name": t["h1"
                                               "url": config.SITE_URL + "/terapia-online/" + t["slug"]}
 templates.env.globals.update(
     PROGRAMAS=PROGRAMAS,
+    COMO_CONHECEU=config.COMO_CONHECEU,
     EMOCOES_POR_SLUG=EMOCOES_POR_SLUG,
     SITE_URL=config.SITE_URL,
     GTM_ID=config.GTM_ID,

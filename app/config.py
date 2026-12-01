@@ -80,3 +80,8 @@ AGENDA_ABERTA = _env("AGENDA_ABERTA", "1") == "1"
 if PRODUCAO and (SECRET_KEY.startswith("dev-") or len(SECRET_KEY) < 32):
     raise RuntimeError("Defina SECRET_KEY (32+ caracteres aleatórios) antes de rodar em produção.")
 DIAS_PARA_ESCOLHER = 14  # quanto à frente a pessoa vê horários para marcar
+
+
+# Pergunta opcional no cadastro, para saber quais canais trazem pacientes
+COMO_CONHECEU = ["Google", "Instagram", "Indicação de alguém", "Doctoralia", "ChatGPT ou outra IA", "YouTube",
+                 "Já fui paciente", "Outro"]

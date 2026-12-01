@@ -1,0 +1,57 @@
+{% extends "area.html" %}
+{% block titulo %}Visitas e buscas · Rede Nexo{% endblock %}
+{% macro lista(itens, vazio, rotulos={}) -%}
+{% set topo = (itens[0][1] if itens else 1) %}
+{% for nome, n in itens %}<div class="linha-barra"><div class="lb-nome">{{ rotulos.get(nome, nome) }}</div><div class="lb-trilho"><div style="width:{{ (n * 100 / topo) | round(1) }}%"></div></div><div class="lb-n">{{ n }}</div></div>
+{% else %}<p class="mudo">{{ vazio }}</p>{% endfor %}
+{%- endmacro %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Visitas e buscas</h1>
+<p>De onde as pessoas chegam e o que leva ao contato. Contagem própria do site: sem cookie, sem IP guardado, ninguém é identificado.</p></div>
+<div style="display:flex;gap:6px">{% for d in (7, 30, 90) %}<a class="bt peq {{ '' if d == dias else 'linha' }}" href="?dias={{ d }}">{{ d }} dias</a>{% endfor %}</div></div>
+
+<div class="kpis">
+  <div class="cartao"><div class="numero">{{ total_visitas }}</div><div class="rotulo">páginas vistas</div></div>
+  <div class="cartao"><div class="numero">{{ entradas }}</div><div class="rotulo">chegadas de fora do site</div></div>
+  <div class="cartao"><div class="numero">{{ contatos }}</div><div class="rotulo">cliques no WhatsApp ou telefone</div></div>
+  <div class="cartao"><div class="numero">{{ agendar }}</div><div class="rotulo">cliques em agendar</div></div>
+  <div class="cartao"><div class="numero">{{ cadastros }}</div><div class="rotulo">contas criadas</div></div>
+  <div class="cartao"><div class="numero">{{ primeiras }}</div><div class="rotulo">primeiras sessões marcadas</div></div>
+</div>
+
+<div class="cartao" style="margin-bottom:18px"><h3>Páginas vistas por dia</h3>
+  <div class="serie" role="img" aria-label="Páginas vistas por dia nos últimos {{ dias }} dias">
+  {% for d, n in serie %}<div title="{{ d.strftime('%d/%m') }}: {{ n }}" style="height:{{ (n * 100 / maximo) | round(1) }}%"></div>{% endfor %}
+  </div>
+  <div class="serie-eixo"><span>{{ serie[0][0].strftime('%d/%m') }}</span><span>{{ serie[-1][0].strftime('%d/%m') }}</span></div>
+</div>
+
+<div class="grade g2" style="align-items:start">
+  <div class="cartao"><h3>De onde chegam</h3>
+    {{ lista(origens, "Ainda sem visitas de fora do site.", {"direto": "Digitou o endereço ou link salvo", "google": "Busca do Google", "bing": "Busca do Bing", "instagram": "Instagram", "whatsapp": "Link no WhatsApp", "chatgpt e IAs": "ChatGPT e outras IAs"}) }}
+    <p class="ajuda-campo">Para saber qual post trouxe a visita, use links com etiqueta (veja abaixo).</p></div>
+  <div class="cartao"><h3>Como conheceu (no cadastro)</h3>
+    {{ lista(como_conheceu, "Ninguém se cadastrou neste período.") }}</div>
+  <div class="cartao"><h3>Páginas por onde as pessoas entram</h3>
+    {{ lista(paginas, "Sem dados ainda.") }}
+    <p class="ajuda-campo">As páginas de temas e guias são feitas para aparecer no Google. Se elas sobem aqui, a busca está funcionando.</p></div>
+  <div class="cartao"><h3>Páginas que levam ao contato</h3>
+    {{ lista(eventos_paginas, "Ninguém clicou em contato ou agendar ainda.") }}</div>
+  <div class="cartao"><h3>Cliques</h3>
+    {{ lista(eventos, "Sem cliques registrados.", {"whatsapp": "WhatsApp", "telefone": "Telefone", "agendar": "Agendar (menu e botões)", "agendar_tema": "Agendar, numa página de tema", "agendar_temas": "Agendar, na lista de temas", "agendar_guia": "Agendar, num guia", "instalar": "Instalar o app"}) }}</div>
+  <div class="cartao"><h3>Aparelho</h3>
+    {{ lista(dispositivos, "Sem dados ainda.") }}
+    {% if campanhas %}<h3 style="margin-top:18px">Links com etiqueta</h3>{{ lista(campanhas, "") }}{% endif %}</div>
+</div>
+
+<div class="cartao" style="margin-top:18px"><h3>Links com etiqueta para usar nas redes</h3>
+<p>Coloque estes links no lugar do endereço simples. Assim esta página mostra de onde veio cada visita.</p>
+<ul class="links-utm">
+  <li><b>Bio do Instagram:</b> <code>{{ SITE_URL }}/?utm_source=instagram&amp;utm_medium=bio</code></li>
+  <li><b>Story ou post do Instagram:</b> <code>{{ SITE_URL }}/?utm_source=instagram&amp;utm_medium=story</code></li>
+  <li><b>Perfil da Empresa no Google:</b> <code>{{ SITE_URL }}/?utm_source=google&amp;utm_medium=perfil</code></li>
+  <li><b>Doctoralia:</b> <code>{{ SITE_URL }}/?utm_source=doctoralia&amp;utm_medium=perfil</code></li>
+  <li><b>Status ou lista do WhatsApp:</b> <code>{{ SITE_URL }}/?utm_source=whatsapp&amp;utm_medium=status</code></li>
+</ul>
+<p class="ajuda-campo">Para um tema específico, troque o "/" pelo endereço da página, por exemplo <code>/terapia-online/ansiedade?utm_source=instagram&amp;utm_medium=story</code>.</p></div>
+{% endblock %}

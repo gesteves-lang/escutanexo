@@ -33,6 +33,9 @@ router = APIRouter()
 EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 
+from app.config import COMO_CONHECEU  # noqa: E402
+
+
 def _destino_seguro(proximo: str | None, usuario: Usuario) -> str:
     if proximo and proximo.startswith("/") and not proximo.startswith("//") and "\\" not in proximo:
         return proximo
@@ -72,7 +75,7 @@ def cadastro_form(request: Request, para: str = "", proximo: str = "", guardar: 
 @router.post("/cadastro")
 async def cadastro_enviar(request: Request, db: Session = Depends(get_db)):
     form = await request.form()
-    f = {k: (form.get(k) or "").strip() for k in ("nome", "email", "whatsapp", "cpf", "profissional")}
+    f = {k: (form.get(k) or "").strip() for k in ("nome", "email", "whatsapp", "cpf", "profissional", "como_conheceu")}
     f["email"] = f["email"].lower()
     erro = None
     if form.get("site"):
@@ -107,7 +110,8 @@ async def cadastro_enviar(request: Request, db: Session = Depends(get_db)):
     u = Usuario(nome=f["nome"], email=f["email"], senha_hash=hash_senha(form["senha"]), papel="paciente",
                 whatsapp=normalizar_whatsapp(f["whatsapp"]), cpf=re.sub(r"\D", "", f["cpf"]),
                 profissional_id=prof_id, aceitou_termos_em=datetime.now(timezone.utc),
-                aceita_novidades=bool(form.get("novidades")), origem="cadastro")
+                aceita_novidades=bool(form.get("novidades")), origem="cadastro",
+                como_conheceu=(form.get("como_conheceu") or "")[:40] if (form.get("como_conheceu") or "") in COMO_CONHECEU else "")
     db.add(u)
     db.commit()
     proximo = form.get("proximo") or ""

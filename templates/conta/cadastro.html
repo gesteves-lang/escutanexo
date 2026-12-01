@@ -21,6 +21,8 @@
   <div class="campo"><label for="senha">Crie uma senha</label><input id="senha" type="password" name="senha" autocomplete="new-password" minlength="8" required>
     <p class="ajuda-campo">Pelo menos 8 caracteres, com letras e números.</p></div>
   <div class="campo"><label for="confirmar">Repita a senha</label><input id="confirmar" type="password" name="confirmar" autocomplete="new-password" required></div>
+  <div class="campo"><label for="como_conheceu">Como conheceu a Rede Nexo? <span class="mudo">(opcional)</span></label>
+    <select id="como_conheceu" name="como_conheceu"><option value="">Prefiro não dizer</option>{% for c in COMO_CONHECEU %}<option{% if f and f.como_conheceu == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
   <label class="check"><input type="checkbox" name="maior_idade" required> Tenho 18 anos ou mais.</label>
   <label class="check"><input type="checkbox" name="termos" required> Li e concordo com os <a href="/termos" target="_blank">termos de uso</a> e a <a href="/privacidade" target="_blank">política de privacidade</a>, inclusive sobre o tratamento de dados de saúde nos programas.</label>
   <label class="check"><input type="checkbox" name="novidades"> Quero receber textos novos por e-mail (opcional).</label>

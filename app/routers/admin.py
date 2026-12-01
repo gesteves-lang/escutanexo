@@ -9,7 +9,7 @@ import csv
 import io
 import json
 import re
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from urllib.parse import quote
 
@@ -550,6 +550,58 @@ async def folgas_acao(request: Request, db: Session = Depends(get_db), admin: Us
     if form.get("avisar"):
         avisar_folga(afetadas)
     return RedirectResponse(f"/admin/folgas?n={len(afetadas)}", status_code=303)
+
+
+# --- Visitas e buscas (medição própria, sem cookie) ----------------------------
+
+@router.get("/visitas")
+def visitas(request: Request, dias: int = 30, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    from collections import Counter
+    from datetime import timedelta as _td
+
+    from app.agenda import agora_utc, local
+    from app.models import Visita
+
+    dias = dias if dias in (7, 30, 90) else 30
+    hoje = local(agora_utc()).date()
+    desde = hoje - _td(days=dias - 1)
+    linhas = db.scalars(select(Visita).where(Visita.dia >= desde)).all()
+    vis = [v for v in linhas if v.tipo == "visita"]
+    eve = [v for v in linhas if v.tipo == "evento"]
+
+    def soma(lista, chave):
+        c = Counter()
+        for v in lista:
+            c[chave(v)] += v.contagem
+        return c.most_common()
+
+    por_dia = dict(soma(vis, lambda v: v.dia))
+    serie = [(desde + _td(days=i), por_dia.get(desde + _td(days=i), 0)) for i in range(dias)]
+    externas = [v for v in vis if v.origem != "interno"]
+    campanhas = [(f"{a} / {b}" + (f" / {c}" if c else ""), n) for (a, b, c), n in
+                 soma([v for v in vis if v.utm_source], lambda v: (v.utm_source, v.utm_medium, v.utm_campaign))]
+    inicio_utc = datetime.combine(desde, datetime.min.time()).replace(tzinfo=timezone.utc) - _td(hours=3)
+    cadastros = db.scalars(select(Usuario).where(Usuario.papel == "paciente", Usuario.origem == "cadastro",
+                                                 Usuario.criado_em >= inicio_utc)).all()
+    primeiras = db.scalar(select(func.count(Sessao.id)).where(Sessao.origem == "primeira",
+                                                               Sessao.criado_em >= inicio_utc)) or 0
+    total_visitas = sum(n for _, n in serie)
+    contatos = sum(v.contagem for v in eve if v.evento in ("whatsapp", "telefone"))
+    agendar = sum(v.contagem for v in eve if v.evento.startswith("agendar"))
+    return pagina(request, "admin/visitas.html", {
+        "aba": "visitas", "dias": dias, "serie": serie, "maximo": max([n for _, n in serie] + [1]),
+        "total_visitas": total_visitas, "entradas": sum(v.contagem for v in externas),
+        "contatos": contatos, "agendar": agendar, "cadastros": len(cadastros), "primeiras": primeiras,
+        "origens": soma(externas, lambda v: v.origem)[:12],
+        "paginas": soma(externas, lambda v: v.caminho)[:15],
+        "todas_paginas": soma(vis, lambda v: v.caminho)[:15],
+        "eventos": soma(eve, lambda v: v.evento),
+        "eventos_paginas": soma([v for v in eve if v.evento in ("whatsapp", "telefone") or v.evento.startswith("agendar")],
+                                lambda v: v.caminho)[:10],
+        "dispositivos": soma(vis, lambda v: v.dispositivo or "não informado"),
+        "campanhas": campanhas[:10],
+        "como_conheceu": Counter(u.como_conheceu or "Não respondeu" for u in cadastros).most_common(),
+    })
 
 
 # --- Ajustes (chave da devolutiva, link de avaliação) -------------------------

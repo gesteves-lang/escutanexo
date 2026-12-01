@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titulo %}{{ t.title }}{% endblock %}
+{% block descricao %}{{ t.descricao }}{% endblock %}
+{% block cabeca %}<script type="application/ld+json">{{ {
+ "@context": "https://schema.org",
+ "@graph": [
+  {"@type": "WebPage", "@id": SITE_URL ~ "/terapia-online/" ~ t.slug, "name": t.h1, "description": t.descricao, "inLanguage": "pt-BR",
+   "about": {"@type": "Thing", "name": t.nome},
+   "author": [{"@type": "Person", "name": "Guilherme Esteves Sacramento", "jobTitle": "Psicólogo e psicanalista", "identifier": "CRP 04/40972", "url": SITE_URL ~ "/guilhermesteves"},
+              {"@type": "Person", "name": "Gisele Miranda Esteves", "jobTitle": "Psicanalista", "url": SITE_URL ~ "/giselesteves"}],
+   "publisher": {"@type": "Organization", "name": "Rede Nexo", "url": SITE_URL}},
+  {"@type": "BreadcrumbList", "itemListElement": [
+   {"@type": "ListItem", "position": 1, "name": "Início", "item": SITE_URL ~ "/"},
+   {"@type": "ListItem", "position": 2, "name": "Terapia online", "item": SITE_URL ~ "/terapia-online"},
+   {"@type": "ListItem", "position": 3, "name": t.nome, "item": SITE_URL ~ "/terapia-online/" ~ t.slug}]},
+  {"@type": "FAQPage", "mainEntity": t.faq | map("faq_ld") | list}
+ ]} | tojson }}</script>{% endblock %}
+{% block corpo %}
+<section class="hero hero-tema"><div class="in" style="grid-template-columns:1fr">
+  <div>
+    <nav class="migalhas" aria-label="Você está em"><a href="/">Início</a> › <a href="/terapia-online">Terapia online</a> › <span>{{ t.nome }}</span></nav>
+    <h1>{{ t.h1 }}</h1>
+    {% for p in t.intro %}<p class="lead">{{ p }}</p>{% endfor %}
+    <div class="acoes"><a class="bt" href="/agendar" data-evento="agendar_tema">Marcar a primeira sessão</a><a class="bt claro" href="#quem-atende">Quem atende</a></div>
+  </div>
+</div></section>
+
+<section class="secao branca"><div class="in grade g2 tema-corpo">
+  <div>
+    <h2>Como costuma aparecer</h2>
+    <ul class="lista-check">{% for a in t.aparece %}<li>{{ a }}</li>{% endfor %}</ul>
+    <p class="mudo" style="font-size:14.5px">Esta lista não serve para diagnóstico: ela só descreve situações comuns. Cada história é única.</p>
+  </div>
+  <div>
+    <h2>Como a terapia trabalha</h2>
+    {% for p in t.ajuda %}<p>{{ p }}</p>{% endfor %}
+  </div>
+</div></section>
+
+{% if t.urgente %}<section class="secao" style="padding-block:0 8px"><div class="in"><p class="aviso risco" role="note"><b>Importante:</b> {{ t.urgente }}</p></div></section>{% endif %}
+
+<section class="secao creme" id="quem-atende"><div class="in">
+  <div class="titulo"><h2>Quem atende</h2><p>Atendimento 100% online, por videochamada, para adultos de qualquer lugar do Brasil e brasileiros no exterior.</p></div>
+  <div class="grade g2">{% for prof in profs %}
+    <div class="cartao prof">
+      <img src="/static/img/{{ 'guilherme' if prof.slug == 'guilhermesteves' else 'gisele' }}-retrato.jpg" alt="{{ prof.nome }}" width="150" height="188" loading="lazy">
+      <div><h3>{{ prof.nome }}</h3><p class="mudo">{{ prof.titulo }}{% if prof.registro %} · {{ prof.registro }}{% endif %}<br>{{ prof.publico }} · online</p>
+      <div class="acoes"><a class="bt peq" href="/agendar/{{ prof.slug }}" data-evento="agendar_tema">Ver horários</a><a class="bt linha peq" href="https://wa.me/{{ prof.whatsapp }}" data-evento="whatsapp">WhatsApp</a></div></div>
+    </div>{% endfor %}</div>
+</div></section>
+
+<section class="secao branca"><div class="in" style="max-width:860px">
+  <h2>Perguntas frequentes</h2>
+  <div class="faq">{% for q, r in t.faq %}<details><summary>{{ q }}</summary><p>{{ r }}</p></details>{% endfor %}</div>
+  {% if relacionados %}<h3 style="margin-top:34px">Temas relacionados</h3>
+  <div class="chips">{% for r in relacionados %}<a class="chip" href="/terapia-online/{{ r.slug }}">{{ r.nome }}</a>{% endfor %}</div>{% endif %}
+  <p class="mudo" style="font-size:13.5px;margin-top:30px">Texto escrito por Guilherme Esteves Sacramento, psicólogo e psicanalista (CRP 04/40972), e Gisele Miranda Esteves, psicanalista. Atualizado em {{ atualizado }}. As informações desta página não substituem uma avaliação profissional.</p>
+</div></section>
+
+<section class="faixa"><div class="in"><div><h2>Quer conversar sobre isso?</h2><p>A primeira sessão é para nos conhecermos. Valores e horários são combinados antes de começar.</p></div>
+<div class="acoes"><a class="bt" href="/agendar" data-evento="agendar_tema">Marcar pelo site</a><a class="bt claro" href="https://wa.me/5531998008712" data-evento="whatsapp">Falar pelo WhatsApp</a></div></div></section>
+{% endblock %}

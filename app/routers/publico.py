@@ -22,7 +22,8 @@ router = APIRouter()
 def inicio(request: Request, db: Session = Depends(get_db), usuario: Usuario | None = Depends(usuario_atual)):
     artigos = db.scalars(select(Artigo).where(Artigo.publicado.is_(True), Artigo.publico.is_(True))
                          .order_by(Artigo.criado_em.desc()).limit(3)).all()
-    return pagina(request, "publico/inicio.html", {"profissionais": profissionais(db), "artigos": artigos})
+    from app.conteudo_temas import TEMAS
+    return pagina(request, "publico/inicio.html", {"profissionais": profissionais(db), "artigos": artigos, "temas": TEMAS})
 
 
 @router.get("/guilhermesteves")
@@ -34,7 +35,9 @@ def perfil(request: Request, db: Session = Depends(get_db), usuario: Usuario | N
         raise HTTPException(404)
     artigos = db.scalars(select(Artigo).where(Artigo.autor_id == prof.id, Artigo.publicado.is_(True),
                                               Artigo.publico.is_(True)).order_by(Artigo.criado_em.desc()).limit(4)).all()
-    return pagina(request, f"publico/perfil_{slug}.html", {"prof": prof, "artigos": artigos})
+    from app.conteudo_temas import TEMAS
+    temas = [t for t in TEMAS if not t.get("quem") or slug in t["quem"]]
+    return pagina(request, f"publico/perfil_{slug}.html", {"prof": prof, "artigos": artigos, "temas": temas})
 
 
 @router.get("/programas")
@@ -113,13 +116,49 @@ def robots():
             f"Disallow: /acesso\nSitemap: {config.SITE_URL}/sitemap.xml\n")
 
 
+# --- Temas (o que leva à terapia) e guias: páginas para quem pesquisa no Google ----------
+
+@router.get("/terapia-online")
+def temas(request: Request):
+    from app.conteudo_temas import GRUPOS, GUIAS, TEMAS
+    return pagina(request, "publico/temas.html", {"temas": TEMAS, "grupos": GRUPOS, "guias": GUIAS})
+
+
+@router.get("/terapia-online/{slug}")
+def tema(slug: str, request: Request, db: Session = Depends(get_db)):
+    from app.conteudo_temas import ATUALIZADO, TEMAS_POR_SLUG
+    t = TEMAS_POR_SLUG.get(slug)
+    if not t:
+        raise HTTPException(404)
+    profs = [p for p in profissionais(db) if not t.get("quem") or p.slug in t["quem"]]
+    relacionados = [TEMAS_POR_SLUG[r] for r in t.get("relacionados", []) if r in TEMAS_POR_SLUG]
+    return pagina(request, "publico/tema.html", {"t": t, "profs": profs, "relacionados": relacionados,
+                                                 "atualizado": ATUALIZADO})
+
+
+@router.get("/guia/{slug}")
+def guia(slug: str, request: Request, db: Session = Depends(get_db)):
+    from app.conteudo_temas import ATUALIZADO, GUIAS, GUIAS_POR_SLUG, TEMAS
+    g = GUIAS_POR_SLUG.get(slug)
+    if not g:
+        raise HTTPException(404)
+    outros = [x for x in GUIAS if x["slug"] != slug]
+    return pagina(request, "publico/guia.html", {"g": g, "outros": outros, "temas": TEMAS[:10],
+                                                 "profs": profissionais(db), "atualizado": ATUALIZADO})
+
+
 @router.get("/sitemap.xml")
 def sitemap(db: Session = Depends(get_db)):
-    urls = ["/", "/guilhermesteves", "/giselesteves", "/programas", "/biblioteca", "/privacidade", "/termos"]
+    from app.conteudo_temas import GUIAS, TEMAS
+    urls = ["/", "/guilhermesteves", "/giselesteves", "/terapia-online", "/programas", "/biblioteca", "/instalar",
+            "/privacidade", "/termos"]
+    urls += [f"/terapia-online/{t['slug']}" for t in TEMAS] + [f"/guia/{g['slug']}" for g in GUIAS]
     urls += [f"/programas/{p['slug']}" for p in PROGRAMAS]
     urls += [f"/biblioteca/{a.slug}" for a in db.scalars(
         select(Artigo).where(Artigo.publicado.is_(True), Artigo.publico.is_(True)))]
-    corpo = "".join(f"<url><loc>{config.SITE_URL}{u}</loc></url>" for u in urls)
+    from datetime import date
+    hoje = date.today().isoformat()
+    corpo = "".join(f"<url><loc>{config.SITE_URL}{u}</loc><lastmod>{hoje}</lastmod></url>" for u in urls)
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{corpo}</urlset>'
     return Response(xml, media_type="application/xml")
 

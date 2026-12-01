@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}{{ g.title }} · Rede Nexo{% endblock %}
+{% block descricao %}{{ g.descricao }}{% endblock %}
+{% block cabeca %}<script type="application/ld+json">{{ {
+ "@context": "https://schema.org",
+ "@graph": [
+  {"@type": "Article", "headline": g.h1, "description": g.descricao, "inLanguage": "pt-BR", "mainEntityOfPage": SITE_URL ~ "/guia/" ~ g.slug,
+   "author": {"@type": "Person", "name": "Guilherme Esteves Sacramento", "jobTitle": "Psicólogo e psicanalista", "identifier": "CRP 04/40972"},
+   "publisher": {"@type": "Organization", "name": "Rede Nexo", "logo": {"@type": "ImageObject", "url": SITE_URL ~ "/static/img/icone-512.png"}}},
+  {"@type": "BreadcrumbList", "itemListElement": [
+   {"@type": "ListItem", "position": 1, "name": "Início", "item": SITE_URL ~ "/"},
+   {"@type": "ListItem", "position": 2, "name": "Terapia online", "item": SITE_URL ~ "/terapia-online"},
+   {"@type": "ListItem", "position": 3, "name": g.h1, "item": SITE_URL ~ "/guia/" ~ g.slug}]},
+  {"@type": "FAQPage", "mainEntity": g.faq | map("faq_ld") | list}
+ ]} | tojson }}</script>{% endblock %}
+{% block corpo %}
+<section class="secao branca"><div class="in" style="max-width:860px"><article class="artigo">
+  <nav class="migalhas" aria-label="Você está em"><a href="/">Início</a> › <a href="/terapia-online">Terapia online</a> › <span>Guia</span></nav>
+  <h1 style="margin-top:12px">{{ g.h1 }}</h1>
+  <p class="lead" style="color:var(--mudo)">{{ g.descricao }}</p>
+  {% for titulo, pars in g.secoes %}<h2>{{ titulo }}</h2>{% for p in pars %}<p>{{ p }}</p>{% endfor %}{% endfor %}
+  <h2>Perguntas frequentes</h2>
+  <div class="faq">{% for q, r in g.faq %}<details><summary>{{ q }}</summary><p>{{ r }}</p></details>{% endfor %}</div>
+  <div class="cartao" style="margin-top:28px"><h3>Quer começar?</h3><p class="mudo">A primeira sessão é para nos conhecermos. Atendimento online para adultos e casais.</p>
+  <div class="acoes"><a class="bt" href="/agendar" data-evento="agendar_guia">Marcar a primeira sessão</a><a class="bt linha" href="https://wa.me/5531998008712" data-evento="whatsapp">WhatsApp</a></div></div>
+  <h3 style="margin-top:34px">Temas que atendemos</h3>
+  <div class="chips">{% for t in temas %}<a class="chip" href="/terapia-online/{{ t.slug }}">{{ t.nome }}</a>{% endfor %}<a class="chip" href="/terapia-online">Ver todos</a></div>
+  <h3 style="margin-top:28px">Outros guias</h3>
+  <ul>{% for o in outros %}<li><a href="/guia/{{ o.slug }}">{{ o.h1 }}</a></li>{% endfor %}</ul>
+  <p class="mudo" style="font-size:13.5px;margin-top:24px">Escrito por Guilherme Esteves Sacramento, psicólogo e psicanalista (CRP 04/40972). Atualizado em {{ atualizado }}.</p>
+</article></div></section>
+{% endblock %}

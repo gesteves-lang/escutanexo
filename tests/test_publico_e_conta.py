@@ -144,3 +144,36 @@ def test_aplicativo_instalavel(client):
     assert 'rel="manifest"' in client.get("/").text
     for f in ("icone-192.png", "icone-512.png", "apple-touch-icon.png"):
         assert client.get(f"/static/img/{f}").status_code == 200
+
+
+def test_paginas_de_temas_e_guias_para_o_google(client):
+    import json, re
+    from app.conteudo_temas import GUIAS, TEMAS
+    assert len(TEMAS) >= 20
+    hub = client.get("/terapia-online")
+    assert hub.status_code == 200
+    for t in TEMAS:
+        r = client.get(f"/terapia-online/{t['slug']}")
+        assert r.status_code == 200, t["slug"]
+        assert f"<title>{t['title']}</title>" in r.text.replace("&amp;", "&")
+        blocos = re.findall(r'<script type="application/ld\+json">(.*?)</script>', r.text, re.S)
+        dados = json.loads(blocos[0])
+        tipos = {g["@type"] for g in dados["@graph"]}
+        assert {"WebPage", "BreadcrumbList", "FAQPage"} <= tipos
+        assert f'href="/terapia-online/{t["slug"]}"' in hub.text
+        # regras do CFP: sem promessas de cura
+        texto = " ".join(t["intro"] + t["ajuda"] + [r for _, r in t["faq"]]).lower()
+        for proibido in ("garantimos", "cura garantida", "resultado garantido", "100%"):
+            assert proibido not in texto, (t["slug"], proibido)
+    for g in GUIAS:
+        r = client.get(f"/guia/{g['slug']}")
+        assert r.status_code == 200
+        json.loads(re.findall(r'<script type="application/ld\+json">(.*?)</script>', r.text, re.S)[0])
+    assert client.get("/terapia-online/nao-existe").status_code == 404
+    mapa = client.get("/sitemap.xml").text
+    assert "/terapia-online/ansiedade" in mapa and "/guia/como-funciona-a-terapia-online" in mapa and "<lastmod>" in mapa
+    inicio = client.get("/").text
+    json.loads(re.findall(r'<script type="application/ld\+json">(.*?)</script>', inicio, re.S)[0])
+    assert 'href="/terapia-online/terapia-de-casal"' in inicio
+    for tema, quem in (("terapia-de-casal", "Guilherme"), ("maternidade", "Gisele")):
+        assert quem in client.get(f"/terapia-online/{tema}").text

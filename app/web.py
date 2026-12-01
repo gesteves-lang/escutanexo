@@ -66,6 +66,10 @@ templates.env.filters["data"] = _f_data
 templates.env.filters["hora"] = _f_hora
 templates.env.filters["moeda"] = _f_moeda
 templates.env.filters["whats"] = _f_whats
+templates.env.filters["faq_ld"] = lambda qr: {"@type": "Question", "name": qr[0],
+                                              "acceptedAnswer": {"@type": "Answer", "text": qr[1]}}
+templates.env.filters["tema_ld"] = lambda t: {"@type": "WebPage", "name": t["h1"],
+                                              "url": config.SITE_URL + "/terapia-online/" + t["slug"]}
 templates.env.globals.update(
     PROGRAMAS=PROGRAMAS,
     EMOCOES_POR_SLUG=EMOCOES_POR_SLUG,

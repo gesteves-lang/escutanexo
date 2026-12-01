@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Terapia online para adultos: ansiedade, depressão, relacionamentos e mais · Rede Nexo{% endblock %}
+{% block descricao %}Terapia online com psicólogo e psicanalista para todas as demandas de adultos: ansiedade, depressão, burnout, luto, relacionamentos, terapia de casal, autoestima e mais.{% endblock %}
+{% block cabeca %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Terapia online: temas que atendemos", "url": SITE_URL ~ "/terapia-online", "hasPart": temas | map("tema_ld") | list} | tojson }}</script>{% endblock %}
+{% block corpo %}
+<section class="hero hero-tema"><div class="in" style="grid-template-columns:1fr"><div>
+  <span class="etiqueta">Atendimento online · adultos e casais</span>
+  <h1>Terapia online para o que você estiver vivendo</h1>
+  <p class="lead">Atendemos adultos em todas as demandas de terapia. Abaixo estão os motivos mais comuns que levam as pessoas a procurar ajuda. Se o seu não estiver aqui, ele também cabe numa sessão.</p>
+  <div class="acoes"><a class="bt" href="/agendar" data-evento="agendar_temas">Marcar a primeira sessão</a><a class="bt claro" href="/guia/como-saber-se-preciso-de-terapia">Como saber se preciso de terapia?</a></div>
+</div></div></section>
+{% for g in grupos %}
+<section class="secao {{ loop.cycle('branca', 'creme') }}"><div class="in">
+  <h2>{{ g }}</h2>
+  <div class="grade g3">{% for t in temas if t.grupo == g %}
+    <a class="cartao tema-card" href="/terapia-online/{{ t.slug }}"><h3>{{ t.nome }}</h3><p class="mudo">{{ t.descricao | truncate(118) }}</p></a>
+  {% endfor %}</div>
+</div></section>
+{% endfor %}
+<section class="secao branca"><div class="in">
+  <h2>Dúvidas de quem está começando</h2>
+  <div class="grade g3">{% for g in guias %}<a class="cartao tema-card" href="/guia/{{ g.slug }}"><h3>{{ g.h1 }}</h3><p class="mudo">{{ g.descricao | truncate(110) }}</p></a>{% endfor %}</div>
+</div></section>
+{% endblock %}

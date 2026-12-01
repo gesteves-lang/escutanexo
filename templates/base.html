@@ -36,6 +36,7 @@
       <a href="/" {% if caminho == '/' %}aria-current="page"{% endif %}>Início</a>
       <a href="/guilhermesteves" {% if caminho == '/guilhermesteves' %}aria-current="page"{% endif %}>Guilherme</a>
       <a href="/giselesteves" {% if caminho == '/giselesteves' %}aria-current="page"{% endif %}>Gisele</a>
+      <a href="/terapia-online" {% if caminho.startswith('/terapia-online') or caminho.startswith('/guia') %}aria-current="page"{% endif %}>Temas</a>
       <a href="/programas" {% if caminho.startswith('/programas') %}aria-current="page"{% endif %}>Programas</a>
       <a href="/biblioteca" {% if caminho.startswith('/biblioteca') %}aria-current="page"{% endif %}>Biblioteca</a>
       {% if usuario %}

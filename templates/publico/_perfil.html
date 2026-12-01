@@ -18,6 +18,8 @@
 <section class="secao creme"><div class="in">
   <div class="titulo"><h2>Atendimentos</h2></div>
   <div class="grade g3">{% block atendimentos %}{% endblock %}</div>
+  {% if temas %}<h3 style="margin-top:28px">Temas que atendo</h3>
+  <div class="chips">{% for t in temas %}<a class="chip" href="/terapia-online/{{ t.slug }}">{{ t.nome }}</a>{% endfor %}</div>{% endif %}
 </div></section>
 <section class="secao branca"><div class="in grade g2">
   <div><h2>Como funciona</h2><p>Os atendimentos acontecem por videochamada, no horário combinado. Você só precisa de um celular ou computador com internet e de um lugar reservado, onde possa falar à vontade.</p>

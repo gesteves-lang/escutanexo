@@ -3,7 +3,9 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
  {"@type":"Organization","name":"Rede Nexo","url":"{{ SITE_URL }}","logo":"{{ SITE_URL }}/static/img/logo-nexo.png","slogan":"Psicologia, Psicanálise e Tecnologia"},
  {"@type":"Person","name":"Guilherme Esteves Sacramento","jobTitle":"Psicólogo e psicanalista","identifier":"CRP 04/40972","url":"{{ SITE_URL }}/guilhermesteves"},
- {"@type":"Person","name":"Gisele Miranda Esteves","jobTitle":"Psicanalista","url":"{{ SITE_URL }}/giselesteves"}]}</script>
+ {"@type":"Person","name":"Gisele Miranda Esteves","jobTitle":"Psicanalista","url":"{{ SITE_URL }}/giselesteves"},
+ {"@type":"ProfessionalService","name":"Rede Nexo · Terapia online","url":"{{ SITE_URL }}","image":"{{ SITE_URL }}/static/img/casal-poltronas.jpg","areaServed":"BR","address":{"@type":"PostalAddress","addressLocality":"Belo Horizonte","addressRegion":"MG","addressCountry":"BR"},"telephone":"+55-31-99800-8712","openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"09:00","closes":"19:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"09:00","closes":"17:00"}],"knowsAbout":["Psicoterapia","Psicanálise","Terapia de casal","Ansiedade","Depressão","Luto","Burnout"],"sameAs":["https://www.instagram.com/gepsicologo","https://www.doctoralia.com.br/perfil/guilherme-esteves"]},
+ {"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Terapia online funciona?","acceptedAnswer":{"@type":"Answer","text":"A terapia por videochamada é regulamentada pelo Conselho Federal de Psicologia e segue as mesmas regras de ética e sigilo da presencial."}},{"@type":"Question","name":"Quais demandas vocês atendem?","acceptedAnswer":{"@type":"Answer","text":"Atendemos adultos em todas as demandas de terapia: ansiedade, depressão, burnout, luto, relacionamentos, autoestima, entre outras. O Guilherme atende também casais."}}]}]}</script>
 {% endblock %}
 {% block corpo %}
 <section class="hero">
@@ -36,7 +38,15 @@
   </div>
 </section>
 
-<section class="secao creme">
+<section class="secao creme temas-home">
+  <div class="in">
+    <div class="titulo"><h2>O que traz as pessoas à terapia</h2><p>Atendemos adultos em todas as demandas. Estes são alguns dos motivos mais comuns; toque para saber mais.</p></div>
+    <div class="chips">{% for t in temas %}<a class="chip" href="/terapia-online/{{ t.slug }}">{{ t.nome }}</a>{% endfor %}</div>
+    <p style="margin-top:18px"><a href="/terapia-online">Ver todos os temas</a> · <a href="/guia/como-saber-se-preciso-de-terapia">Como saber se preciso de terapia?</a></p>
+  </div>
+</section>
+
+<section class="secao branca">
   <div class="in grade g2" style="align-items:center">
     <div>
       <h2>Como funciona</h2>
@@ -75,4 +85,15 @@
 
 <section class="faixa"><div class="in"><div><h2 style="margin:0">Quer conversar antes de agendar?</h2><p>Horários e valores pelo WhatsApp de cada profissional.</p></div>
 <div class="acoes"><a class="bt" href="https://wa.me/5531998008712">Falar com Guilherme</a><a class="bt claro" href="https://wa.me/5531971967177">Falar com Gisele</a></div></div></section>
+
+<section class="secao branca"><div class="in" style="max-width:860px">
+  <h2>Perguntas frequentes</h2>
+  <div class="faq">
+    <details><summary>Terapia online funciona?</summary><p>A terapia por videochamada é regulamentada pelo Conselho Federal de Psicologia e segue as mesmas regras de ética e sigilo da presencial. O que mais faz diferença é o vínculo e a regularidade das sessões. <a href="/guia/como-funciona-a-terapia-online">Veja como funciona</a>.</p></details>
+    <details><summary>Quais demandas vocês atendem?</summary><p>Atendemos adultos em todas as demandas de terapia: ansiedade, depressão, burnout, luto, relacionamentos, autoestima, entre outras. O Guilherme atende também casais. <a href="/terapia-online">Veja os temas</a>.</p></details>
+    <details><summary>Qual a diferença entre psicólogo e psicanalista?</summary><p>Psicólogo é o profissional formado em Psicologia, com registro no CRP. Psicanálise é uma forma de escuta clínica. O Guilherme é psicólogo e psicanalista; a Gisele, psicanalista. <a href="/guia/psicologo-psicanalista-ou-psiquiatra">Entenda as diferenças</a>.</p></details>
+    <details><summary>Como é a primeira sessão?</summary><p>É uma sessão para nos conhecermos: você conta o que trouxe você e tiramos dúvidas sobre horários, frequência e valores, que são combinados antes de começar.</p></details>
+    <details><summary>Vocês atendem brasileiros que moram fora?</summary><p>Sim, em português, de qualquer lugar do mundo, no horário de Brasília.</p></details>
+  </div>
+</div></section>
 {% endblock %}

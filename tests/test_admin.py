@@ -198,7 +198,7 @@ def test_ajustes_chave_e_link(client, db):
     client.post("/admin/ajustes", data={"csrf": token, "acao": "avaliacao", "link_avaliacao": "https://g.page/r/gui/review"})
     ajustes.limpar_cache()
     assert config.link_avaliacao("guilhermesteves") == "https://g.page/r/gui/review"
-    assert config.link_avaliacao("giselesteves") in ("", config.LINK_AVALIACAO_GOOGLE)
+    assert config.link_avaliacao("giselesteves") == config.LINKS_AVALIACAO_PADRAO["giselesteves"]
     client.post("/admin/ajustes", data={"csrf": token, "acao": "chave", "anthropic_chave": ""})
     ajustes.limpar_cache()
     assert not ia_disponivel()

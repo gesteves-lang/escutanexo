@@ -24,23 +24,51 @@ def test_horarios_respeitam_janelas_e_duracao(client, db):
                 assert 9 <= h.hour <= 18  # semana 9h às 19h: última sessão às 18h
 
 
-def test_paciente_agenda_horario_fixo_semanal(client, db):
+def _escolher(client, slug="guilhermesteves", **extra):
+    pagina = client.get(f"/agendar/{slug}").text
+    horario = re.findall(r'name="horario" value="([^"]+)"', pagina)[0]
+    token = csrf_de(client, f"/agendar/{slug}")
+    dados = {"csrf": token, "horario": horario, "ciente": "1", **extra}
+    return horario, client.post(f"/agendar/{slug}", data=dados, follow_redirects=False)
+
+
+def test_pessoa_nova_marca_primeira_sessao_avulsa(client, db):
     cadastrar(client)
     pagina = client.get("/agendar/guilhermesteves").text
-    horario = re.findall(r'name="horario" value="([^"]+)"', pagina)[0]
-    token = csrf_de(client, "/agendar/guilhermesteves")
-    r = client.post("/agendar/guilhermesteves", data={"csrf": token, "horario": horario, "frequencia": "7", "ciente": "1"},
-                    follow_redirects=False)
+    assert "primeira sessão" in pagina and 'name="frequencia"' not in pagina
+    horario, r = _escolher(client, frequencia="7")
+    assert r.status_code == 303
+    u = db.query(Usuario).filter_by(email="ana@exemplo.com").one()
+    sessoes = db.query(Sessao).filter_by(paciente_id=u.id).all()
+    assert len(sessoes) == 1 and sessoes[0].origem == "primeira" and sessoes[0].horario_fixo_id is None
+    assert db.query(HorarioFixo).filter_by(paciente_id=u.id).count() == 0
+    # enquanto a primeira não acontece, não escolhe fixo
+    pagina = client.get("/agendar/guilhermesteves").text
+    assert "Sua primeira sessão está marcada" in pagina and 'name="horario"' not in pagina
+    r = client.post("/agendar/guilhermesteves", data={"csrf": csrf_de(client, "/agendar/guilhermesteves"),
+                                                      "horario": horario, "ciente": "1", "frequencia": "7"})
+    assert r.status_code == 400
+    assert db.query(Sessao).filter_by(paciente_id=u.id).count() == 1
+
+
+def test_depois_da_primeira_escolhe_horario_fixo_semanal(client, db):
+    cadastrar(client)
+    u = db.query(Usuario).filter_by(email="ana@exemplo.com").one()
+    prof = _prof(db)
+    from datetime import datetime, timezone
+    passado = datetime.now(timezone.utc) - timedelta(days=3)
+    db.add(Sessao(paciente_id=u.id, profissional_id=prof.id, inicio=passado, fim=passado + timedelta(minutes=50),
+                  status="realizada", origem="primeira"))
+    db.commit()
+    assert 'name="frequencia"' in client.get("/agendar/guilhermesteves").text
+    horario, r = _escolher(client, frequencia="7")
     assert r.status_code == 303 and "agendado=1" in r.headers["location"]
     db.expire_all()
-    u = db.query(Usuario).filter_by(email="ana@exemplo.com").one()
-    sessoes = db.query(Sessao).filter_by(paciente_id=u.id).order_by(Sessao.inicio).all()
+    sessoes = db.query(Sessao).filter(Sessao.paciente_id == u.id, Sessao.horario_fixo_id.isnot(None)).order_by(Sessao.inicio).all()
     assert len(sessoes) >= 15
     intervalos = {(local(b.inicio).date() - local(a.inicio).date()).days for a, b in zip(sessoes, sessoes[1:])}
     assert intervalos == {7}
     assert all((s.fim - s.inicio) == timedelta(minutes=50) for s in sessoes)
-    assert u.profissional_id == _prof(db).id
-    # o horário some da lista para outra pessoa
     sair(client)
     cadastrar(client, email="bia@exemplo.com", nome="Bia Teste")
     assert horario not in client.get("/agendar/guilhermesteves").text

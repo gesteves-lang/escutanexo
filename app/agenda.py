@@ -207,6 +207,42 @@ def reservar_horario_fixo(
     return hf
 
 
+def eh_pessoa_nova(db: Session, paciente: Usuario, prof: Profissional) -> bool:
+    """Quem nunca teve sessão nem horário fixo com esse profissional começa por uma primeira sessão avulsa."""
+    teve_sessao = db.scalar(select(Sessao.id).where(Sessao.paciente_id == paciente.id,
+                                                     Sessao.profissional_id == prof.id).limit(1))
+    teve_fixo = db.scalar(select(HorarioFixo.id).where(HorarioFixo.paciente_id == paciente.id,
+                                                        HorarioFixo.profissional_id == prof.id).limit(1))
+    return not teve_sessao and not teve_fixo
+
+
+def primeira_sessao_pendente(db: Session, paciente: Usuario, prof: Profissional) -> Sessao | None:
+    return db.scalar(select(Sessao).where(
+        Sessao.paciente_id == paciente.id, Sessao.profissional_id == prof.id, Sessao.origem == "primeira",
+        Sessao.status == "agendada", Sessao.inicio > agora_utc() - timedelta(hours=1)).order_by(Sessao.inicio))
+
+
+def reservar_primeira_sessao(db: Session, paciente: Usuario, prof: Profissional, inicio_local: datetime) -> Sessao:
+    """Primeira sessão de uma pessoa nova: avulsa. O horário fixo é combinado depois dela."""
+    if utc(inicio_local) < agora_utc() + timedelta(hours=ANTECEDENCIA_MINIMA_HORAS):
+        raise AgendaErro(f"Escolha um horário com pelo menos {ANTECEDENCIA_MINIMA_HORAS} horas de antecedência.")
+    if not eh_pessoa_nova(db, paciente, prof):
+        raise AgendaErro("Você já tem uma sessão marcada. Para mudar, fale pelo WhatsApp.")
+    inicio_local = inicio_local.astimezone(FUSO)
+    if inicio_local not in horarios_do_dia(prof, inicio_local.date()):
+        raise AgendaErro("Escolha um horário da lista.")
+    de = utc(inicio_local)
+    if _conflita(de, _ocupados(db, prof.id, de, de)):
+        raise AgendaErro("Esse horário acabou de ser ocupado. Escolha outro, por favor.")
+    s = Sessao(paciente_id=paciente.id, profissional_id=prof.id, inicio=de,
+               fim=de + timedelta(minutes=DURACAO_SESSAO_MIN), origem="primeira")
+    db.add(s)
+    if paciente.profissional_id is None:
+        paciente.profissional_id = prof.id
+    db.flush()
+    return s
+
+
 def encerrar_horario_fixo(db: Session, hf: HorarioFixo) -> int:
     """Admin encerra um horário fixo: desmarca as sessões futuras dele."""
     hf.ativo = False

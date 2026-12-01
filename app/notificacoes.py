@@ -78,9 +78,9 @@ def enviar_email(para: str, assunto: str, texto: str) -> tuple[bool, str]:
         return False, erro.__class__.__name__
 
 
-def texto_lembrete(sessao: Sessao, tipo: str) -> str:
+def texto_lembrete(sessao: Sessao, tipo: str, para: Usuario | None = None) -> str:
     inicio = local(sessao.inicio)
-    nome = sessao.paciente.primeiro_nome
+    nome = (para or sessao.paciente).primeiro_nome
     prof = sessao.profissional.nome_curto
     quando = f"{DIAS[inicio.weekday()]}, {inicio.strftime('%d/%m')}, às {inicio.strftime('%H:%M')}"
     link = sessao.link_meet or f"{config.SITE_URL}/minhas-sessoes"
@@ -107,7 +107,8 @@ def enviar_lembretes(db: Session) -> int:
     for s in candidatas:
         falta = utc(s.inicio) - agora
         paciente: Usuario = s.paciente
-        if not paciente.aceita_whatsapp or not paciente.whatsapp:
+        destinos = [u for u in (paciente, paciente.casal_com) if u and u.aceita_whatsapp and u.whatsapp]
+        if not destinos:
             continue
         for tipo, campo, janela in (("24h", "lembrete_24h_em", timedelta(hours=24)),
                                     ("30min", "lembrete_30min_em", timedelta(minutes=30))):
@@ -116,11 +117,14 @@ def enviar_lembretes(db: Session) -> int:
             if tipo == "24h" and falta <= timedelta(hours=2):
                 setattr(s, campo, agora)  # tarde demais para o de 24h: não manda
                 continue
-            ok, detalhe = enviar_whatsapp(paciente.whatsapp, texto_lembrete(s, tipo))
-            _registrar(db, paciente.id, "whatsapp", f"lembrete_{tipo}", normalizar_whatsapp(paciente.whatsapp), ok, detalhe)
-            if ok or detalhe == "whatsapp não configurado":
+            marcar = False
+            for u in destinos:
+                ok, detalhe = enviar_whatsapp(u.whatsapp, texto_lembrete(s, tipo, u))
+                _registrar(db, u.id, "whatsapp", f"lembrete_{tipo}", normalizar_whatsapp(u.whatsapp), ok, detalhe)
+                marcar = marcar or ok or detalhe == "whatsapp não configurado"
+                enviados += int(ok)
+            if marcar:
                 setattr(s, campo, agora)
-            enviados += int(ok)
     db.commit()
     return enviados
 

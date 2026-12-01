@@ -10,7 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import google_agenda
-from app.agenda import AgendaErro, agora_utc, descrever_fixo, horarios_livres, reservar_horario_fixo
+from app.agenda import (AgendaErro, agora_utc, descrever_fixo, eh_pessoa_nova, horarios_livres, primeira_sessao_pendente,
+                        reservar_horario_fixo, reservar_primeira_sessao)
 from app import config
 from app.config import FUSO
 from app.database import get_db
@@ -23,9 +24,13 @@ from app.web import exigir_login, pagina, profissionais
 router = APIRouter()
 
 
+def _ids(usuario: Usuario) -> list[int]:
+    return [usuario.id] + ([usuario.casal_com_id] if usuario.casal_com_id else [])
+
+
 def _proximas(db: Session, usuario: Usuario, limite: int = 5):
     return db.scalars(select(Sessao).where(
-        Sessao.paciente_id == usuario.id, Sessao.status == "agendada", Sessao.inicio > agora_utc() - timedelta(hours=1)
+        Sessao.paciente_id.in_(_ids(usuario)), Sessao.status == "agendada", Sessao.inicio > agora_utc() - timedelta(hours=1)
     ).order_by(Sessao.inicio).limit(limite)).all()
 
 
@@ -33,7 +38,7 @@ def _proximas(db: Session, usuario: Usuario, limite: int = 5):
 def painel(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
     if usuario.eh_admin:
         return RedirectResponse("/admin", status_code=303)
-    fixos = db.scalars(select(HorarioFixo).where(HorarioFixo.paciente_id == usuario.id, HorarioFixo.ativo.is_(True))).all()
+    fixos = db.scalars(select(HorarioFixo).where(HorarioFixo.paciente_id.in_(_ids(usuario)), HorarioFixo.ativo.is_(True))).all()
     ultimos_checkins = db.scalars(select(CheckIn).where(CheckIn.usuario_id == usuario.id)
                                   .order_by(CheckIn.criado_em.desc()).limit(7)).all()
     n_diario = len(db.scalars(select(EntradaDiario.id).where(EntradaDiario.usuario_id == usuario.id)).all())
@@ -59,10 +64,12 @@ def agendar_horarios(slug: str, request: Request, db: Session = Depends(get_db),
         raise HTTPException(404)
     if usuario.profissional_id and usuario.profissional_id != prof.id:
         return RedirectResponse("/agendar", status_code=303)
-    fixo = db.scalar(select(HorarioFixo).where(HorarioFixo.paciente_id == usuario.id, HorarioFixo.ativo.is_(True)))
-    dias = horarios_livres(db, prof, dias=21) if not fixo and config.AGENDA_ABERTA else []
+    fixo = db.scalar(select(HorarioFixo).where(HorarioFixo.paciente_id.in_(_ids(usuario)), HorarioFixo.ativo.is_(True)))
+    pendente = primeira_sessao_pendente(db, usuario, prof)
+    dias = horarios_livres(db, prof, dias=21) if not fixo and not pendente and config.AGENDA_ABERTA else []
     return pagina(request, "paciente/agendar.html", {
         "prof": prof, "dias": dias, "fixo": fixo, "fixo_texto": descrever_fixo(fixo) if fixo else "",
+        "nova": eh_pessoa_nova(db, usuario, prof), "pendente": pendente,
         "aba": "agendar", "precisa_dados": not (usuario.cpf and usuario.whatsapp),
         "agenda_aberta": config.AGENDA_ABERTA,
     })
@@ -82,6 +89,7 @@ async def agendar_reservar(slug: str, request: Request, db: Session = Depends(ge
         dias = horarios_livres(db, prof, dias=21)
         return pagina(request, "paciente/agendar.html", {
             "prof": prof, "dias": dias, "fixo": None, "erro": msg, "aba": "agendar",
+            "nova": eh_pessoa_nova(db, usuario, prof), "pendente": None,
             "precisa_dados": not (usuario.cpf and usuario.whatsapp)}, status_code=400)
 
     if not csrf_confere(request, form.get("csrf")):
@@ -95,16 +103,23 @@ async def agendar_reservar(slug: str, request: Request, db: Session = Depends(ge
         usuario.cpf = re.sub(r"\D", "", cpf)
         usuario.whatsapp = normalizar_whatsapp(whats)
     if not form.get("ciente"):
-        return erro("Confirme que você leu como funcionam os horários fixos.")
+        return erro("Confirme que você leu como funciona.")
+    if primeira_sessao_pendente(db, usuario, prof):
+        return erro("Sua primeira sessão já está marcada. O horário fixo é escolhido depois dela.")
     try:
         inicio = datetime.fromisoformat(form.get("horario") or "").astimezone(FUSO)
-        frequencia = int(form.get("frequencia") or 7)
-        hf = reservar_horario_fixo(db, usuario, prof, inicio, frequencia)
+        if eh_pessoa_nova(db, usuario, prof):
+            primeira = reservar_primeira_sessao(db, usuario, prof, inicio)
+        else:
+            frequencia = int(form.get("frequencia") or 7)
+            hf = reservar_horario_fixo(db, usuario, prof, inicio, frequencia)
+            primeira = None
     except (ValueError, AgendaErro) as e:
         db.rollback()
         return erro(str(e) if isinstance(e, AgendaErro) else "Escolha um horário da lista.")
     db.commit()
-    primeira = db.scalar(select(Sessao).where(Sessao.horario_fixo_id == hf.id).order_by(Sessao.inicio))
+    if primeira is None:
+        primeira = db.scalar(select(Sessao).where(Sessao.horario_fixo_id == hf.id).order_by(Sessao.inicio))
     if primeira:
         google_agenda.criar_evento(primeira)
         db.commit()
@@ -116,9 +131,9 @@ def minhas_sessoes(request: Request, db: Session = Depends(get_db), usuario: Usu
     if usuario.eh_admin:
         return RedirectResponse("/admin/agenda", status_code=303)
     futuras = _proximas(db, usuario, limite=12)
-    passadas = db.scalars(select(Sessao).where(Sessao.paciente_id == usuario.id, Sessao.inicio <= agora_utc())
+    passadas = db.scalars(select(Sessao).where(Sessao.paciente_id.in_(_ids(usuario)), Sessao.inicio <= agora_utc())
                           .order_by(Sessao.inicio.desc()).limit(10)).all()
-    fixos = db.scalars(select(HorarioFixo).where(HorarioFixo.paciente_id == usuario.id, HorarioFixo.ativo.is_(True))).all()
+    fixos = db.scalars(select(HorarioFixo).where(HorarioFixo.paciente_id.in_(_ids(usuario)), HorarioFixo.ativo.is_(True))).all()
     prof = db.get(Profissional, usuario.profissional_id) if usuario.profissional_id else None
     return pagina(request, "paciente/minhas_sessoes.html", {
         "futuras": futuras, "passadas": passadas, "fixos": [descrever_fixo(f) for f in fixos], "prof": prof,

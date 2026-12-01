@@ -217,7 +217,10 @@ def paciente(paciente_id: int, request: Request, db: Session = Depends(get_db), 
         "p": p, "fixos": [(f, descrever_fixo(f)) for f in fixos], "futuras": futuras, "passadas": passadas,
         "pagamentos": pagamentos, "diario": diario, "alertas": alertas, "respostas": respostas,
         "dias_semana": DIAS_SEMANA, "link": request.query_params.get("link"), "aba": "pacientes",
-        "hoje": local(agora_utc()).date()})
+        "hoje": local(agora_utc()).date(),
+        "outros": db.scalars(select(Usuario).where(Usuario.papel == "paciente", Usuario.id != p.id,
+                                                   Usuario.profissional_id == admin.profissional_id,
+                                                   Usuario.situacao == "ativo").order_by(Usuario.nome)).all()})
 
 
 @router.post("/pacientes/{paciente_id}")
@@ -284,6 +287,19 @@ async def paciente_acao(paciente_id: int, request: Request, db: Session = Depend
         db.add(Pagamento(paciente_id=p.id, profissional_id=admin.profissional_id, data=dia, valor=valor,
                          forma=(form.get("forma") or "pix")[:30], referencia=(form.get("referencia") or "")[:160],
                          nota_fiscal_emitida=bool(form.get("nf"))))
+    elif acao == "casal":
+        antigo = p.casal_com
+        if antigo is not None:
+            antigo.casal_com_id = None
+            p.casal_com_id = None
+        parceiro_id = int(form.get("parceiro_id") or 0)
+        if parceiro_id:
+            parceiro = paciente_do_admin(db, admin, parceiro_id)
+            if parceiro.id == p.id:
+                raise HTTPException(400, "Escolha outra pessoa.")
+            if parceiro.casal_com is not None:
+                parceiro.casal_com.casal_com_id = None
+            p.casal_com_id, parceiro.casal_com_id = parceiro.id, p.id
     elif acao == "link":
         link = criar_link_acesso(db, p, "senha", horas=72)
         registrar_acesso(db, request, admin, "link_acesso", f"usuario:{p.id}")

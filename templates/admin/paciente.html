@@ -55,6 +55,10 @@
     <label class="check"><input type="checkbox" name="aceita_whatsapp" {{ 'checked' if p.aceita_whatsapp }}> Recebe lembretes no WhatsApp</label>
     <button class="bt esc peq" type="submit">Salvar dados</button></form>
 
+  <form class="cartao" method="post" style="margin-top:18px"><h3>Casal</h3><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="casal">
+    <p class="mudo" style="margin-top:0">Cada pessoa do casal tem a própria conta. As sessões ficam no nome de uma e aparecem para as duas; as duas recebem os lembretes. O diário de cada uma continua privado.</p>
+    <div class="campo"><label for="parceiro">Faz terapia de casal com</label><select id="parceiro" name="parceiro_id"><option value="0">Ninguém (atendimento individual)</option>{% for o in outros %}<option value="{{ o.id }}" {% if p.casal_com_id == o.id %}selected{% endif %}>{{ o.nome }}</option>{% endfor %}</select></div>
+    <button class="bt linha" type="submit">Salvar</button></form>
   <div class="cartao" id="acesso" style="margin-top:18px"><h3>Acesso ao site</h3>
     {% if link %}<p class="aviso ok">Link de primeiro acesso (vale 3 dias):<br><input type="text" value="{{ link }}" readonly onclick="this.select()"></p>
       {% if p.whatsapp %}<a class="bt peq" href="https://wa.me/{{ p.whatsapp }}?text={{ ('Olá, ' ~ p.primeiro_nome ~ '! Este é o seu link para criar a senha na área do paciente da Rede Nexo: ' ~ link) | urlencode }}">Enviar pelo WhatsApp</a>{% endif %}

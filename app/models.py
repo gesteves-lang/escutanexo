@@ -88,11 +88,14 @@ class Usuario(Base):
     aceita_whatsapp: Mapped[bool] = mapped_column(Boolean, default=True)
     avaliacao_pedida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     observacao_admin: Mapped[str] = mapped_column(Text, default="")  # só administrativa, nunca clínica
+    # Casal: cada pessoa tem a própria conta; as sessões ficam no nome de uma e valem para as duas.
+    casal_com_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
     ativo: Mapped[bool] = mapped_column(Boolean, default=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
     ultimo_acesso_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     profissional: Mapped[Profissional | None] = relationship()
+    casal_com: Mapped["Usuario | None"] = relationship(remote_side="Usuario.id", foreign_keys=[casal_com_id])
 
     @property
     def eh_admin(self) -> bool:

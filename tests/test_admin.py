@@ -135,3 +135,52 @@ def test_admin_altera_horarios(client, db):
     prof = db.query(Profissional).filter_by(slug="giselesteves").one()
     db.refresh(prof)
     assert len(prof.disponibilidades) == 1 and prof.disponibilidades[0].inicio.hour == 13
+
+
+def test_casal_duas_contas_mesma_sessao(client, db, monkeypatch):
+    import app.notificacoes as notif
+    from datetime import datetime, timedelta, timezone
+    a = _paciente_de(db, "guilhermesteves", "Parceira Um", "um@exemplo.com")
+    b = _paciente_de(db, "guilhermesteves", "Parceiro Dois", "dois@exemplo.com")
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    token = csrf_de(client, f"/admin/pacientes/{a.id}")
+    assert client.post(f"/admin/pacientes/{a.id}", data={"csrf": token, "acao": "casal", "parceiro_id": b.id},
+                       follow_redirects=False).status_code == 303
+    db.expire_all()
+    assert db.get(Usuario, a.id).casal_com_id == b.id and db.get(Usuario, b.id).casal_com_id == a.id
+    inicio = datetime.now(timezone.utc) + timedelta(minutes=20)
+    db.add(Sessao(paciente_id=a.id, profissional_id=a.profissional_id, inicio=inicio, fim=inicio + timedelta(minutes=50)))
+    db.commit()
+    enviados = []
+    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t: (enviados.append(t) or (True, "ok")))
+    notif.enviar_lembretes(db)
+    assert len(enviados) == 2 and enviados[0].startswith("Parceira") and enviados[1].startswith("Parceiro")
+    # desfazer
+    client.post(f"/admin/pacientes/{a.id}", data={"csrf": token, "acao": "casal", "parceiro_id": "0"})
+    db.expire_all()
+    assert db.get(Usuario, a.id).casal_com_id is None and db.get(Usuario, b.id).casal_com_id is None
+
+
+def test_nao_vincula_casal_com_paciente_de_outra_profissional(client, db):
+    a = _paciente_de(db, "guilhermesteves", "Do Gui")
+    b = _paciente_de(db, "giselesteves", "Da Gi")
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    token = csrf_de(client, f"/admin/pacientes/{a.id}")
+    r = client.post(f"/admin/pacientes/{a.id}", data={"csrf": token, "acao": "casal", "parceiro_id": b.id})
+    assert r.status_code == 404
+
+
+def test_migracao_acrescenta_coluna_nova(tmp_path):
+    from sqlalchemy import create_engine, inspect, text
+    import app.database as banco
+    eng = create_engine(f"sqlite:///{tmp_path}/velho.db")
+    with eng.begin() as con:
+        con.execute(text("CREATE TABLE usuarios (id INTEGER PRIMARY KEY, nome VARCHAR(160))"))
+    antigo = banco.engine
+    banco.engine = eng
+    try:
+        banco._acrescentar_colunas_novas()
+    finally:
+        banco.engine = antigo
+    colunas = {c["name"] for c in inspect(eng).get_columns("usuarios")}
+    assert {"casal_com_id", "situacao", "aceita_whatsapp"} <= colunas

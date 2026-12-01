@@ -19,8 +19,8 @@ services:
       SECRET_KEY: ${SECRET_KEY}
       AGENDA_ABERTA: ${AGENDA_ABERTA:-0}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      WHATSAPP_API_URL: ${WHATSAPP_API_URL:-}
-      WHATSAPP_API_KEY: ${WHATSAPP_API_KEY:-}
+      WHATSAPP_API_URL: http://waha:3000
+      WHATSAPP_API_KEY: ${WAHA_CHAVE}
       SMTP_USUARIO: ${SMTP_USUARIO:-}
       SMTP_SENHA: ${SMTP_SENHA:-}
       GOOGLE_SERVICE_ACCOUNT_JSON: ${GOOGLE_SERVICE_ACCOUNT_JSON:-}
@@ -29,6 +29,9 @@ services:
       GA4_ID: ${GA4_ID:-}
       META_PIXEL_ID: ${META_PIXEL_ID:-}
       GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
+      LINK_AVALIACAO_GUILHERMESTEVES: ${LINK_AVALIACAO_GUILHERMESTEVES:-}
+      LINK_AVALIACAO_GISELESTEVES: ${LINK_AVALIACAO_GISELESTEVES:-}
+      TETO_IA_REAIS_MES: ${TETO_IA_REAIS_MES:-2.00}
     volumes:
       - dados:/data
       - codigo:/srv
@@ -43,6 +46,20 @@ services:
       - traefik.http.middlewares.nexo-sem-www.redirectregex.regex=^https://www\.escutanexo\.com/(.*)
       - traefik.http.middlewares.nexo-sem-www.redirectregex.replacement=https://escutanexo.com/$${1}
       - traefik.http.middlewares.nexo-sem-www.redirectregex.permanent=true
+
+  waha:
+    # WhatsApp dos lembretes. Só a rede interna enxerga; conecta pelo QR em escutanexo.com/admin/whatsapp.
+    image: devlikeapro/waha:latest
+    restart: unless-stopped
+    environment:
+      WAHA_API_KEY: ${WAHA_CHAVE}
+      WHATSAPP_DEFAULT_ENGINE: NOWEB
+      WAHA_DASHBOARD_ENABLED: "False"
+      WHATSAPP_SWAGGER_ENABLED: "False"
+      WAHA_PRINT_QR: "False"
+      TZ: America/Sao_Paulo
+    volumes:
+      - whatsapp:/app/.sessions
 
   db:
     image: postgres:16-alpine
@@ -70,6 +87,7 @@ services:
     entrypoint: ["/bin/sh", "-c", "while true; do H=$$(TZ=America/Sao_Paulo date +%H); if [ \"$$H\" = \"03\" ]; then pg_dump -h db -U nexo nexo | gzip > /backups/nexo-$$(date +%F).sql.gz; ls -1t /backups/*.gz | tail -n +15 | xargs -r rm; sleep 3600; fi; sleep 600; done"]
 
 volumes:
+  whatsapp:
   codigo:
   dados:
   banco:

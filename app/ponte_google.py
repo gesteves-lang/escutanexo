@@ -220,6 +220,41 @@ function agendaDe(slug) {
   return id;
 }
 
+/* Sala do Meet "aberta": quem tem o link entra direto, sem esperar alguém aceitar.
+   Usada nas sessões da Gisele, para ela e as pacientes não dependerem da conta do Guilherme. */
+var SALA_FIXA_GISELE = 'https://meet.google.com/wcb-taha-ujw';
+function meet(metodo, caminho, corpo) {
+  var op = {method: metodo, headers: {Authorization: 'Bearer ' + ScriptApp.getOAuthToken()}, muteHttpExceptions: true, contentType: 'application/json'};
+  if (corpo) op.payload = JSON.stringify(corpo);
+  var r = UrlFetchApp.fetch('https://meet.googleapis.com/v2/' + caminho, op);
+  if (r.getResponseCode() >= 300) throw new Error('Meet ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+  return JSON.parse(r.getContentText() || '{}');
+}
+function abrirSala(link) {
+  var codigo = String(link).split('?')[0].split('/').pop();
+  var sala = meet('get', 'spaces/' + codigo);
+  meet('patch', sala.name + '?updateMask=config.accessType', {config: {accessType: 'OPEN'}});
+}
+
+/* Rode UMA vez: abre as salas das sessões já marcadas da Gisele (próximos 4 meses) e a sala fixa dela. */
+function abrirSalasGisele() {
+  var id = agendaDe('giselesteves');
+  var agora = new Date(), fim = new Date(agora.getTime() + 120 * 864e5);
+  var n = 0, erros = [], token = '';
+  do {
+    var params = {timeMin: agora.toISOString(), timeMax: fim.toISOString(), singleEvents: 'true', maxResults: '250'};
+    if (token) params.pageToken = token;
+    var lista = google('get', '/calendars/' + encodeURIComponent(id) + '/events', null, params);
+    (lista.items || []).forEach(function (ev) {
+      if (!ev.hangoutLink) return;
+      try { abrirSala(ev.hangoutLink); n++; } catch (e) { erros.push(e.message); }
+    });
+    token = lista.nextPageToken || '';
+  } while (token);
+  try { abrirSala(SALA_FIXA_GISELE); n++; } catch (e) { erros.push('sala fixa: ' + e.message); }
+  Logger.log('Salas abertas: ' + n + (erros.length ? ' | erros (' + erros.length + '): ' + erros.slice(0, 3).join(' / ') : ''));
+}
+
 function site(caminho, corpo) {
   var op = {method: corpo ? 'post' : 'get', headers: {'X-Ponte': chave()}, muteHttpExceptions: true, contentType: 'application/json'};
   if (corpo) op.payload = JSON.stringify(corpo);
@@ -246,6 +281,9 @@ function sincronizar() {
       };
       var criado = google('post', '/calendars/' + encodeURIComponent(agendaDe(s.prof)) + '/events', ev,
         {conferenceDataVersion: 1, sendUpdates: s.convidados.length ? 'all' : 'none'});
+      if (s.prof === 'giselesteves' && criado.hangoutLink) {
+        try { abrirSala(criado.hangoutLink); } catch (e) { res.erros.push('sala ' + s.id + ': ' + e.message); }
+      }
       res.criados.push({id: s.id, evento: criado.id, meet: criado.hangoutLink || ''});
     } catch (e) { res.erros.push('agenda ' + s.id + ': ' + e.message); }
   });

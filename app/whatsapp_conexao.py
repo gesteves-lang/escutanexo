@@ -32,8 +32,16 @@ def status(linha: str | None = None) -> dict:
             r = httpx.get(_url(f"/api/sessions/{s}"), headers=_cab(), timeout=15)
         dados = r.json() if r.status_code < 300 else {}
         estado = dados.get("status", "DESCONHECIDO")
-        if estado in ("STOPPED", "FAILED"):
+        if estado == "STOPPED":
             httpx.post(_url(f"/api/sessions/{s}/start"), headers=_cab(), timeout=30)
+            estado = "STARTING"
+        elif estado == "FAILED":
+            # Sessão que falhou (por exemplo, o QR expirou sem ninguém ler) continua "rodando" para o WAHA:
+            # só "start" não adianta. Reinicia para gerar um QR novo.
+            r2 = httpx.post(_url(f"/api/sessions/{s}/restart"), headers=_cab(), timeout=30)
+            if r2.status_code >= 400:
+                httpx.post(_url(f"/api/sessions/{s}/stop"), headers=_cab(), timeout=30)
+                httpx.post(_url(f"/api/sessions/{s}/start"), headers=_cab(), timeout=30)
             estado = "STARTING"
         qr = None
         if estado == "SCAN_QR_CODE":

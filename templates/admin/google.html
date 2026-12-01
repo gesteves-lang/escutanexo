@@ -1,0 +1,40 @@
+{% extends "area.html" %}
+{% block titulo %}Google Agenda e e-mail · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Google Agenda e e-mail</h1>
+<p>Liga o site à sua conta gesteves@escutanexo.com: cada sessão marcada vai para a agenda com link do Meet, o paciente recebe o convite no Google Agenda dele, e os e-mails do site saem pelo seu e-mail.</p></div></div>
+{% if ativa %}<p class="aviso ok">Ligado. Última conversa com o Google: {{ ultimo[:16].replace('T', ' ') }} (horário de Greenwich).</p>
+{% elif ultimo %}<p class="aviso erro">A ponte parou de responder (última vez: {{ ultimo[:16].replace('T', ' ') }}). Abra o script no Google e clique em Executar → instalar.</p>
+{% else %}<p class="aviso info">Ainda não ligado.</p>{% endif %}
+{% if erros %}<details class="cartao" style="margin-bottom:18px"><summary>Últimos avisos do Google</summary><pre style="white-space:pre-wrap;font-size:13px">{{ erros }}</pre></details>{% endif %}
+
+{% if codigo %}
+<div class="cartao">
+  <h3>Passo a passo (uma vez só)</h3>
+  <ol>
+    <li>Clique em <b>Copiar código</b> aqui embaixo.</li>
+    <li>Abra <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> já entrando com <b>gesteves@escutanexo.com</b>. Vai abrir um projeto novo.</li>
+    <li>Apague o que estiver escrito lá e <b>cole</b> o código (Ctrl + V). Dê o nome "Ponte Rede Nexo" no alto.</li>
+    <li>Na coluna da esquerda, ao lado de <b>Serviços</b>, clique no <b>+</b>, escolha <b>Google Calendar API</b> e clique em <b>Adicionar</b>.</li>
+    <li>Clique no disquete (<b>Salvar</b>). No alto, escolha a função <b>instalar</b> e clique em <b>Executar</b>.</li>
+    <li>O Google vai pedir autorização: escolha a conta gesteves@escutanexo.com, clique em <b>Avançado</b> → <b>Acessar Ponte Rede Nexo</b> → <b>Permitir</b>.</li>
+    <li>Pronto. Volte aqui e recarregue: deve aparecer "Ligado".</li>
+  </ol>
+  <p class="mudo">Este código tem uma chave só sua e aparece uma única vez. Não envie para ninguém. Se precisar, gere outro.</p>
+  <textarea id="codigo" readonly style="width:100%;min-height:220px;font:12.5px/1.45 ui-monospace,Consolas,monospace">{{ codigo }}</textarea>
+  <button class="bt esc" type="button" id="copiar">Copiar código</button> <span id="copiado" class="mudo" hidden>Copiado!</span>
+</div>
+<script>document.getElementById('copiar').addEventListener('click',function(){var t=document.getElementById('codigo');t.select();try{navigator.clipboard.writeText(t.value).then(function(){document.getElementById('copiado').hidden=false})}catch(e){document.execCommand('copy');document.getElementById('copiado').hidden=false}});</script>
+{% else %}
+<form method="post" class="cartao"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <h3>{% if ultimo %}Gerar um código novo{% else %}Ligar agora{% endif %}</h3>
+  <p class="mudo">Gera o código que você cola no Google. {% if ultimo %}Atenção: o código antigo deixa de funcionar.{% endif %}</p>
+  <button class="bt" type="submit">Gerar o código</button></form>
+{% endif %}
+<div class="cartao" style="margin-top:18px"><h3>Como funciona</h3><ul>
+  <li>A cada 5 minutos, o Google confere o site. Sessões das próximas 2 semanas entram na agenda; as seguintes entram aos poucos.</li>
+  <li>Sessões do Guilherme vão para a agenda principal; as da Gisele, para a agenda "Gisele Miranda · Atendimentos", compartilhada com ela.</li>
+  <li>O paciente com e-mail cadastrado recebe o convite do Google Agenda com o botão do Meet. O link também vai no lembrete do WhatsApp.</li>
+  <li>Sessão desmarcada ou remarcada some da agenda e o paciente recebe o aviso do Google.</li>
+</ul></div>
+{% endblock %}

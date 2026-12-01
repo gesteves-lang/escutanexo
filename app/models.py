@@ -166,6 +166,7 @@ class Sessao(Base):
     status: Mapped[str] = mapped_column(String(20), default="agendada")  # agendada | realizada | falta | desmarcada
     link_meet: Mapped[str] = mapped_column(String(255), default="")
     google_evento_id: Mapped[str] = mapped_column(String(255), default="")
+    google_cancelar: Mapped[str] = mapped_column(String(255), default="")  # evento antigo a apagar na agenda
     lembrete_24h_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     lembrete_30min_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     origem: Mapped[str] = mapped_column(String(20), default="site")
@@ -307,6 +308,19 @@ class Artigo(Base):
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
 
     autor: Mapped[Profissional | None] = relationship()
+
+
+class EmailFila(Base):
+    """E-mails esperando a ponte do Google enviar (quando não há senha de e-mail no servidor)."""
+
+    __tablename__ = "emails_fila"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    para: Mapped[str] = mapped_column(String(255))
+    assunto: Mapped[str] = mapped_column(String(200))
+    texto: Mapped[str] = mapped_column(Text)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
+    enviado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Ajuste(Base):

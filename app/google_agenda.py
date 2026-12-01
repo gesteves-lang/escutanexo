@@ -59,7 +59,11 @@ def criar_evento(sessao: Sessao) -> bool:
 
 
 def cancelar_evento(sessao: Sessao) -> bool:
-    if not configurado() or not sessao.google_evento_id:
+    if not sessao.google_evento_id:
+        return False
+    if not configurado():
+        # Sem conta de serviço: a ponte do Google (Apps Script) apaga o evento na próxima volta.
+        sessao.google_cancelar = sessao.google_evento_id
         return False
     try:
         agenda_id = sessao.profissional.google_agenda_id or "primary"

@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from app import config
 from app.database import SessionLocal, init_db
 from app.routers import admin, conta, paciente, programas, publico
+from app import ponte_google
 from app.seed import semear
 from app.web import BASE, COOKIE_RASCUNHO, GuardarDepoisDoCadastro, PrecisaEntrar, TemRascunho, pagina
 
@@ -37,7 +38,7 @@ async def ciclo_de_vida(app: FastAPI):
 app = FastAPI(title="Rede Nexo", lifespan=ciclo_de_vida, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
 
-for r in (publico.router, conta.router, paciente.router, programas.router, admin.router):
+for r in (publico.router, conta.router, paciente.router, programas.router, admin.router, ponte_google.router):
     app.include_router(r)
 
 

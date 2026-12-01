@@ -590,6 +590,30 @@ async def ajustes_salvar(request: Request, db: Session = Depends(get_db), admin:
     return RedirectResponse("/admin/ajustes?ok=1", status_code=303)
 
 
+# --- Ponte com o Google (agenda com Meet e e-mails) ------------------------------
+
+@router.get("/google")
+def ponte_ver(request: Request, admin: Usuario = Depends(exigir_admin)):
+    from app import ajustes, ponte_google
+
+    return pagina(request, "admin/google.html", {
+        "aba": "google", "ativa": ponte_google.ativa(), "ultimo": ajustes.ler("ponte_ultimo_contato"),
+        "erros": ajustes.ler("ponte_ultimos_erros"), "codigo": None})
+
+
+@router.post("/google")
+async def ponte_gerar(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    from app import ajustes, ponte_google
+
+    await _form(request)
+    chave = ponte_google.nova_chave(db)
+    registrar_acesso(db, request, admin, "ponte_google_nova_chave")
+    db.commit()
+    return pagina(request, "admin/google.html", {
+        "aba": "google", "ativa": False, "ultimo": ajustes.ler("ponte_ultimo_contato"), "erros": "",
+        "codigo": ponte_google.codigo_script(chave)})
+
+
 # --- Horários de atendimento e mensagens --------------------------------------
 
 @router.get("/horarios")

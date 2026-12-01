@@ -222,3 +222,47 @@ def test_biblioteca_com_video_do_youtube(client, db):
     r = client.post("/admin/biblioteca/novo", data={"csrf": token, "titulo": "Errado", "video": "https://vimeo.com/1",
                                                     "tema": "geral", "publicado": "1"})
     assert r.status_code == 400
+
+
+def test_ponte_google_agenda_e_emails(client, db):
+    import json as _json
+    from datetime import datetime, timedelta, timezone
+    from app import ajustes, ponte_google
+    from app.models import EmailFila
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    token = csrf_de(client, "/admin/google")
+    pagina = client.post("/admin/google", data={"csrf": token}).text
+    chave = re.search(r"const CHAVE = (?:'|&#39;)([A-Za-z0-9_-]+)", pagina).group(1)
+    assert client.get("/api/ponte/pendentes", headers={"X-Ponte": "errada"}).status_code == 403
+    p = _paciente_de(db, "giselesteves", "Paciente Agenda", "agenda@exemplo.com")
+    inicio = datetime.now(timezone.utc) + timedelta(days=2)
+    s = Sessao(paciente_id=p.id, profissional_id=p.profissional_id, inicio=inicio, fim=inicio + timedelta(minutes=50))
+    longe = Sessao(paciente_id=p.id, profissional_id=p.profissional_id, inicio=inicio + timedelta(days=30),
+                   fim=inicio + timedelta(days=30, minutes=50))
+    db.add_all([s, longe])
+    db.commit()
+    r = client.get("/api/ponte/pendentes", headers={"X-Ponte": chave}).json()
+    assert [c["id"] for c in r["criar"]] == [s.id]
+    assert r["criar"][0]["prof"] == "giselesteves" and r["criar"][0]["convidados"] == ["agenda@exemplo.com"]
+    assert "Paciente Agenda" not in r["criar"][0]["titulo"]  # só o primeiro nome
+    assert ponte_google.ativa()
+    client.post("/api/ponte/confirmar", headers={"X-Ponte": chave},
+                content=_json.dumps({"criados": [{"id": s.id, "evento": "ev1", "meet": "https://meet.google.com/aaa-bbbb-ccc"}]}))
+    db.refresh(s)
+    assert s.google_evento_id == "ev1" and s.link_meet.startswith("https://meet.google.com/")
+    # desmarcar -> vai para a lista de cancelar
+    client.post(f"/admin/sessoes/{s.id}", data={"csrf": token, "acao": "desmarcar"})
+    entrar(client, "giselesteves@escutanexo.com", "SenhaGi123")
+    token2 = csrf_de(client, "/admin")
+    client.post(f"/admin/sessoes/{s.id}", data={"csrf": token2, "acao": "desmarcar"})
+    r = client.get("/api/ponte/pendentes", headers={"X-Ponte": chave}).json()
+    assert r["cancelar"] == [{"id": s.id, "prof": "giselesteves", "evento": "ev1"}]
+    client.post("/api/ponte/confirmar", headers={"X-Ponte": chave}, content=_json.dumps({"cancelados": [s.id]}))
+    assert client.get("/api/ponte/pendentes", headers={"X-Ponte": chave}).json()["cancelar"] == []
+    # e-mail sai pela ponte quando não há senha de e-mail
+    from app.notificacoes import enviar_email
+    assert enviar_email("x@exemplo.com", "Assunto", "Texto")[0]
+    r = client.get("/api/ponte/pendentes", headers={"X-Ponte": chave}).json()
+    assert r["emails"][0]["para"] == "x@exemplo.com"
+    client.post("/api/ponte/confirmar", headers={"X-Ponte": chave}, content=_json.dumps({"emails": [r["emails"][0]["id"]]}))
+    assert db.query(EmailFila).filter(EmailFila.enviado_em.is_(None)).count() == 0

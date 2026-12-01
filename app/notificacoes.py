@@ -151,6 +151,11 @@ def avisar_folga(sessoes, mantida: bool = False) -> None:
 
 def enviar_email(para: str, assunto: str, texto: str) -> tuple[bool, str]:
     if not (config.SMTP_USUARIO and config.SMTP_SENHA):
+        from app import ponte_google
+
+        if ponte_google.ativa():
+            ponte_google.enfileirar_email(para, assunto, texto)
+            return True, "na fila da ponte do Google"
         log.info("E-mail desligado; mensagem '%s' não enviada.", assunto)
         return False, "email não configurado"
     msg = EmailMessage()

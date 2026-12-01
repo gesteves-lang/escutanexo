@@ -86,6 +86,33 @@ class PrecisaEntrar(Exception):
         self.destino = destino
 
 
+class GuardarDepoisDoCadastro(Exception):
+    """Visitante tentou guardar algo: o rascunho fica reservado e ele vai criar a conta."""
+
+    def __init__(self, destino: str, token: str, risco: bool = False):
+        self.destino, self.token, self.risco = destino, token, risco
+
+
+class TemRascunho(Exception):
+    """Depois de entrar, a pessoa confirma se quer guardar o que preencheu como visitante."""
+
+    def __init__(self, destino: str, campos: list[tuple[str, str]]):
+        self.destino, self.campos = destino, campos
+
+
+class Visitante:
+    """Quem usa os programas sem conta: vê tudo, mas nada é guardado."""
+
+    id = -1
+    eh_admin = False
+    nome = primeiro_nome = ""
+    casal_com_id = profissional_id = None
+
+
+VISITANTE = Visitante()
+COOKIE_RASCUNHO = "nexo_rascunho"
+
+
 def usuario_atual(request: Request, db: Session = Depends(get_db)) -> Usuario | None:
     dados = ler_sessao(request)
     if not dados:
@@ -142,3 +169,50 @@ def paciente_do_admin(db: Session, admin: Usuario, paciente_id: int) -> Usuario:
     if not p or p.papel != "paciente" or p.profissional_id != admin.profissional_id:
         raise HTTPException(status_code=404, detail="Paciente não encontrado.")
     return p
+
+
+def usuario_ou_visitante(usuario: Usuario | None = Depends(usuario_atual)):
+    return usuario or VISITANTE
+
+
+async def usuario_ou_guardar(request: Request, db: Session = Depends(get_db),
+                             usuario: Usuario | None = Depends(usuario_atual)) -> Usuario:
+    """Para os botões de guardar: sem conta, reserva o que foi preenchido e leva ao cadastro."""
+    if usuario is not None:
+        return usuario
+    import json
+
+    from app.models import Rascunho
+    from app.security import novo_token
+
+    form = await request.form()
+    if not csrf_confere(request, form.get("csrf")):
+        raise HTTPException(status_code=400, detail="O formulário expirou. Volte, recarregue a página e tente de novo.")
+    campos = [(k[:60], v[:20000]) for k, v in form.multi_items() if k != "csrf" and isinstance(v, str)][:200]
+    token, h = novo_token()
+    db.add(Rascunho(token_hash=h, caminho=request.url.path[:200], dados=json.dumps(campos)))
+    db.commit()
+    from app.ia import tem_sinal_de_risco
+
+    risco = any(tem_sinal_de_risco(v) for _, v in campos)
+    raise GuardarDepoisDoCadastro(request.url.path, token, risco)
+
+
+def oferecer_rascunho(request: Request, db: Session = Depends(get_db),
+                      usuario: Usuario | None = Depends(usuario_atual)) -> None:
+    """Ao voltar logado para a página onde preencheu algo como visitante, oferece guardar."""
+    token = request.cookies.get(COOKIE_RASCUNHO)
+    if request.method != "GET" or not token or usuario is None:
+        return
+    import json
+
+    from app.models import Rascunho
+    from app.security import hash_token
+
+    r = db.scalar(select(Rascunho).where(Rascunho.token_hash == hash_token(token)))
+    if not r or r.caminho != request.url.path:
+        return
+    campos = json.loads(r.dados)
+    db.delete(r)
+    db.commit()
+    raise TemRascunho(r.caminho, campos)

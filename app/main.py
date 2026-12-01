@@ -14,7 +14,7 @@ from app import config
 from app.database import SessionLocal, init_db
 from app.routers import admin, conta, paciente, programas, publico
 from app.seed import semear
-from app.web import BASE, PrecisaEntrar, pagina
+from app.web import BASE, COOKIE_RASCUNHO, GuardarDepoisDoCadastro, PrecisaEntrar, TemRascunho, pagina
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -59,6 +59,27 @@ async def cabecalhos_de_seguranca(request: Request, call_next):
 @app.exception_handler(PrecisaEntrar)
 async def ir_para_entrar(request: Request, exc: PrecisaEntrar):
     return RedirectResponse(f"/entrar?proximo={quote(exc.destino)}", status_code=303)
+
+
+@app.exception_handler(GuardarDepoisDoCadastro)
+async def ir_para_cadastro(request: Request, exc: GuardarDepoisDoCadastro):
+    if exc.risco:
+        # Antes de qualquer cadastro: os contatos de ajuda aparecem na hora.
+        from app.ia import RESPOSTA_RISCO
+
+        resposta = pagina(request, "programas/risco_visitante.html", {"mensagem": RESPOSTA_RISCO, "destino": exc.destino})
+    else:
+        resposta = RedirectResponse(f"/cadastro?proximo={quote(exc.destino)}&guardar=1", status_code=303)
+    resposta.set_cookie(COOKIE_RASCUNHO, exc.token, max_age=2 * 3600, httponly=True, samesite="lax",
+                        secure=config.PRODUCAO)
+    return resposta
+
+
+@app.exception_handler(TemRascunho)
+async def confirmar_rascunho(request: Request, exc: TemRascunho):
+    resposta = pagina(request, "programas/rascunho.html", {"destino": exc.destino, "campos": exc.campos})
+    resposta.delete_cookie(COOKIE_RASCUNHO)
+    return resposta
 
 
 @app.exception_handler(HTTPException)

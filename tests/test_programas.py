@@ -7,11 +7,62 @@ from app.models import CheckIn, DesafioProgresso, EntradaDiario, Habito, HabitoR
 from tests.conftest import cadastrar, csrf_de, sair
 
 
-def test_programas_exigem_login(client):
-    for url in ["/app/meescuto", "/app/checkin", "/app/habitos", "/app/habilidades", "/app/casais",
-                "/app/carreira", "/app/mentoria", "/app/biblioteca"]:
+def test_visitante_usa_programas_sem_conta(client):
+    urls = ["/app/meescuto", "/app/checkin", "/app/habitos", "/app/habilidades", "/app/casais", "/app/carreira",
+            "/app/mentoria", "/app/biblioteca"]
+    urls += [f"/app/habilidades/{t}/{v['licoes'][0]['id']}" for t, v in TRILHAS.items()]
+    urls += [f"/app/casais/{c['id']}" for c in CASAIS]
+    for url in urls:
+        r = client.get(url, follow_redirects=False)
+        assert r.status_code == 200, url
+        assert "Você está usando sem conta" in r.text, url
+    # o que é pessoal continua exigindo conta
+    for url in ["/painel", "/agendar", "/minhas-sessoes", "/conta", "/app/meescuto/1"]:
         r = client.get(url, follow_redirects=False)
         assert r.status_code == 303 and r.headers["location"].startswith("/entrar"), url
+
+
+def test_visitante_escreve_cria_conta_e_guarda(client, db):
+    token = csrf_de(client, "/app/meescuto")
+    r = client.post("/app/meescuto", data={"csrf": token, "conteudo": "Escrevi antes de ter conta.", "emocao": "calma"},
+                    follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("/cadastro?proximo=/app/meescuto&guardar=1")
+    assert db.query(EntradaDiario).count() == 0
+    pagina = client.get(r.headers["location"]).text
+    assert "Para guardar o que você preencheu" in pagina and 'name="proximo" value="/app/meescuto"' in pagina
+    token = csrf_de(client, "/cadastro")
+    r = client.post("/cadastro", data={"csrf": token, "nome": "Ana Exemplo", "email": "ana@exemplo.com",
+                                       "whatsapp": "31988887777", "senha": "abc12345", "confirmar": "abc12345",
+                                       "maior_idade": "1", "termos": "1", "proximo": "/app/meescuto"},
+                    follow_redirects=False)
+    assert r.headers["location"] == "/app/meescuto"
+    pagina = client.get("/app/meescuto").text
+    assert "Quer guardar agora?" in pagina and "Escrevi antes de ter conta." in pagina
+    token = csrf_de(client, "/app/checkin")
+    client.post("/app/meescuto", data={"csrf": token, "conteudo": "Escrevi antes de ter conta.", "emocao": "calma"})
+    assert db.query(EntradaDiario).one().conteudo == "Escrevi antes de ter conta."
+    # o rascunho foi apagado e não aparece de novo
+    from app.models import Rascunho
+    assert db.query(Rascunho).count() == 0
+    assert "Quer guardar agora?" not in client.get("/app/meescuto").text
+
+
+def test_visitante_nao_ve_texto_exclusivo(client, db):
+    from app.models import Artigo
+    db.add(Artigo(titulo="Só para pacientes", slug="so-pacientes", resumo="", corpo="x", tema="geral",
+                  publicado=True, publico=False))
+    db.commit()
+    assert "Só para pacientes" not in client.get("/app/biblioteca").text
+    cadastrar(client)
+    assert "Só para pacientes" in client.get("/app/biblioteca").text
+
+
+def test_redirecionamento_seguro(client):
+    r = client.get("/entrar?proximo=/%5Cexemplo.com", follow_redirects=False)
+    assert r.status_code == 200
+    cadastrar(client)
+    r = client.get("/entrar?proximo=/%5Cexemplo.com", follow_redirects=False)
+    assert r.headers["location"] in ("/painel", "/admin")
 
 
 def test_todas_as_abas_abrem_para_o_paciente(client):
@@ -163,3 +214,9 @@ def test_mentoria_roda_metas_revisao(client, db):
     assert itens["roda"]["saude"] == 7 and itens["roda"]["trabalho"] == 10
     assert itens["metas"]["metas"][0]["meta"] == "Dormir melhor"
     assert "Dormir melhor" in client.get("/app/mentoria").text
+
+
+def test_visitante_em_risco_ve_contatos_na_hora(client):
+    token = csrf_de(client, "/app/meescuto")
+    r = client.post("/app/meescuto", data={"csrf": token, "conteudo": "não aguento mais viver"}, follow_redirects=False)
+    assert r.status_code == 200 and "188" in r.text and "192" in r.text and "Isso pode esperar" in r.text

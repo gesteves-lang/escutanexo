@@ -292,6 +292,18 @@ class Artigo(Base):
     autor: Mapped[Profissional | None] = relationship()
 
 
+class Rascunho(Base):
+    """O que um visitante preencheu antes de criar a conta. Apagado ao ser guardado ou depois de 2 horas."""
+
+    __tablename__ = "rascunhos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    caminho: Mapped[str] = mapped_column(String(200))
+    dados: Mapped[str] = mapped_column(Text)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
+
+
 class RegistroAcesso(Base):
     """Quem viu ou mudou dados de pacientes (exigência de boa prática LGPD)."""
 

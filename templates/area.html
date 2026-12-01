@@ -26,10 +26,17 @@
       {% for prog in PROGRAMAS %}<a href="/app/{{ prog.slug }}" class="{{ 'ativa' if aba == prog.slug }}">{{ icone(prog.icone) }} {{ prog.nome }}</a>{% endfor %}
     {% endif %}
     <h4>Conta</h4>
+    {% if usuario %}
     <a href="/conta" class="{{ 'ativa' if aba == 'conta' }}">{{ icone('engrenagem') }} Minha conta</a>
     <form method="post" action="/sair" style="margin:6px 10px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="bt linha peq" type="submit">Sair</button></form>
+    {% else %}
+    <a href="/cadastro?proximo={{ request.url.path | urlencode }}">{{ icone('engrenagem') }} Criar conta</a>
+    <a href="/entrar?proximo={{ request.url.path | urlencode }}">{{ icone('casa') }} Entrar</a>
+    {% endif %}
   </nav>
-  <div class="conteudo">{% block area %}{% endblock %}</div>
+  <div class="conteudo">
+    {% if not usuario %}<p class="aviso info">Você está usando sem conta: pode experimentar à vontade. Para <b>guardar</b> o que escrever, ou para <b>agendar</b>, é só <a href="/cadastro?proximo={{ request.url.path | urlencode }}">criar a sua conta</a> na hora.</p>{% endif %}
+    {% block area %}{% endblock %}</div>
 </div>
 {% endblock %}
 {% block rodape %}{% endblock %}

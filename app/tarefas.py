@@ -45,7 +45,21 @@ def iniciar_agendador() -> BackgroundScheduler:
     ag.add_job(_com_banco(enviar_lembretes), "interval", minutes=1, id="lembretes", max_instances=1, coalesce=True)
     ag.add_job(_com_banco(sincronizar_google), "interval", minutes=10, id="google", max_instances=1, coalesce=True)
     ag.add_job(_com_banco(estender_todos_os_fixos), "cron", hour=3, minute=10, id="fixos")
+    ag.add_job(_com_banco(apagar_rascunhos_velhos), "interval", minutes=30, id="rascunhos", max_instances=1, coalesce=True)
     ag.add_job(_com_banco(pedir_avaliacao_google), "cron", hour=10, minute=30, id="avaliacao")
     ag.start()
     log.info("Agendador de tarefas iniciado.")
     return ag
+
+
+def apagar_rascunhos_velhos(db) -> int:
+    """O que visitantes preencheram e não guardaram some depois de 2 horas."""
+    from datetime import datetime, timedelta, timezone
+
+    from sqlalchemy import delete
+
+    from app.models import Rascunho
+
+    r = db.execute(delete(Rascunho).where(Rascunho.criado_em < datetime.now(timezone.utc) - timedelta(hours=2)))
+    db.commit()
+    return r.rowcount or 0

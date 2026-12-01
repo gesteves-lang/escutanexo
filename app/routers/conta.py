@@ -34,7 +34,7 @@ EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 
 def _destino_seguro(proximo: str | None, usuario: Usuario) -> str:
-    if proximo and proximo.startswith("/") and not proximo.startswith("//"):
+    if proximo and proximo.startswith("/") and not proximo.startswith("//") and "\\" not in proximo:
         return proximo
     return "/admin" if usuario.eh_admin else "/painel"
 
@@ -61,11 +61,12 @@ def criar_link_acesso(db: Session, usuario: Usuario, finalidade: str, horas: int
 # --- Cadastro ----------------------------------------------------------------
 
 @router.get("/cadastro")
-def cadastro_form(request: Request, para: str = "", db: Session = Depends(get_db),
+def cadastro_form(request: Request, para: str = "", proximo: str = "", guardar: int = 0, db: Session = Depends(get_db),
                   usuario: Usuario | None = Depends(usuario_atual)):
     if usuario:
-        return RedirectResponse("/painel", status_code=303)
-    return pagina(request, "conta/cadastro.html", {"profissionais": profissionais(db), "f": {"profissional": para}})
+        return RedirectResponse(_destino_seguro(proximo, usuario) if proximo else "/painel", status_code=303)
+    return pagina(request, "conta/cadastro.html", {"profissionais": profissionais(db), "f": {"profissional": para},
+                                                   "proximo": proximo, "guardar": guardar})
 
 
 @router.post("/cadastro")
@@ -99,8 +100,8 @@ async def cadastro_enviar(request: Request, db: Session = Depends(get_db)):
     elif db.scalar(select(Usuario).where(Usuario.email == f["email"])):
         erro = "Já existe uma conta com este e-mail. Use 'Entrar' ou 'Esqueci minha senha'."
     if erro:
-        return pagina(request, "conta/cadastro.html", {"erro": erro, "f": f, "profissionais": profissionais(db)},
-                      status_code=400)
+        return pagina(request, "conta/cadastro.html", {"erro": erro, "f": f, "profissionais": profissionais(db),
+                                                       "proximo": form.get("proximo") or ""}, status_code=400)
 
     prof_id = next((p.id for p in profissionais(db) if p.slug == f["profissional"]), None)
     u = Usuario(nome=f["nome"], email=f["email"], senha_hash=hash_senha(form["senha"]), papel="paciente",
@@ -109,7 +110,8 @@ async def cadastro_enviar(request: Request, db: Session = Depends(get_db)):
                 aceita_novidades=bool(form.get("novidades")), origem="cadastro")
     db.add(u)
     db.commit()
-    resposta = RedirectResponse("/painel?bemvindo=1", status_code=303)
+    proximo = form.get("proximo") or ""
+    resposta = RedirectResponse(_destino_seguro(proximo, u) if proximo else "/painel?bemvindo=1", status_code=303)
     iniciar_sessao(resposta, u)
     return resposta
 

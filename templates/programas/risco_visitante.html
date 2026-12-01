@@ -1,0 +1,12 @@
+{% extends "area.html" %}
+{% block titulo %}Você não está sozinho(a) · Rede Nexo{% endblock %}
+{% block area %}
+<div class="aviso risco" role="alert"><p style="margin:0">{{ mensagem }}</p></div>
+<div class="grade g2">
+  <a class="cartao" href="tel:188"><h3>CVV · 188</h3><p class="mudo">Ligação gratuita, 24 horas. Também por chat em cvv.org.br.</p></a>
+  <a class="cartao" href="tel:192"><h3>SAMU · 192</h3><p class="mudo">Emergência médica.</p></a>
+  <a class="cartao" href="tel:180"><h3>Central de Atendimento à Mulher · 180</h3><p class="mudo">Violência contra a mulher.</p></a>
+  <a class="cartao" href="tel:190"><h3>Polícia · 190</h3><p class="mudo">Perigo imediato.</p></a>
+</div>
+<p class="mudo" style="margin-top:20px">Quando quiser, você pode <a href="/cadastro?proximo={{ destino | urlencode }}&guardar=1">criar sua conta</a> para guardar o que escreveu. Isso pode esperar.</p>
+{% endblock %}

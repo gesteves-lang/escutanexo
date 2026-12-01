@@ -2,10 +2,11 @@
 {% block titulo %}Criar conta · Rede Nexo{% endblock %}
 {% block caixa %}
 <h1 style="font-size:30px">Criar conta</h1>
-<p class="mudo">Com a conta você agenda seu horário e usa os programas. Leva menos de um minuto.</p>
+{% if guardar %}<p class="aviso info">Para guardar o que você preencheu, crie a sua conta (ou <a href="/entrar?proximo={{ proximo | urlencode }}">entre</a>, se já tiver). Logo depois, você volta para a mesma página e confirma.</p>{% endif %}
+<p class="mudo">Com a conta você agenda seu horário e guarda o que escreve nos programas. Leva menos de um minuto.</p>
 {% if erro %}<p class="aviso erro">{{ erro }}</p>{% endif %}
 <form method="post" action="/cadastro">
-  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="proximo" value="{{ proximo or '' }}">
   <input class="isca" type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
   <div class="campo"><label for="nome">Nome completo</label><input id="nome" type="text" name="nome" value="{{ f.nome or '' }}" autocomplete="name" required></div>
   <div class="campo"><label for="email">E-mail</label><input id="email" type="email" name="email" value="{{ f.email or '' }}" autocomplete="email" required>
@@ -25,5 +26,5 @@
   <label class="check"><input type="checkbox" name="novidades"> Quero receber textos novos por e-mail (opcional).</label>
   <button class="bt esc" type="submit" style="width:100%">Criar minha conta</button>
 </form>
-<p class="mudo" style="margin-top:14px">Já tem conta? <a href="/entrar">Entrar</a></p>
+<p class="mudo" style="margin-top:14px">Já tem conta? <a href="/entrar{% if proximo %}?proximo={{ proximo | urlencode }}{% endif %}">Entrar</a></p>
 {% endblock %}

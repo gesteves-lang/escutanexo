@@ -38,9 +38,9 @@ from app.models import (
     Usuario,
 )
 from app.security import csrf_confere
-from app.web import exigir_login, pagina
+from app.web import exigir_login, oferecer_rascunho, pagina, usuario_ou_guardar, usuario_ou_visitante
 
-router = APIRouter(prefix="/app")
+router = APIRouter(prefix="/app", dependencies=[Depends(oferecer_rascunho)])
 
 
 async def _form(request: Request) -> dict:
@@ -71,7 +71,7 @@ def _respostas(db: Session, usuario: Usuario, programa: str, item: str | None = 
 # --- Diário MeEscuto ---------------------------------------------------------
 
 @router.get("/meescuto")
-def diario(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+def diario(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_visitante)):
     entradas = db.scalars(select(EntradaDiario).where(EntradaDiario.usuario_id == usuario.id)
                           .order_by(EntradaDiario.criado_em.desc()).limit(50)).all()
     return pagina(request, "programas/meescuto.html", {"entradas": entradas, "emocoes": EMOCOES,
@@ -79,7 +79,7 @@ def diario(request: Request, db: Session = Depends(get_db), usuario: Usuario = D
 
 
 @router.post("/meescuto")
-async def diario_salvar(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+async def diario_salvar(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_guardar)):
     form = await _form(request)
     conteudo = (form.get("conteudo") or "").strip()
     if not conteudo:
@@ -119,7 +119,7 @@ async def diario_compartilhar(entrada_id: int, request: Request, db: Session = D
 # --- Check-in de emoções -----------------------------------------------------
 
 @router.get("/checkin")
-def checkin(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+def checkin(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_visitante)):
     registros = db.scalars(select(CheckIn).where(CheckIn.usuario_id == usuario.id)
                            .order_by(CheckIn.criado_em.desc()).limit(60)).all()
     ultimos14 = [r for r in registros if local(r.criado_em).date() >= _hoje() - timedelta(days=13)]
@@ -130,7 +130,7 @@ def checkin(request: Request, db: Session = Depends(get_db), usuario: Usuario = 
 
 
 @router.post("/checkin")
-async def checkin_salvar(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+async def checkin_salvar(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_guardar)):
     form = await _form(request)
     emocao = form.get("emocao")
     if emocao not in EMOCOES_POR_SLUG:
@@ -149,7 +149,7 @@ async def checkin_salvar(request: Request, db: Session = Depends(get_db), usuari
 # --- Hábitos e desafios -----------------------------------------------------
 
 @router.get("/habitos")
-def habitos(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+def habitos(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_visitante)):
     hoje = _hoje()
     semana = [hoje - timedelta(days=i) for i in range(6, -1, -1)]
     lista = db.scalars(select(Habito).where(Habito.usuario_id == usuario.id, Habito.ativo.is_(True))
@@ -164,7 +164,7 @@ def habitos(request: Request, db: Session = Depends(get_db), usuario: Usuario = 
 
 
 @router.post("/habitos")
-async def habitos_acao(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+async def habitos_acao(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_guardar)):
     form = await _form(request)
     acao = form.get("acao")
     if acao == "novo":
@@ -202,14 +202,14 @@ async def habitos_acao(request: Request, db: Session = Depends(get_db), usuario:
 # --- Habilidades emocionais --------------------------------------------------
 
 @router.get("/habilidades")
-def habilidades(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+def habilidades(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_visitante)):
     feitas = {r.item for r, _ in _respostas(db, usuario, "habilidades", limite=200)}
     return pagina(request, "programas/habilidades.html", {"trilhas": TRILHAS, "feitas": feitas, "aba": "habilidades"})
 
 
 @router.get("/habilidades/{trilha}/{licao}")
 def licao(trilha: str, licao: str, request: Request, direto: int = 0, db: Session = Depends(get_db),
-          usuario: Usuario = Depends(exigir_login)):
+          usuario: Usuario = Depends(usuario_ou_visitante)):
     t = TRILHAS.get(trilha)
     item = next((l for l in (t or {}).get("licoes", []) if l["id"] == licao), None)
     if not item:
@@ -221,7 +221,7 @@ def licao(trilha: str, licao: str, request: Request, direto: int = 0, db: Sessio
 
 @router.post("/habilidades/{trilha}/{licao}")
 async def licao_salvar(trilha: str, licao: str, request: Request, db: Session = Depends(get_db),
-                       usuario: Usuario = Depends(exigir_login)):
+                       usuario: Usuario = Depends(usuario_ou_guardar)):
     form = await _form(request)
     t = TRILHAS.get(trilha)
     item = next((l for l in (t or {}).get("licoes", []) if l["id"] == licao), None)
@@ -236,14 +236,14 @@ async def licao_salvar(trilha: str, licao: str, request: Request, db: Session = 
 # --- Área do casal -------------------------------------------------------------
 
 @router.get("/casais")
-def casais(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+def casais(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_visitante)):
     feitas = {r.item for r, _ in _respostas(db, usuario, "casais", limite=200)}
     return pagina(request, "programas/casais.html", {"exercicios": CASAIS, "aviso": CASAIS_AVISO,
                                                      "feitas": feitas, "aba": "casais"})
 
 
 @router.get("/casais/{item}")
-def casal_exercicio(item: str, request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+def casal_exercicio(item: str, request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_visitante)):
     ex = next((c for c in CASAIS if c["id"] == item), None)
     if not ex:
         raise HTTPException(404)
@@ -252,7 +252,7 @@ def casal_exercicio(item: str, request: Request, db: Session = Depends(get_db), 
 
 
 @router.post("/casais/{item}")
-async def casal_salvar(item: str, request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+async def casal_salvar(item: str, request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_guardar)):
     form = await _form(request)
     ex = next((c for c in CASAIS if c["id"] == item), None)
     if not ex:
@@ -266,7 +266,7 @@ async def casal_salvar(item: str, request: Request, db: Session = Depends(get_db
 # --- Orientação profissional ------------------------------------------------
 
 @router.get("/carreira")
-def carreira(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+def carreira(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_visitante)):
     ultimo = _respostas(db, usuario, "carreira", "questionario", 1)
     resultado = None
     if ultimo:
@@ -279,7 +279,7 @@ def carreira(request: Request, db: Session = Depends(get_db), usuario: Usuario =
 
 
 @router.post("/carreira")
-async def carreira_salvar(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+async def carreira_salvar(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_guardar)):
     form = await _form(request)
     pontos = {a: 0 for a in AREAS_INTERESSE}
     respondidas = 0
@@ -299,7 +299,7 @@ async def carreira_salvar(request: Request, db: Session = Depends(get_db), usuar
 # --- Mentoria de vida ----------------------------------------------------------
 
 @router.get("/mentoria")
-def mentoria(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+def mentoria(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_visitante)):
     roda = _respostas(db, usuario, "mentoria", "roda", 2)
     metas = _respostas(db, usuario, "mentoria", "metas", 1)
     revisoes = _respostas(db, usuario, "mentoria", "revisao", 4)
@@ -310,7 +310,7 @@ def mentoria(request: Request, db: Session = Depends(get_db), usuario: Usuario =
 
 
 @router.post("/mentoria")
-async def mentoria_salvar(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+async def mentoria_salvar(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_guardar)):
     form = await _form(request)
     acao = form.get("acao")
     if acao == "roda":
@@ -333,6 +333,9 @@ async def mentoria_salvar(request: Request, db: Session = Depends(get_db), usuar
 # --- Biblioteca (versão da área logada) --------------------------------------
 
 @router.get("/biblioteca")
-def biblioteca_logada(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
-    artigos = db.scalars(select(Artigo).where(Artigo.publicado.is_(True)).order_by(Artigo.criado_em.desc())).all()
+def biblioteca_logada(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_visitante)):
+    q = select(Artigo).where(Artigo.publicado.is_(True))
+    if usuario.id < 0:
+        q = q.where(Artigo.publico.is_(True))
+    artigos = db.scalars(q.order_by(Artigo.criado_em.desc())).all()
     return pagina(request, "programas/biblioteca.html", {"artigos": artigos, "aba": "biblioteca"})

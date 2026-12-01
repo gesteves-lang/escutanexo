@@ -13,9 +13,12 @@ PADRAO = {
         "doctoralia_nota": "5,0",
         "doctoralia_qtd": "102",
         "doctoralia_selos": "Selo de qualidade Doctoralia 2023 e 2024",
-        "google_url": "",
+        "google_url": "https://share.google/1O0Wy77Iq5nmuwFsS",
         "google_nota": "",
         "google_qtd": "",
+    },
+    "giselesteves": {
+        "google_url": "https://share.google/CEvBG1jAG1pYrDkJ7",
     },
 }
 CAMPOS = ("doctoralia_url", "doctoralia_nota", "doctoralia_qtd", "doctoralia_selos", "google_url", "google_nota", "google_qtd")

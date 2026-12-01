@@ -17,6 +17,11 @@
   <div>{% block sobre %}{% endblock %}</div>
   <div class="cartao"><h3>Formação e publicações</h3><ul class="lista-limpa">{% block formacao %}{% endblock %}</ul></div>
 </div></section>
+{% set rep = REPUTACAO(prof.slug) %}{% if rep.trechos %}<section class="secao branca trechos"><div class="in">
+  <div class="titulo"><h2>Avaliações no Google</h2><p>Trechos de avaliações de cinco estrelas.</p></div>
+  <div class="grade g2">{% for t in rep.trechos %}<blockquote class="cartao">“{{ t }}”</blockquote>{% endfor %}</div>
+  {% if rep.google_url %}<p style="margin-top:16px"><a href="{{ rep.google_url }}" target="_blank" rel="noopener" data-evento="ver_google">Ler todas as avaliações no Google</a></p>{% endif %}
+</div></section>{% endif %}
 <section class="secao creme"><div class="in">
   <div class="titulo"><h2>Atendimentos</h2></div>
   <div class="grade g3">{% block atendimentos %}{% endblock %}</div>

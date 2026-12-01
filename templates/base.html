@@ -6,7 +6,7 @@
 <title>{% block titulo %}Rede Nexo · Terapia online para adultos e casais{% endblock %}</title>
 <meta name="description" content="{% block descricao %}Terapia online para adultos e casais com Guilherme Esteves Sacramento (psicólogo e psicanalista, CRP 04/40972) e Gisele Miranda Esteves (psicanalista). Psicologia, Psicanálise e Tecnologia.{% endblock %}">
 <link rel="canonical" href="{{ SITE_URL }}{{ request.url.path }}">
-<link rel="icon" href="/static/img/favicon.png">
+<link rel="icon" href="/static/img/icone-nexo.svg" type="image/svg+xml"><link rel="icon" href="/static/img/favicon.png" type="image/png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
 <meta name="theme-color" content="#0a3d4a">
@@ -21,14 +21,14 @@
 {% block robos %}{% endblock %}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/app.css?v=6">
+<link rel="stylesheet" href="/static/css/app.css?v=7">
 {% block cabeca %}{% endblock %}
 </head>
 <body>
 <a class="pular" href="#principal">Pular para o conteúdo</a>
 <header class="topo">
   <div class="in">
-    <a class="marca" href="/"><img src="/static/img/logo-nexo.png" alt="" width="40" height="40"><span><b>Rede Nexo</b><small>Psicologia, Psicanálise e Tecnologia</small></span></a>
+    <a class="marca" href="/" aria-label="Rede Nexo, página inicial"><img class="logo-topo" src="/static/img/logo-nexo-topo.svg" alt="Nexo" width="110" height="38"><small>Psicologia, Psicanálise<br>e Tecnologia</small></a>
     {% if usuario %}<a class="bt peq so-celular atalho" href="{{ '/admin' if usuario.eh_admin else '/painel' }}">Minha área</a>{% else %}<a class="bt peq so-celular atalho" href="/entrar">Entrar</a>{% endif %}
     <button class="abrir-menu" type="button" aria-expanded="false" aria-controls="menu-principal" aria-label="Abrir menu"><span></span><span></span><span></span></button>
     <nav class="menu" id="menu-principal" aria-label="Principal">

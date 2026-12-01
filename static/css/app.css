@@ -28,7 +28,8 @@ img{max-width:100%;display:block}
 .topo{background:var(--petrol);color:var(--creme);position:sticky;top:0;z-index:20}
 .topo .in{display:flex;align-items:center;gap:20px;min-height:66px;flex-wrap:wrap}
 .marca{display:flex;align-items:center;gap:10px;color:var(--creme);text-decoration:none;margin-right:auto}
-.marca img{width:40px;height:40px;border-radius:50%}
+.marca img.logo-topo{width:auto;height:38px;border-radius:0}
+.marca small{display:block;line-height:1.2;border-left:1px solid rgba(255,255,255,.25);padding-left:10px}
 .marca b{font:600 18px/1.1 Poppins,sans-serif;display:block}.marca small{color:#a9c6ca;font-size:12.5px}
 .menu{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .menu a{color:#cfe3e5;text-decoration:none;padding:8px 11px;border-radius:9px;font-size:15px}
@@ -240,3 +241,4 @@ details.responsavel[open] summary{margin-bottom:10px}
 .selo-aval .estrelas.g{color:#fff;background:var(--petrol-3);border-radius:50%;width:24px;height:24px;display:inline-grid;place-items:center;font-weight:700;letter-spacing:0;font-size:13px}
 .selos-aval.compacto{margin:8px 0 10px}.selos-aval.compacto .selo-aval{padding:6px 10px;font-size:13.5px}
 .perfil-topo .selo-aval{background:rgba(255,255,255,.95)}
+.trechos blockquote{margin:0;font:400 19px/1.55 "DM Sans",sans-serif;font-style:italic;color:var(--tinta)}

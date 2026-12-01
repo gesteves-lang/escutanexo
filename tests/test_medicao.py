@@ -74,3 +74,19 @@ def test_tags_coladas_em_ajustes(client, db):
     assert "G-ABC123XYZ" in html and "AW-1234567" in html and "fbq('init','123456789012345')" in html
     r = client.post("/admin/ajustes", data={"csrf": token, "acao": "tags", "tag_ga4": "<script>"}, follow_redirects=False)
     assert r.status_code == 400
+
+
+def test_trechos_so_na_pagina_da_gisele(client):
+    assert "me senti acolhida" in client.get("/giselesteves").text
+    assert "Avaliações no Google</h2>" not in client.get("/guilhermesteves").text
+
+
+def test_nota_com_responsavel_financeiro():
+    from datetime import date
+    from types import SimpleNamespace
+    from app.nota_fiscal import dados_nota
+    p = SimpleNamespace(nome="Lia Teste", cpf="", email="lia@x.com", resp_nome="Marta Teste", resp_parentesco="mãe",
+                        resp_cpf="52998224725", resp_email="", profissional=SimpleNamespace(slug="guilhermesteves"))
+    nf = dados_nota(SimpleNamespace(paciente=p, referencia="", data=date(2026, 12, 1)))
+    assert nf["tomador"] == "Marta Teste" and nf["cpf"] == "529.982.247-25"
+    assert "prestado a Lia Teste" in nf["descricao"] and "pago por Marta Teste (mãe), responsável financeiro" in nf["descricao"]

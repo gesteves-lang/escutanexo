@@ -4,10 +4,11 @@
 {% set meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'] %}
 <div class="cab"><div><h1 style="font-size:32px">Pagamentos de {{ meses[inicio.month-1] }} de {{ inicio.year }}</h1><p>Total recebido: <b>{{ total | moeda }}</b> · {{ sem_nf }} sem nota fiscal</p></div>
 <div class="acoes"><a class="bt linha peq" href="?mes={{ anterior.year }}-{{ anterior.month }}">← Mês anterior</a><a class="bt linha peq" href="?mes={{ proximo.year }}-{{ proximo.month }}">Próximo mês →</a></div></div>
-<div class="tabela"><table><thead><tr><th>Data</th><th>Paciente</th><th>Valor</th><th>Forma</th><th>Nota fiscal</th><th></th></tr></thead><tbody>
+<div class="tabela"><table><thead><tr><th>Data</th><th>Paciente</th><th>Valor</th><th>Forma</th><th>Dados da nota</th><th>Nota fiscal</th><th></th></tr></thead><tbody>
 {% for pg in lista %}<tr><td>{{ pg.data | data }}</td><td><a href="/admin/pacientes/{{ pg.paciente_id }}">{{ pg.paciente.nome }}</a></td><td>{{ pg.valor | moeda }}</td><td>{{ pg.forma }}</td>
+<td style="min-width:260px">{% set nf = DADOS_NOTA(pg) %}<b>{{ nf.tomador }}</b>{% if nf.cpf %} · CPF {{ nf.cpf }}{% else %} · <span class="mudo">sem CPF</span>{% endif %}{% if nf.terceiro %} <span class="selo">pago por responsável</span>{% endif %}<br><span class="mudo" style="font-size:13.5px">{{ nf.descricao }}</span></td>
 <td><form method="post" action="/admin/pagamentos/{{ pg.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="voltar" value="/admin/pagamentos?mes={{ inicio.year }}-{{ inicio.month }}"><button class="bt {{ '' if pg.nota_fiscal_emitida else 'linha' }} peq" type="submit">{{ 'Emitida' if pg.nota_fiscal_emitida else 'Marcar emitida' }}</button></form></td>
 <td><form method="post" action="/admin/pagamentos/{{ pg.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="excluir"><button class="bt linha peq" type="submit" onclick="return confirm('Excluir este pagamento?')">Excluir</button></form></td></tr>
-{% else %}<tr><td colspan="6">Nenhum pagamento neste mês. Registre pela página de cada paciente.</td></tr>{% endfor %}</tbody></table></div>
-<p class="mudo" style="margin-top:14px">O site não faz cobranças: aqui é só o controle. CPF de cada paciente fica na página dele, para a nota fiscal.</p>
+{% else %}<tr><td colspan="7">Nenhum pagamento neste mês. Registre pela página de cada paciente.</td></tr>{% endfor %}</tbody></table></div>
+<p class="mudo" style="margin-top:14px">O site não faz cobranças: aqui é só o controle. O CPF fica na página de cada paciente. Quando existe responsável financeiro, a nota sai no nome dele e a descrição avisa que o atendimento foi de outra pessoa.</p>
 {% endblock %}

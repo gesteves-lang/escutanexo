@@ -21,11 +21,22 @@ PADRAO = {
         "google_url": "https://share.google/CEvBG1jAG1pYrDkJ7",
     },
 }
+
+# Trechos de avaliações públicas no Google. Só para quem não é regido pelo Conselho de Psicologia
+# (a Gisele é psicanalista, sem conselho de classe). O Guilherme, psicólogo, não usa depoimentos.
+TRECHOS = {
+    "giselesteves": [
+        "Além de ter um conhecimento técnico evidente, ela consegue equilibrar profissionalismo com acolhimento, "
+        "fazendo as perguntas certas na hora certa.",
+        "Profissional excelente, desde o início do acompanhamento, me senti acolhida e compreendida.",
+    ],
+}
 CAMPOS = ("doctoralia_url", "doctoralia_nota", "doctoralia_qtd", "doctoralia_selos", "google_url", "google_nota", "google_qtd")
 
 
 def de(slug: str) -> dict:
     base = PADRAO.get(slug, {})
     r = {c: ajustes.ler(f"rep_{c}_{slug}", base.get(c, "")) for c in CAMPOS}
+    r["trechos"] = [] if slug == "guilhermesteves" else TRECHOS.get(slug, [])
     r["tem"] = bool((r["doctoralia_url"] and r["doctoralia_qtd"]) or r["google_url"])
     return r

@@ -489,6 +489,44 @@ async def importar_enviar(request: Request, db: Session = Depends(get_db), admin
     return pagina(request, "admin/importar.html", {"aba": "importar", "rel": rel, "tipo": tipo})
 
 
+# --- Ajustes (chave da devolutiva, link de avaliação) -------------------------
+
+@router.get("/ajustes")
+def ajustes_ver(request: Request, admin: Usuario = Depends(exigir_admin)):
+    from app import ajustes
+    from app.ia import gasto_do_mes
+
+    prof = admin.profissional
+    chave = ajustes.ler("anthropic_chave")
+    gasto, chamadas = gasto_do_mes()
+    return pagina(request, "admin/ajustes.html", {
+        "aba": "ajustes", "tem_chave": bool(chave), "fim_chave": chave[-4:] if chave else "",
+        "link_avaliacao": ajustes.ler(f"link_avaliacao_{prof.slug}") if prof else "",
+        "gasto": gasto, "chamadas": chamadas, "ok": request.query_params.get("ok")})
+
+
+@router.post("/ajustes")
+async def ajustes_salvar(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    from app import ajustes
+
+    form = await _form(request)
+    acao = form.get("acao")
+    if acao == "chave":
+        chave = (form.get("anthropic_chave") or "").strip()
+        if chave and not chave.startswith("sk-ant-"):
+            raise HTTPException(400, "Essa não parece uma chave da Anthropic (ela começa com sk-ant-).")
+        ajustes.gravar(db, "anthropic_chave", chave)
+        registrar_acesso(db, request, admin, "ajuste_chave_ia", "removida" if not chave else "alterada")
+    elif acao == "avaliacao" and admin.profissional:
+        link = (form.get("link_avaliacao") or "").strip()
+        if link and not link.startswith("https://"):
+            raise HTTPException(400, "Cole o link completo, começando com https://")
+        ajustes.gravar(db, f"link_avaliacao_{admin.profissional.slug}", link[:500])
+        registrar_acesso(db, request, admin, "ajuste_link_avaliacao")
+    db.commit()
+    return RedirectResponse("/admin/ajustes?ok=1", status_code=303)
+
+
 # --- Horários de atendimento e mensagens --------------------------------------
 
 @router.get("/horarios")

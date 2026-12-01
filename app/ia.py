@@ -12,6 +12,7 @@ import re
 import unicodedata
 
 from app.config import ANTHROPIC_API_KEY, ANTHROPIC_MODELO
+from app import ajustes
 
 log = logging.getLogger(__name__)
 
@@ -57,8 +58,12 @@ def tem_sinal_de_risco(texto: str) -> bool:
     return any(re.search(p, t) for p in _TERMOS_RISCO)
 
 
+def _chave() -> str:
+    return ajustes.ler("anthropic_chave", ANTHROPIC_API_KEY)
+
+
 def ia_disponivel() -> bool:
-    return bool(ANTHROPIC_API_KEY)
+    return bool(_chave())
 
 
 def _custo_reais(entrada: int, saida: int) -> float:
@@ -119,7 +124,7 @@ def gerar_devolutiva(texto: str, emocao: str = "") -> str:
     try:
         import anthropic
 
-        cliente = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+        cliente = anthropic.Anthropic(api_key=_chave())
         resposta = cliente.messages.create(
             model=ANTHROPIC_MODELO,
             max_tokens=MAX_SAIDA,

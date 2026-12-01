@@ -1,0 +1,21 @@
+{% extends "area.html" %}
+{% block titulo %}Ajustes · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Ajustes</h1><p>Coisas que vocês mesmos colam aqui, sem precisar mexer no servidor.</p></div></div>
+{% if ok %}<p class="aviso ok">Guardado.</p>{% endif %}
+<div class="grade g2">
+  <form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="chave">
+    <h3>Devolutiva do diário (IA)</h3>
+    {% if tem_chave %}<p><b>Ligada.</b> Chave terminada em …{{ fim_chave }}. Este mês: {{ gasto | moeda }} em {{ chamadas }} usos (teto de R$ 2,00).</p>
+    {% else %}<p class="mudo">Desligada. Para ligar, cole aqui a chave criada no site da Anthropic.</p>{% endif %}
+    <div class="campo"><label for="anthropic_chave">Chave da Anthropic</label><input id="anthropic_chave" name="anthropic_chave" type="password" autocomplete="off" placeholder="sk-ant-…"></div>
+    <p class="ajuda-campo">Para desligar, deixe em branco e salve. A chave nunca aparece inteira de novo.</p>
+    <button class="bt" type="submit">Salvar chave</button></form>
+  <form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="avaliacao">
+    <h3>Link de avaliação no Google</h3>
+    <p class="mudo">É o link do <b>seu</b> perfil no Google que vai no pedido de avaliação (WhatsApp depois da primeira sessão e até 4 e-mails).</p>
+    <div class="campo"><label for="link_avaliacao">Link</label><input id="link_avaliacao" name="link_avaliacao" type="url" value="{{ link_avaliacao }}" placeholder="https://g.page/r/…/review"></div>
+    <p class="ajuda-campo">No Google: abra o seu Perfil da Empresa → "Pedir avaliações" → copiar o link.</p>
+    <button class="bt" type="submit">Salvar link</button></form>
+</div>
+{% endblock %}

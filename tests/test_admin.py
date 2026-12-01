@@ -184,3 +184,23 @@ def test_migracao_acrescenta_coluna_nova(tmp_path):
         banco.engine = antigo
     colunas = {c["name"] for c in inspect(eng).get_columns("usuarios")}
     assert {"casal_com_id", "situacao", "aceita_whatsapp"} <= colunas
+
+
+def test_ajustes_chave_e_link(client, db):
+    from app import ajustes, config
+    from app.ia import ia_disponivel
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    token = csrf_de(client, "/admin/ajustes")
+    assert client.post("/admin/ajustes", data={"csrf": token, "acao": "chave", "anthropic_chave": "errada"}).status_code == 400
+    client.post("/admin/ajustes", data={"csrf": token, "acao": "chave", "anthropic_chave": "sk-ant-teste-1234"})
+    ajustes.limpar_cache()
+    assert ia_disponivel()
+    pagina = client.get("/admin/ajustes").text
+    assert "…1234" in pagina and "sk-ant-teste" not in pagina
+    client.post("/admin/ajustes", data={"csrf": token, "acao": "avaliacao", "link_avaliacao": "https://g.page/r/gui/review"})
+    ajustes.limpar_cache()
+    assert config.link_avaliacao("guilhermesteves") == "https://g.page/r/gui/review"
+    assert config.link_avaliacao("giselesteves") in ("", config.LINK_AVALIACAO_GOOGLE)
+    client.post("/admin/ajustes", data={"csrf": token, "acao": "chave", "anthropic_chave": ""})
+    ajustes.limpar_cache()
+    assert not ia_disponivel()

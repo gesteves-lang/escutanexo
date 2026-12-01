@@ -21,6 +21,8 @@ def client():
     Base.metadata.drop_all(bind=engine)
     limite_login.limpar()
     limite_formularios.limpar()
+    from app import ajustes
+    ajustes.limpar_cache()
     with TestClient(app) as c:
         yield c
 

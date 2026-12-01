@@ -68,7 +68,10 @@ DIAS_EMAILS_AVALIACAO = (7, 30, 60, 90)
 
 def link_avaliacao(slug: str | None) -> str:
     """Cada profissional tem o próprio Perfil no Google."""
-    return _env(f"LINK_AVALIACAO_{(slug or '').upper()}") or LINK_AVALIACAO_GOOGLE
+    from app import ajustes
+
+    return (ajustes.ler(f"link_avaliacao_{slug}") or _env(f"LINK_AVALIACAO_{(slug or '').upper()}")
+            or LINK_AVALIACAO_GOOGLE)
 
 # Enquanto a agenda do Theravus não for importada, o agendamento pelo site fica fechado
 # (evita alguém marcar num horário que já é de outro paciente). Ligar com AGENDA_ABERTA=1.

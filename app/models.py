@@ -294,6 +294,16 @@ class Artigo(Base):
     autor: Mapped[Profissional | None] = relationship()
 
 
+class Ajuste(Base):
+    """Ajustes que Guilherme e Gisele preenchem pela administração (chaves e links)."""
+
+    __tablename__ = "ajustes"
+
+    chave: Mapped[str] = mapped_column(String(80), primary_key=True)
+    valor: Mapped[str] = mapped_column(Text, default="")
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora, onupdate=agora)
+
+
 class UsoIA(Base):
     """Quanto a devolutiva do diário gastou em cada mês (para respeitar o teto)."""
 

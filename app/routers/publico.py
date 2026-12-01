@@ -146,3 +146,33 @@ def parar_avaliacao(token: str, request: Request, db: Session = Depends(get_db))
         db.commit()
     return pagina(request, "publico/erro.html", {"titulo": "Pronto", "codigo": 200,
                                                  "mensagem": "Você não vai mais receber o pedido de avaliação. Obrigado."})
+
+
+@router.get("/sw.js")
+def service_worker():
+    from fastapi.responses import FileResponse
+
+    from app.web import BASE
+
+    return FileResponse(BASE / "static" / "sw.js", media_type="application/javascript",
+                        headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"})
+
+
+@router.get("/manifest.webmanifest")
+def manifesto():
+    from fastapi.responses import FileResponse
+
+    from app.web import BASE
+
+    return FileResponse(BASE / "static" / "manifest.webmanifest", media_type="application/manifest+json")
+
+
+@router.get("/offline")
+def offline(request: Request):
+    return pagina(request, "publico/erro.html", {"titulo": "Sem internet agora", "codigo": 200,
+                                                 "mensagem": "Parece que o aparelho está sem conexão. Quando a internet voltar, é só recarregar."})
+
+
+@router.get("/instalar")
+def instalar(request: Request):
+    return pagina(request, "publico/instalar.html", {})

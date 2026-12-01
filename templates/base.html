@@ -7,6 +7,11 @@
 <meta name="description" content="{% block descricao %}Terapia online para adultos e casais com Guilherme Esteves Sacramento (psicólogo e psicanalista, CRP 04/40972) e Gisele Miranda Esteves (psicanalista). Psicologia, Psicanálise e Tecnologia.{% endblock %}">
 <link rel="canonical" href="{{ SITE_URL }}{{ request.url.path }}">
 <link rel="icon" href="/static/img/favicon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+<meta name="theme-color" content="#0a3d4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rede Nexo">
 <meta property="og:site_name" content="Rede Nexo">
 <meta property="og:title" content="{{ self.titulo() }}">
 <meta property="og:description" content="{{ self.descricao() }}">
@@ -61,7 +66,7 @@
           <label class="check" style="flex-basis:100%"><input type="checkbox" name="consentimento" required> Autorizo receber e-mails da Rede Nexo. Posso sair quando quiser.</label>
         </form></div>
     </div>
-    <div class="fim">© {{ ANO() }} Rede Nexo · <a href="/privacidade">Privacidade</a> · <a href="/termos">Termos de uso</a> · Este site não substitui atendimento de emergência.</div>
+    <div class="fim">© {{ ANO() }} Rede Nexo · <a href="/privacidade">Privacidade</a> · <a href="/termos">Termos de uso</a> · <a href="/instalar">Instalar no celular</a> · Este site não substitui atendimento de emergência.</div>
   </div>
 </footer>
 {% endblock %}
@@ -86,5 +91,6 @@
 })();
 </script>
 {% block scripts %}{% endblock %}
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}</script>
 </body>
 </html>

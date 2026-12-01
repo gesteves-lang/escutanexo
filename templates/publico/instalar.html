@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Instalar o aplicativo · Rede Nexo{% endblock %}
+{% block descricao %}Coloque a Rede Nexo na tela do seu celular, como um aplicativo.{% endblock %}
+{% block corpo %}
+<section class="secao"><div class="in" style="max-width:860px">
+  <h1 style="font-size:clamp(30px,5vw,44px)">Rede Nexo no seu celular</h1>
+  <p class="lead">Instale em poucos toques, sem loja de aplicativos. O ícone fica na tela do celular e abre direto no seu diário, nos programas e nas suas sessões.</p>
+  <p id="pronto" class="aviso ok" hidden>O aplicativo já está instalado neste aparelho.</p>
+  <button id="instalar" class="bt esc" type="button" hidden>Instalar agora</button>
+  <div class="grade g2" style="margin-top:22px">
+    <div class="cartao"><h3>Android (Chrome)</h3><ol>
+      <li>Abra <b>escutanexo.com</b> no Chrome.</li>
+      <li>Toque nos <b>três pontinhos</b>, no canto de cima.</li>
+      <li>Toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</li>
+      <li>Confirme. O ícone da Rede Nexo aparece na tela.</li></ol></div>
+    <div class="cartao"><h3>iPhone (Safari)</h3><ol>
+      <li>Abra <b>escutanexo.com</b> no Safari.</li>
+      <li>Toque no botão <b>Compartilhar</b> (o quadrado com a seta para cima).</li>
+      <li>Role e toque em <b>Adicionar à Tela de Início</b>.</li>
+      <li>Toque em <b>Adicionar</b>.</li></ol></div>
+  </div>
+  <p class="mudo" style="margin-top:18px">Por segurança, o aplicativo não guarda no celular o que você escreve: tudo fica protegido na sua conta.</p>
+</div></section>
+<script>
+(function(){
+  var botao=document.getElementById('instalar'), evento=null;
+  if (window.matchMedia('(display-mode: standalone)').matches) { document.getElementById('pronto').hidden=false; }
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); evento=e; botao.hidden=false; });
+  botao.addEventListener('click', function(){ if(evento){ evento.prompt(); evento=null; botao.hidden=true; } });
+})();
+</script>
+{% endblock %}

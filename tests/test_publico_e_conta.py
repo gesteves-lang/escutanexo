@@ -133,3 +133,14 @@ def test_paginas_privadas_nao_indexadas(client):
     cadastrar(client)
     r = client.get("/painel")
     assert r.headers.get("x-robots-tag") == "noindex" and r.headers.get("cache-control") == "no-store"
+
+
+def test_aplicativo_instalavel(client):
+    assert client.get("/manifest.webmanifest").json()["short_name"] == "Rede Nexo"
+    sw = client.get("/sw.js")
+    assert sw.status_code == 200 and sw.headers["service-worker-allowed"] == "/"
+    assert client.get("/offline").status_code == 200
+    assert "Adicionar à Tela de Início" in client.get("/instalar").text
+    assert 'rel="manifest"' in client.get("/").text
+    for f in ("icone-192.png", "icone-512.png", "apple-touch-icon.png"):
+        assert client.get(f"/static/img/{f}").status_code == 200

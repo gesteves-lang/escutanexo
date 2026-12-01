@@ -594,24 +594,30 @@ async def ajustes_salvar(request: Request, db: Session = Depends(get_db), admin:
 
 @router.get("/google")
 def ponte_ver(request: Request, admin: Usuario = Depends(exigir_admin)):
+    from datetime import datetime, timedelta, timezone
+
     from app import ajustes, ponte_google
 
+    pendente = ajustes.ler("ponte_pendente_hash")
+    em = ajustes.ler("ponte_pendente_em")
+    if pendente and em and datetime.now(timezone.utc) - datetime.fromisoformat(em) > timedelta(hours=2):
+        pendente = ""
     return pagina(request, "admin/google.html", {
         "aba": "google", "ativa": ponte_google.ativa(), "ultimo": ajustes.ler("ponte_ultimo_contato"),
-        "erros": ajustes.ler("ponte_ultimos_erros"), "codigo": None})
+        "erros": ajustes.ler("ponte_ultimos_erros"), "codigo": ponte_google.codigo_script(),
+        "pendente": ponte_google.codigo_de(pendente) if pendente else "", "aprovada": bool(ajustes.ler("ponte_chave_hash"))})
 
 
 @router.post("/google")
-async def ponte_gerar(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
-    from app import ajustes, ponte_google
+async def ponte_aprovar(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    from app import ponte_google
 
-    await _form(request)
-    chave = ponte_google.nova_chave(db)
-    registrar_acesso(db, request, admin, "ponte_google_nova_chave")
-    db.commit()
-    return pagina(request, "admin/google.html", {
-        "aba": "google", "ativa": False, "ultimo": ajustes.ler("ponte_ultimo_contato"), "erros": "",
-        "codigo": ponte_google.codigo_script(chave)})
+    form = await _form(request)
+    if form.get("acao") == "aprovar" and ponte_google.aprovar_pendente(db):
+        registrar_acesso(db, request, admin, "ponte_google_aprovada")
+        db.commit()
+        return RedirectResponse("/admin/google?aprovada=1", status_code=303)
+    raise HTTPException(400, "Não há pedido de ligação recente. Rode a função instalar no Google de novo.")
 
 
 # --- Horários de atendimento e mensagens --------------------------------------

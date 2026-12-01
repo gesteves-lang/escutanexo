@@ -68,6 +68,35 @@ def _convidados(s: Sessao) -> list[str]:
     return emails
 
 
+@router.post("/parear")
+async def parear(request: Request, db: Session = Depends(get_db)):
+    """O script do Google se apresenta com uma chave que ele mesmo criou; um admin aprova no site."""
+    dados = await request.json()
+    chave = str(dados.get("chave", ""))
+    if len(chave) < 40:
+        raise HTTPException(400, "Chave curta demais.")
+    h = hash_token(chave)
+    ajustes.gravar(db, "ponte_pendente_hash", h)
+    ajustes.gravar(db, "ponte_pendente_em", datetime.now(timezone.utc).isoformat())
+    return {"codigo": codigo_de(h)}
+
+
+def codigo_de(h: str) -> str:
+    return h[:6].upper()
+
+
+def aprovar_pendente(db: Session) -> bool:
+    h = ajustes.ler("ponte_pendente_hash")
+    em = ajustes.ler("ponte_pendente_em")
+    if not h or not em:
+        return False
+    if datetime.now(timezone.utc) - datetime.fromisoformat(em) > timedelta(hours=2):
+        return False
+    ajustes.gravar(db, "ponte_chave_hash", h)
+    ajustes.gravar(db, "ponte_pendente_hash", "")
+    return True
+
+
 @router.get("/pendentes")
 def pendentes(request: Request, db: Session = Depends(get_db)):
     _conferir(request)
@@ -126,23 +155,43 @@ async def confirmar(request: Request, db: Session = Depends(get_db)):
     return {"ok": True}
 
 
-def codigo_script(chave: str) -> str:
-    return SCRIPT.replace("{{SITE}}", config.SITE_URL).replace("{{CHAVE}}", chave)
+def codigo_script() -> str:
+    return SCRIPT.replace("{{SITE}}", config.SITE_URL)
 
 
-SCRIPT = r"""/* Ponte Rede Nexo <-> Google (agenda com Meet e e-mails do site).
-   Roda na conta gesteves@escutanexo.com. Não altere a CHAVE. */
-const SITE = '{{SITE}}';
-const CHAVE = '{{CHAVE}}';
-const AGENDA_GISELE = 'Gisele Miranda · Atendimentos';
-const EMAIL_GISELE = 'contatogiselemiranda@gmail.com';
+SCRIPT = r"""/* Ponte Rede Nexo <-> Google: sessões na agenda com Meet (convite ao paciente) e e-mails do site.
+   Roda na conta gesteves@escutanexo.com. Não guarda nenhuma senha: na primeira vez, cria uma chave própria
+   e pede aprovação na administração do site (Google Agenda e e-mail). */
+var SITE = '{{SITE}}';
+var AGENDA_GISELE = 'Gisele Miranda · Atendimentos';
+var EMAIL_GISELE = 'contatogiselemiranda@gmail.com';
+var API = 'https://www.googleapis.com/calendar/v3';
 
-/* Rode esta função UMA vez (botão Executar). Depois tudo funciona sozinho a cada 5 minutos. */
+/* Rode esta função UMA vez (botão Executar). */
 function instalar() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('sincronizar').timeBased().everyMinutes(5).create();
+  var props = PropertiesService.getScriptProperties();
+  var chave = props.getProperty('chave');
+  if (!chave) {
+    chave = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+    props.setProperty('chave', chave);
+  }
+  var r = UrlFetchApp.fetch(SITE + '/api/ponte/parear', {method: 'post', contentType: 'application/json',
+    payload: JSON.stringify({chave: chave}), muteHttpExceptions: true});
   agendaDe('giselesteves');
-  sincronizar();
+  Logger.log('Pedido de ligação enviado. Código para conferir no site: ' + r.getContentText());
+}
+
+function chave() { return PropertiesService.getScriptProperties().getProperty('chave'); }
+
+function google(metodo, caminho, corpo, params) {
+  var url = API + caminho + (params ? '?' + Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&') : '');
+  var op = {method: metodo, headers: {Authorization: 'Bearer ' + ScriptApp.getOAuthToken()}, muteHttpExceptions: true, contentType: 'application/json'};
+  if (corpo) op.payload = JSON.stringify(corpo);
+  var r = UrlFetchApp.fetch(url, op);
+  if (r.getResponseCode() >= 300 && r.getResponseCode() !== 404 && r.getResponseCode() !== 410) throw new Error('Google ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+  return r.getContentText() ? JSON.parse(r.getContentText()) : {};
 }
 
 function agendaDe(slug) {
@@ -154,20 +203,22 @@ function agendaDe(slug) {
   var cal = existentes.length ? existentes[0] : CalendarApp.createCalendar(AGENDA_GISELE, {timeZone: 'America/Sao_Paulo'});
   id = cal.getId();
   props.setProperty('agenda_gisele', id);
-  try { Calendar.Acl.insert({role: 'writer', scope: {type: 'user', value: EMAIL_GISELE}}, id); } catch (e) {}
+  try { google('post', '/calendars/' + encodeURIComponent(id) + '/acl', {role: 'writer', scope: {type: 'user', value: EMAIL_GISELE}}); } catch (e) {}
   return id;
 }
 
-function chamar(caminho, corpo) {
-  var op = {method: corpo ? 'post' : 'get', headers: {'X-Ponte': CHAVE}, muteHttpExceptions: true, contentType: 'application/json'};
+function site(caminho, corpo) {
+  var op = {method: corpo ? 'post' : 'get', headers: {'X-Ponte': chave()}, muteHttpExceptions: true, contentType: 'application/json'};
   if (corpo) op.payload = JSON.stringify(corpo);
   var r = UrlFetchApp.fetch(SITE + caminho, op);
+  if (r.getResponseCode() === 403) return null;  /* ainda não aprovado no site */
   if (r.getResponseCode() >= 300) throw new Error('O site respondeu ' + r.getResponseCode());
   return JSON.parse(r.getContentText());
 }
 
 function sincronizar() {
-  var p = chamar('/api/ponte/pendentes');
+  var p = site('/api/ponte/pendentes');
+  if (!p) return;
   var res = {criados: [], cancelados: [], emails: [], erros: []};
   p.criar.forEach(function (s) {
     try {
@@ -180,18 +231,19 @@ function sincronizar() {
         conferenceData: {createRequest: {requestId: 'nexo-' + s.id + '-' + Date.now(), conferenceSolutionKey: {type: 'hangoutsMeet'}}},
         reminders: {useDefault: false, overrides: [{method: 'popup', minutes: 10}]}
       };
-      var criado = Calendar.Events.insert(ev, agendaDe(s.prof), {conferenceDataVersion: 1, sendUpdates: s.convidados.length ? 'all' : 'none'});
+      var criado = google('post', '/calendars/' + encodeURIComponent(agendaDe(s.prof)) + '/events', ev,
+        {conferenceDataVersion: 1, sendUpdates: s.convidados.length ? 'all' : 'none'});
       res.criados.push({id: s.id, evento: criado.id, meet: criado.hangoutLink || ''});
     } catch (e) { res.erros.push('agenda ' + s.id + ': ' + e.message); }
   });
   p.cancelar.forEach(function (c) {
-    try { Calendar.Events.remove(agendaDe(c.prof), c.evento, {sendUpdates: 'all'}); } catch (e) {}
+    try { google('delete', '/calendars/' + encodeURIComponent(agendaDe(c.prof)) + '/events/' + encodeURIComponent(c.evento), null, {sendUpdates: 'all'}); } catch (e) {}
     res.cancelados.push(c.id);
   });
   p.emails.forEach(function (m) {
     try { MailApp.sendEmail({to: m.para, subject: m.assunto, body: m.texto, name: 'Rede Nexo'}); res.emails.push(m.id); }
     catch (e) { res.erros.push('email ' + m.id + ': ' + e.message); }
   });
-  chamar('/api/ponte/confirmar', res);
+  site('/api/ponte/confirmar', res);
 }
 """

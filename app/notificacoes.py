@@ -101,14 +101,27 @@ def avisar_profissional(usuario, motivo: str) -> None:
         "compartilhado": f"Rede Nexo: {nome} compartilhou um registro com você. Veja em {config.SITE_URL}/admin/pacientes/{usuario.id}",
         "primeira": f"Rede Nexo: {nome} marcou a primeira sessão pelo site. Veja em {config.SITE_URL}/admin/pacientes/{usuario.id}",
     }
-    texto, numero, uid = textos[motivo], prof.whatsapp, usuario.id
+    texto, numero, uid, prof_id = textos[motivo], prof.whatsapp, usuario.id, prof.id
+    from app import ajustes
+
+    # O WhatsApp dos lembretes é o número do Guilherme: mensagem para si mesmo não toca o celular.
+    # Por isso, por padrão, os avisos dele vão por e-mail.
+    por_email = ajustes.ler(f"aviso_por_{prof.slug}", "email" if prof.slug == "guilhermesteves" else "whatsapp") == "email"
 
     def _enviar() -> None:
-        ok, detalhe = enviar_whatsapp(numero, texto)
         from app.database import SessionLocal
 
         with SessionLocal() as db:
-            _registrar(db, uid, "whatsapp", f"aviso_{motivo}", normalizar_whatsapp(numero), ok, detalhe)
+            if por_email:
+                admin = db.scalar(select(Usuario).where(Usuario.papel == "admin", Usuario.profissional_id == prof_id))
+                destino = admin.email if admin else ""
+                assunto = {"risco": "ALERTA de risco no diário", "compartilhado": "Registro compartilhado",
+                           "primeira": "Nova primeira sessão marcada"}[motivo]
+                ok, detalhe = enviar_email(destino, f"Rede Nexo · {assunto}", texto) if destino else (False, "sem e-mail")
+                _registrar(db, uid, "email", f"aviso_{motivo}", destino, ok, detalhe)
+            else:
+                ok, detalhe = enviar_whatsapp(numero, texto)
+                _registrar(db, uid, "whatsapp", f"aviso_{motivo}", normalizar_whatsapp(numero), ok, detalhe)
             db.commit()
 
     import threading

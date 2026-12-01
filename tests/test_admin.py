@@ -231,8 +231,12 @@ def test_ponte_google_agenda_e_emails(client, db):
     from app.models import EmailFila
     entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
     token = csrf_de(client, "/admin/google")
-    pagina = client.post("/admin/google", data={"csrf": token}).text
-    chave = re.search(r"const CHAVE = (?:'|&#39;)([A-Za-z0-9_-]+)", pagina).group(1)
+    assert "CHAVE" not in client.get("/admin/google").text  # o código não leva segredo
+    chave = "c" * 64
+    codigo = client.post("/api/ponte/parear", json={"chave": chave}).json()["codigo"]
+    assert codigo in client.get("/admin/google").text
+    assert client.get("/api/ponte/pendentes", headers={"X-Ponte": chave}).status_code == 403  # ainda não aprovado
+    client.post("/admin/google", data={"csrf": token, "acao": "aprovar"})
     assert client.get("/api/ponte/pendentes", headers={"X-Ponte": "errada"}).status_code == 403
     p = _paciente_de(db, "giselesteves", "Paciente Agenda", "agenda@exemplo.com")
     inicio = datetime.now(timezone.utc) + timedelta(days=2)

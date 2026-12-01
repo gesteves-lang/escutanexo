@@ -212,10 +212,20 @@ def test_profissional_recebe_aviso_sem_o_texto(client, db, monkeypatch):
     token = csrf_de(client, "/app/meescuto")
     client.post("/app/meescuto", data={"csrf": token, "conteudo": "Texto secreto compartilhado", "compartilhar": "1"})
     client.post("/app/meescuto", data={"csrf": token, "conteudo": "quero morrer, outro segredo"})
-    assert len(enviados) == 2
-    assert all(n == "5531998008712" for n, _ in enviados)
-    assert "compartilhou" in enviados[0][1] and "ALERTA" in enviados[1][1]
-    assert not any("segredo" in t for _, t in enviados)
+    emails = []
+    assert enviados == []  # Guilherme recebe por e-mail (o WhatsApp é o número dele)
+    monkeypatch.setattr(notif, "enviar_email", lambda para, a, t: (emails.append((para, a, t)) or (True, "ok")))
+    client.post("/app/meescuto", data={"csrf": token, "conteudo": "Outro segredo", "compartilhar": "1"})
+    client.post("/app/meescuto", data={"csrf": token, "conteudo": "quero morrer, mais um segredo"})
+    assert [e[0] for e in emails] == ["gesteves@escutanexo.com"] * 2
+    assert "compartilhou" in emails[0][2] and "ALERTA" in emails[1][1]
+    assert not any("segredo" in e[2] for e in emails)
+    # Gisele recebe por WhatsApp
+    gi = db.query(Profissional).filter_by(slug="giselesteves").one()
+    u.profissional_id = gi.id
+    db.commit()
+    client.post("/app/meescuto", data={"csrf": token, "conteudo": "Compartilho com a Gisele", "compartilhar": "1"})
+    assert len(enviados) == 1 and enviados[0][0] == "5531971967177"
 
 
 def test_teto_da_devolutiva(client, db, monkeypatch):

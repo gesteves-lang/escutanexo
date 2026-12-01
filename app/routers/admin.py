@@ -255,7 +255,9 @@ def paciente(paciente_id: int, request: Request, db: Session = Depends(get_db), 
         "p": p, "fixos": [(f, descrever_fixo(f)) for f in fixos], "futuras": futuras, "passadas": passadas,
         "pagamentos": pagamentos, "diario": diario, "alertas": alertas, "respostas": respostas,
         "dias_semana": DIAS_SEMANA, "link": request.query_params.get("link"), "aba": "pacientes",
-        "hoje": local(agora_utc()).date(),
+        "hoje": local(agora_utc()).date(), "juntado": request.query_params.get("juntado"),
+        "duplicado": (lambda d: d if d and d.profissional_id in (None, admin.profissional_id) and not d.senha_hash else None)(
+            db.get(Usuario, p.possivel_duplicado_de) if p.possivel_duplicado_de else None),
         "outros": db.scalars(select(Usuario).where(Usuario.papel == "paciente", Usuario.id != p.id,
                                                    Usuario.profissional_id == admin.profissional_id,
                                                    Usuario.situacao == "ativo").order_by(Usuario.nome)).all()})
@@ -268,6 +270,17 @@ async def paciente_acao(paciente_id: int, request: Request, db: Session = Depend
     p = paciente_do_admin(db, admin, paciente_id)
     acao = form.get("acao")
     destino = f"/admin/pacientes/{p.id}"
+    if acao == "juntar":
+        outro = db.get(Usuario, int(form.get("outro_id") or 0))
+        if not outro or outro.papel != "paciente" or outro.id == p.id or outro.senha_hash:
+            raise HTTPException(400, "Não dá para juntar esses dois registros.")
+        juntar_pacientes(db, manter=p, apagar=outro)
+        db.commit()
+        return RedirectResponse(f"/admin/pacientes/{p.id}?juntado=1", status_code=303)
+    if acao == "nao_duplicado":
+        p.possivel_duplicado_de = None
+        db.commit()
+        return RedirectResponse(f"/admin/pacientes/{p.id}", status_code=303)
     if acao == "dados":
         email = (form.get("email") or "").strip().lower() or None
         if email and (not EMAIL_RE.fullmatch(email) or db.scalar(select(Usuario).where(Usuario.email == email, Usuario.id != p.id))):
@@ -281,6 +294,14 @@ async def paciente_acao(paciente_id: int, request: Request, db: Session = Depend
         p.situacao = form.get("situacao") if form.get("situacao") in ("ativo", "contato_antigo", "inativo") else p.situacao
         p.observacao_admin = (form.get("observacao_admin") or "")[:1000]
         p.aceita_whatsapp = bool(form.get("aceita_whatsapp"))
+        resp_cpf = re.sub(r"\D", "", form.get("resp_cpf") or "")
+        if resp_cpf and not cpf_valido(resp_cpf):
+            raise HTTPException(400, "CPF do responsável financeiro inválido.")
+        p.resp_nome = (form.get("resp_nome") or "").strip()[:160]
+        p.resp_parentesco = (form.get("resp_parentesco") or "").strip()[:40]
+        p.resp_cpf = resp_cpf
+        p.resp_email = (form.get("resp_email") or "").strip().lower()[:255]
+        p.resp_whatsapp = normalizar_whatsapp(form.get("resp_whatsapp") or "")
     elif acao == "fixo":
         try:
             dia = date.fromisoformat(form.get("data_inicio") or "")
@@ -552,6 +573,27 @@ async def folgas_acao(request: Request, db: Session = Depends(get_db), admin: Us
     return RedirectResponse(f"/admin/folgas?n={len(afetadas)}", status_code=303)
 
 
+def juntar_pacientes(db: Session, manter: Usuario, apagar: Usuario) -> None:
+    """Passa sessões, pagamentos, horários e tudo o mais de um registro para o outro e apaga o vazio."""
+    from sqlalchemy import update
+
+    from app.database import Base
+
+    for tabela in Base.metadata.sorted_tables:
+        for col in tabela.columns:
+            if any(fk.column.table.name == "usuarios" for fk in col.foreign_keys):
+                db.execute(update(tabela).where(col == apagar.id).values({col.name: manter.id}))
+    for campo in ("cpf", "origem_id", "resp_nome", "resp_parentesco", "resp_cpf", "resp_email", "resp_whatsapp"):
+        if not getattr(manter, campo) and getattr(apagar, campo):
+            setattr(manter, campo, getattr(apagar, campo))
+    if apagar.observacao_admin:
+        manter.observacao_admin = (manter.observacao_admin + "\n" + apagar.observacao_admin).strip()[:1000]
+    manter.profissional_id = manter.profissional_id or apagar.profissional_id
+    manter.possivel_duplicado_de = None
+    db.flush()
+    db.delete(apagar)
+
+
 # --- Visitas e buscas (medição própria, sem cookie) ----------------------------
 
 @router.get("/visitas")
@@ -617,7 +659,10 @@ def ajustes_ver(request: Request, admin: Usuario = Depends(exigir_admin)):
     return pagina(request, "admin/ajustes.html", {
         "aba": "ajustes", "tem_chave": bool(chave), "fim_chave": chave[-4:] if chave else "",
         "link_avaliacao": ajustes.ler(f"link_avaliacao_{prof.slug}") if prof else "",
-        "gasto": gasto, "chamadas": chamadas, "ok": request.query_params.get("ok")})
+        "gasto": gasto, "chamadas": chamadas, "ok": request.query_params.get("ok"),
+        "rep": __import__("app.reputacao", fromlist=["de"]).de(prof.slug) if prof else {},
+        "tags": {k: ajustes.ler(k) for k in ("tag_gtm", "tag_ga4", "tag_ads", "tag_ads_whatsapp", "tag_ads_agendar",
+                                              "tag_meta", "tag_google_verif", "tag_meta_verif")}})
 
 
 @router.post("/ajustes")
@@ -638,6 +683,25 @@ async def ajustes_salvar(request: Request, db: Session = Depends(get_db), admin:
             raise HTTPException(400, "Cole o link completo, começando com https://")
         ajustes.gravar(db, f"link_avaliacao_{admin.profissional.slug}", link[:500])
         registrar_acesso(db, request, admin, "ajuste_link_avaliacao")
+    elif acao == "tags":
+        import re as _re
+        formatos = {"tag_gtm": r"GTM-[A-Z0-9]+", "tag_ga4": r"G-[A-Z0-9]+", "tag_ads": r"AW-\d+",
+                    "tag_ads_whatsapp": r"[A-Za-z0-9_\-]+", "tag_ads_agendar": r"[A-Za-z0-9_\-]+", "tag_meta": r"\d{6,20}",
+                    "tag_google_verif": r"[A-Za-z0-9_\-]+", "tag_meta_verif": r"[a-z0-9]+"}
+        for chave, formato in formatos.items():
+            v = (form.get(chave) or "").strip()
+            if v and not _re.fullmatch(formato, v):
+                raise HTTPException(400, f"O código em '{chave.replace('tag_', '')}' não está no formato esperado. Confira e cole de novo.")
+            ajustes.gravar(db, chave, v)
+        registrar_acesso(db, request, admin, "ajuste_tags")
+    elif acao == "reputacao" and admin.profissional:
+        from app.reputacao import CAMPOS
+        for c in CAMPOS:
+            v = (form.get(c) or "").strip()[:300]
+            if c.endswith("_url") and v and not v.startswith("https://"):
+                raise HTTPException(400, "Os links precisam começar com https://")
+            ajustes.gravar(db, f"rep_{c}_{admin.profissional.slug}", v)
+        registrar_acesso(db, request, admin, "ajuste_reputacao")
     db.commit()
     return RedirectResponse("/admin/ajustes?ok=1", status_code=303)
 

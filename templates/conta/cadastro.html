@@ -23,6 +23,15 @@
   <div class="campo"><label for="confirmar">Repita a senha</label><input id="confirmar" type="password" name="confirmar" autocomplete="new-password" required></div>
   <div class="campo"><label for="como_conheceu">Como conheceu a Rede Nexo? <span class="mudo">(opcional)</span></label>
     <select id="como_conheceu" name="como_conheceu"><option value="">Prefiro não dizer</option>{% for c in COMO_CONHECEU %}<option{% if f and f.como_conheceu == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+  <details class="responsavel" {{ 'open' if f and f.tem_responsavel }}><summary>Quem paga as sessões é outra pessoa? <span class="mudo">(ex.: pai ou mãe)</span></summary>
+    <input type="hidden" name="tem_responsavel" value="" id="tem_responsavel">
+    <div class="campo"><label for="resp_nome">Nome de quem paga</label><input id="resp_nome" type="text" name="resp_nome" value="{{ f.resp_nome if f else '' }}" autocomplete="off"></div>
+    <div class="grade g2"><div class="campo"><label for="resp_parentesco">Relação com você</label><input id="resp_parentesco" type="text" name="resp_parentesco" placeholder="Ex.: mãe, pai" value="{{ f.resp_parentesco if f else '' }}"></div>
+    <div class="campo"><label for="resp_cpf">CPF de quem paga <span class="mudo">(para a nota fiscal)</span></label><input id="resp_cpf" type="text" name="resp_cpf" inputmode="numeric" value="{{ f.resp_cpf if f else '' }}"></div></div>
+    <div class="grade g2"><div class="campo"><label for="resp_whatsapp">WhatsApp de quem paga</label><input id="resp_whatsapp" type="tel" name="resp_whatsapp" value="{{ f.resp_whatsapp if f else '' }}"></div>
+    <div class="campo"><label for="resp_email">E-mail de quem paga</label><input id="resp_email" type="email" name="resp_email" value="{{ f.resp_email if f else '' }}"></div></div>
+  </details>
+  <script>(function(){var d=document.querySelector('details.responsavel'),h=document.getElementById('tem_responsavel');function s(){h.value=d.open?'1':''}d.addEventListener('toggle',s);s()})();</script>
   <label class="check"><input type="checkbox" name="maior_idade" required> Tenho 18 anos ou mais.</label>
   <label class="check"><input type="checkbox" name="termos" required> Li e concordo com os <a href="/termos" target="_blank">termos de uso</a> e a <a href="/privacidade" target="_blank">política de privacidade</a>, inclusive sobre o tratamento de dados de saúde nos programas.</label>
   <label class="check"><input type="checkbox" name="novidades"> Quero receber textos novos por e-mail (opcional).</label>

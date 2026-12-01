@@ -1,0 +1,28 @@
+"""Nota e número de avaliações em plataformas externas (Doctoralia, Google), mostrados como selo com link.
+
+Só números públicos e o link para a página da plataforma: nenhum texto de avaliação é copiado para o site
+(a publicidade em psicologia não permite usar depoimentos de pacientes).
+"""
+from __future__ import annotations
+
+from app import ajustes
+
+PADRAO = {
+    "guilhermesteves": {
+        "doctoralia_url": "https://www.doctoralia.com.br/perfil/guilherme-esteves",
+        "doctoralia_nota": "5,0",
+        "doctoralia_qtd": "102",
+        "doctoralia_selos": "Selo de qualidade Doctoralia 2023 e 2024",
+        "google_url": "",
+        "google_nota": "",
+        "google_qtd": "",
+    },
+}
+CAMPOS = ("doctoralia_url", "doctoralia_nota", "doctoralia_qtd", "doctoralia_selos", "google_url", "google_nota", "google_qtd")
+
+
+def de(slug: str) -> dict:
+    base = PADRAO.get(slug, {})
+    r = {c: ajustes.ler(f"rep_{c}_{slug}", base.get(c, "")) for c in CAMPOS}
+    r["tem"] = bool((r["doctoralia_url"] and r["doctoralia_qtd"]) or r["google_url"])
+    return r

@@ -52,3 +52,25 @@ def test_cadastro_grava_como_conheceu(client, db):
         "profissional": "guilhermesteves", "senha": "abc12345", "confirmar": "abc12345", "maior_idade": "1", "termos": "1",
         "como_conheceu": "Google"}, follow_redirects=False)
     assert db.query(Usuario).filter_by(email="bia@exemplo.com").one().como_conheceu == "Google"
+
+
+def test_selo_doctoralia_na_home_e_perfil(client):
+    r = client.get("/")
+    assert "102 avaliações" in r.text and "doctoralia.com.br/perfil/guilherme-esteves" in r.text
+    assert "102 avaliações" in client.get("/guilhermesteves").text
+    assert "aggregateRating" not in r.text
+
+
+def test_tags_coladas_em_ajustes(client, db):
+    from app import ajustes
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    from tests.conftest import csrf_de
+    token = csrf_de(client, "/admin/ajustes")
+    r = client.post("/admin/ajustes", data={"csrf": token, "acao": "tags", "tag_ga4": "G-ABC123XYZ", "tag_ads": "AW-1234567",
+                                            "tag_ads_whatsapp": "abcDEF_1", "tag_meta": "123456789012345"}, follow_redirects=False)
+    assert r.status_code == 303
+    ajustes.limpar_cache()
+    html = client.get("/").text
+    assert "G-ABC123XYZ" in html and "AW-1234567" in html and "fbq('init','123456789012345')" in html
+    r = client.post("/admin/ajustes", data={"csrf": token, "acao": "tags", "tag_ga4": "<script>"}, follow_redirects=False)
+    assert r.status_code == 400

@@ -36,6 +36,44 @@ EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 from app.config import COMO_CONHECEU  # noqa: E402
 
 
+def _sem_acento(texto: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", (texto or "").lower()) if unicodedata.category(c) != "Mn").strip()
+
+
+def variantes_whatsapp(numero: str) -> set[str]:
+    """O mesmo celular com e sem o 9 da frente (55 31 9xxxx-xxxx e 55 31 xxxx-xxxx)."""
+    if not numero:
+        return set()
+    v = {numero}
+    if numero.startswith("55") and len(numero) == 13 and numero[4] == "9":
+        v.add(numero[:4] + numero[5:])
+    elif numero.startswith("55") and len(numero) == 12:
+        v.add(numero[:4] + "9" + numero[4:])
+    return v
+
+
+def paciente_ja_registrado(db: Session, whatsapp: str, email: str, nome: str):
+    """Procura o paciente que já estava na base sem conta no site.
+
+    Junta automaticamente quando o e-mail é o mesmo, ou quando o telefone é o mesmo e o primeiro nome
+    confere. Se só o telefone bate, não junta (pode ser outra pessoa usando o mesmo número): devolve o
+    registro parecido para o admin conferir.
+    """
+    sem_conta = (Usuario.papel == "paciente") & Usuario.senha_hash.is_(None)
+    por_email = db.scalar(select(Usuario).where(sem_conta, Usuario.email == email)) if email else None
+    if por_email:
+        return por_email, None
+    if not whatsapp:
+        return None, None
+    candidatos = db.scalars(select(Usuario).where(sem_conta, Usuario.whatsapp.in_(variantes_whatsapp(whatsapp)))).all()
+    primeiro = _sem_acento(nome).split(" ")[0]
+    for c in candidatos:
+        if _sem_acento(c.nome).split(" ")[0] == primeiro and not c.email:
+            return c, None
+    return None, (candidatos[0] if candidatos else None)
+
+
 def _destino_seguro(proximo: str | None, usuario: Usuario) -> str:
     if proximo and proximo.startswith("/") and not proximo.startswith("//") and "\\" not in proximo:
         return proximo
@@ -75,7 +113,8 @@ def cadastro_form(request: Request, para: str = "", proximo: str = "", guardar: 
 @router.post("/cadastro")
 async def cadastro_enviar(request: Request, db: Session = Depends(get_db)):
     form = await request.form()
-    f = {k: (form.get(k) or "").strip() for k in ("nome", "email", "whatsapp", "cpf", "profissional", "como_conheceu")}
+    f = {k: (form.get(k) or "").strip() for k in ("nome", "email", "whatsapp", "cpf", "profissional", "como_conheceu",
+                                                  "tem_responsavel", "resp_nome", "resp_parentesco", "resp_cpf", "resp_whatsapp", "resp_email")}
     f["email"] = f["email"].lower()
     erro = None
     if form.get("site"):
@@ -100,19 +139,45 @@ async def cadastro_enviar(request: Request, db: Session = Depends(get_db)):
         erro = "O atendimento da Rede Nexo é para maiores de 18 anos."
     elif not form.get("termos"):
         erro = "Para criar a conta, é preciso concordar com os termos e a política de privacidade."
-    elif db.scalar(select(Usuario).where(Usuario.email == f["email"])):
+    elif db.scalar(select(Usuario).where(Usuario.email == f["email"], Usuario.senha_hash.is_not(None))):
         erro = "Já existe uma conta com este e-mail. Use 'Entrar' ou 'Esqueci minha senha'."
+    elif form.get("tem_responsavel") and len((form.get("resp_nome") or "").strip()) < 3:
+        erro = "Escreva o nome de quem paga as sessões."
+    elif form.get("tem_responsavel") and form.get("resp_cpf") and not cpf_valido(form.get("resp_cpf")):
+        erro = "O CPF de quem paga não parece válido."
     if erro:
         return pagina(request, "conta/cadastro.html", {"erro": erro, "f": f, "profissionais": profissionais(db),
                                                        "proximo": form.get("proximo") or ""}, status_code=400)
 
     prof_id = next((p.id for p in profissionais(db) if p.slug == f["profissional"]), None)
-    u = Usuario(nome=f["nome"], email=f["email"], senha_hash=hash_senha(form["senha"]), papel="paciente",
-                whatsapp=normalizar_whatsapp(f["whatsapp"]), cpf=re.sub(r"\D", "", f["cpf"]),
-                profissional_id=prof_id, aceitou_termos_em=datetime.now(timezone.utc),
-                aceita_novidades=bool(form.get("novidades")), origem="cadastro",
-                como_conheceu=(form.get("como_conheceu") or "")[:40] if (form.get("como_conheceu") or "") in COMO_CONHECEU else "")
-    db.add(u)
+    whatsapp = normalizar_whatsapp(f["whatsapp"])
+    como = (form.get("como_conheceu") or "")[:40] if (form.get("como_conheceu") or "") in COMO_CONHECEU else ""
+    existente, parecido = paciente_ja_registrado(db, whatsapp, f["email"], f["nome"])
+    if existente:
+        # A pessoa já estava na base (Theravus, Doctoralia ou cadastrada pelo admin): a conta nova entra no
+        # mesmo registro, com o histórico de sessões, em vez de criar outro paciente.
+        u = existente
+        u.email, u.senha_hash = f["email"], hash_senha(form["senha"])
+        u.whatsapp = whatsapp or u.whatsapp
+        u.cpf = re.sub(r"\D", "", f["cpf"]) or u.cpf
+        u.profissional_id = u.profissional_id or prof_id
+        u.aceitou_termos_em, u.aceita_novidades = datetime.now(timezone.utc), bool(form.get("novidades"))
+        u.como_conheceu = u.como_conheceu or como
+        if u.situacao != "ativo":
+            u.situacao = "ativo"
+    else:
+        u = Usuario(nome=f["nome"], email=f["email"], senha_hash=hash_senha(form["senha"]), papel="paciente",
+                    whatsapp=whatsapp, cpf=re.sub(r"\D", "", f["cpf"]),
+                    profissional_id=prof_id, aceitou_termos_em=datetime.now(timezone.utc),
+                    aceita_novidades=bool(form.get("novidades")), origem="cadastro", como_conheceu=como,
+                    possivel_duplicado_de=parecido.id if parecido else None)
+        db.add(u)
+    if form.get("tem_responsavel"):
+        u.resp_nome = (form.get("resp_nome") or "").strip()[:160]
+        u.resp_parentesco = (form.get("resp_parentesco") or "").strip()[:40]
+        u.resp_cpf = re.sub(r"\D", "", form.get("resp_cpf") or "")
+        u.resp_email = (form.get("resp_email") or "").strip().lower()[:255]
+        u.resp_whatsapp = normalizar_whatsapp(form.get("resp_whatsapp") or "")
     db.commit()
     proximo = form.get("proximo") or ""
     resposta = RedirectResponse(_destino_seguro(proximo, u) if proximo else "/painel?bemvindo=1", status_code=303)

@@ -1,0 +1,9 @@
+{% macro selo_avaliacoes(slug, compacto=False) -%}
+{% set r = REPUTACAO(slug) %}
+{% if r.tem %}<div class="selos-aval{{ ' compacto' if compacto }}">
+  {% if r.doctoralia_url and r.doctoralia_qtd %}<a class="selo-aval" href="{{ r.doctoralia_url }}" target="_blank" rel="noopener" data-evento="ver_doctoralia">
+    <span class="estrelas" aria-hidden="true">★★★★★</span><span><b>{{ r.doctoralia_nota }}</b> no Doctoralia · {{ r.doctoralia_qtd }} avaliações{% if r.doctoralia_selos and not compacto %}<br><small>{{ r.doctoralia_selos }}</small>{% endif %}</span></a>{% endif %}
+  {% if r.google_url %}<a class="selo-aval" href="{{ r.google_url }}" target="_blank" rel="noopener" data-evento="ver_google">
+    <span class="estrelas g" aria-hidden="true">G</span><span>{% if r.google_nota %}<b>{{ r.google_nota }}</b> no Google{% if r.google_qtd %} · {{ r.google_qtd }} avaliações{% endif %}{% else %}Ver no Google{% endif %}</span></a>{% endif %}
+</div>{% endif %}
+{%- endmacro %}

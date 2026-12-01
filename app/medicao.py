@@ -21,7 +21,7 @@ from app.models import Visita
 from app.security import ip_do_pedido
 
 router = APIRouter()
-EVENTOS = {"whatsapp", "agendar", "agendar_tema", "agendar_temas", "agendar_guia", "telefone", "instalar"}
+EVENTOS = {"whatsapp", "agendar", "agendar_tema", "agendar_temas", "agendar_guia", "telefone", "instalar", "ver_doctoralia", "ver_google"}
 ROBOS = re.compile(r"bot|crawl|spider|slurp|preview|monitor|headless|lighthouse|curl|python|wget", re.I)
 _janela: dict[str, list[float]] = defaultdict(list)
 

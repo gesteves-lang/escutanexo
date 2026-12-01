@@ -17,5 +17,32 @@
     <div class="campo"><label for="link_avaliacao">Link</label><input id="link_avaliacao" name="link_avaliacao" type="url" value="{{ link_avaliacao }}" placeholder="https://g.page/r/…/review"></div>
     <p class="ajuda-campo">No Google: abra o seu Perfil da Empresa → "Pedir avaliações" → copiar o link.</p>
     <button class="bt" type="submit">Salvar link</button></form>
+  <form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="reputacao">
+    <h3>Avaliações mostradas no site</h3>
+    <p class="mudo">Aparecem como selo, com link, na página inicial e na sua página. Nenhum comentário de paciente é copiado para o site. Atualize o número de vez em quando.</p>
+    <div class="campo"><label for="doctoralia_url">Seu perfil no Doctoralia</label><input id="doctoralia_url" name="doctoralia_url" type="url" value="{{ rep.doctoralia_url }}"></div>
+    <div class="grade g2"><div class="campo"><label for="doctoralia_nota">Nota</label><input id="doctoralia_nota" name="doctoralia_nota" value="{{ rep.doctoralia_nota }}" placeholder="5,0"></div>
+    <div class="campo"><label for="doctoralia_qtd">Número de avaliações</label><input id="doctoralia_qtd" name="doctoralia_qtd" inputmode="numeric" value="{{ rep.doctoralia_qtd }}"></div></div>
+    <div class="campo"><label for="doctoralia_selos">Selos do Doctoralia (opcional)</label><input id="doctoralia_selos" name="doctoralia_selos" value="{{ rep.doctoralia_selos }}"></div>
+    <div class="campo"><label for="google_url">Seu Perfil da Empresa no Google</label><input id="google_url" name="google_url" type="url" value="{{ rep.google_url }}" placeholder="https://maps.app.goo.gl/…"></div>
+    <div class="grade g2"><div class="campo"><label for="google_nota">Nota no Google</label><input id="google_nota" name="google_nota" value="{{ rep.google_nota }}"></div>
+    <div class="campo"><label for="google_qtd">Avaliações no Google</label><input id="google_qtd" name="google_qtd" inputmode="numeric" value="{{ rep.google_qtd }}"></div></div>
+    <p class="ajuda-campo">Link do Google: abra o Google Maps no celular, procure o seu nome, toque em "Compartilhar" e copie o link.</p>
+    <button class="bt" type="submit">Salvar avaliações</button></form>
 </div>
+<form class="cartao" method="post" style="margin-top:18px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="tags">
+  <h3>Medição e anúncios (Google e Meta)</h3>
+  <p class="mudo">Cole aqui os códigos que o Google e a Meta mostram. Eles só funcionam para quem aceitar os cookies, e nunca na área logada. Deixe em branco o que ainda não tiver.</p>
+  <div class="grade g2">
+    <div class="campo"><label for="tag_ga4">Google Analytics (começa com G-)</label><input id="tag_ga4" name="tag_ga4" value="{{ tags.tag_ga4 }}" placeholder="G-XXXXXXXXXX"></div>
+    <div class="campo"><label for="tag_gtm">Google Tag Manager (começa com GTM-) <span class="mudo">opcional</span></label><input id="tag_gtm" name="tag_gtm" value="{{ tags.tag_gtm }}" placeholder="GTM-XXXXXXX"></div>
+    <div class="campo"><label for="tag_ads">Google Ads (começa com AW-)</label><input id="tag_ads" name="tag_ads" value="{{ tags.tag_ads }}" placeholder="AW-123456789"></div>
+    <div class="campo"><label for="tag_meta">Pixel da Meta (só números)</label><input id="tag_meta" name="tag_meta" value="{{ tags.tag_meta }}" inputmode="numeric"></div>
+    <div class="campo"><label for="tag_ads_whatsapp">Google Ads: rótulo da conversão "clicou no WhatsApp"</label><input id="tag_ads_whatsapp" name="tag_ads_whatsapp" value="{{ tags.tag_ads_whatsapp }}"></div>
+    <div class="campo"><label for="tag_ads_agendar">Google Ads: rótulo da conversão "clicou em agendar"</label><input id="tag_ads_agendar" name="tag_ads_agendar" value="{{ tags.tag_ads_agendar }}"></div>
+    <div class="campo"><label for="tag_google_verif">Verificação do Google (Search Console)</label><input id="tag_google_verif" name="tag_google_verif" value="{{ tags.tag_google_verif }}"></div>
+    <div class="campo"><label for="tag_meta_verif">Verificação de domínio da Meta</label><input id="tag_meta_verif" name="tag_meta_verif" value="{{ tags.tag_meta_verif }}"></div>
+  </div>
+  <p class="ajuda-campo">Se usar o Tag Manager, não precisa preencher Analytics e Ads aqui também (senão conta em dobro).</p>
+  <button class="bt" type="submit">Salvar códigos</button></form>
 {% endblock %}

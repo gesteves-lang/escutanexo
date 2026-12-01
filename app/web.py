@@ -70,9 +70,29 @@ templates.env.filters["faq_ld"] = lambda qr: {"@type": "Question", "name": qr[0]
                                               "acceptedAnswer": {"@type": "Answer", "text": qr[1]}}
 templates.env.filters["tema_ld"] = lambda t: {"@type": "WebPage", "name": t["h1"],
                                               "url": config.SITE_URL + "/terapia-online/" + t["slug"]}
+def _id_tag(chave: str, padrao: str, formato: str) -> str:
+    """ID de ferramenta de medição colado em Ajustes (ou do servidor), só se tiver o formato esperado."""
+    import re as _re
+
+    from app import ajustes as _aj
+    valor = (_aj.ler(chave, padrao or "") or "").strip()
+    return valor if _re.fullmatch(formato, valor) else ""
+
+
 templates.env.globals.update(
     PROGRAMAS=PROGRAMAS,
     COMO_CONHECEU=config.COMO_CONHECEU,
+    TAGS=lambda: __import__('app.ajustes', fromlist=['ler']) and {
+        "gtm": _id_tag("tag_gtm", config.GTM_ID, r"GTM-[A-Z0-9]+"),
+        "ga4": _id_tag("tag_ga4", config.GA4_ID, r"G-[A-Z0-9]+"),
+        "ads": _id_tag("tag_ads", "", r"AW-\d+"),
+        "ads_whatsapp": _id_tag("tag_ads_whatsapp", "", r"[A-Za-z0-9_\-]+"),
+        "ads_agendar": _id_tag("tag_ads_agendar", "", r"[A-Za-z0-9_\-]+"),
+        "meta": _id_tag("tag_meta", config.META_PIXEL_ID, r"\d{6,20}"),
+        "google_verif": _id_tag("tag_google_verif", config.GOOGLE_SITE_VERIFICATION, r"[A-Za-z0-9_\-]+"),
+        "meta_verif": _id_tag("tag_meta_verif", "", r"[a-z0-9]+"),
+    },
+    REPUTACAO=__import__('app.reputacao', fromlist=['de']).de,
     EMOCOES_POR_SLUG=EMOCOES_POR_SLUG,
     SITE_URL=config.SITE_URL,
     GTM_ID=config.GTM_ID,

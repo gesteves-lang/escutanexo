@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_selos.html" import selo_avaliacoes %}
 {% block corpo %}
 <section class="perfil-topo">
   <div class="in">
@@ -7,6 +8,7 @@
       <h1>{{ prof.nome }}</h1>
       <p class="tit">{{ prof.titulo }}{% if prof.registro %} · {{ prof.registro }}{% endif %}</p>
       <p class="lead">{{ chamada }}</p>
+      {{ selo_avaliacoes(prof.slug) }}
       <div class="acoes"><a class="bt" href="/cadastro?para={{ prof.slug }}">Agendar pelo site</a><a class="bt claro" href="https://wa.me/{{ prof.whatsapp }}?text={{ 'Olá, ' ~ prof.nome_curto ~ '. Gostaria de saber sobre horários.' | urlencode }}">Chamar no WhatsApp</a></div>
     </div>
   </div>

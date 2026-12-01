@@ -91,6 +91,14 @@ class Usuario(Base):
     avaliacao_emails: Mapped[int] = mapped_column(Integer, default=0)
     avaliacao_parar: Mapped[bool] = mapped_column(Boolean, default=False)
     observacao_admin: Mapped[str] = mapped_column(Text, default="")  # só administrativa, nunca clínica
+    # Responsável financeiro (quando quem paga não é o próprio paciente, ex.: pai ou mãe). Usado na nota fiscal.
+    resp_nome: Mapped[str] = mapped_column(String(160), default="")
+    resp_parentesco: Mapped[str] = mapped_column(String(40), default="")
+    resp_cpf: Mapped[str] = mapped_column(String(14), default="")
+    resp_email: Mapped[str] = mapped_column(String(255), default="")
+    resp_whatsapp: Mapped[str] = mapped_column(String(20), default="")
+    # Cadastro feito pelo site que talvez seja a mesma pessoa de um registro importado (conferir no admin)
+    possivel_duplicado_de: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Casal: cada pessoa tem a própria conta; as sessões ficam no nome de uma e valem para as duas.
     casal_com_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
     ativo: Mapped[bool] = mapped_column(Boolean, default=True)

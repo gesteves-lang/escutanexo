@@ -4,6 +4,10 @@
 <p><a href="/admin/pacientes">← Pacientes</a></p>
 <div class="cab"><div><h1 style="font-size:30px">{{ p.nome }}</h1><p>{{ p.whatsapp | whats }}{% if p.email %} · {{ p.email }}{% endif %} · <span class="selo">{{ p.situacao.replace('_',' ') }}</span></p></div>
 {% if p.whatsapp %}<a class="bt linha" href="https://wa.me/{{ p.whatsapp }}">WhatsApp</a>{% endif %}</div>
+{% if juntado %}<p class="aviso ok">Registros juntados. Sessões, pagamentos e horários agora estão todos aqui.</p>{% endif %}
+{% if duplicado %}<div class="aviso"><b>Pode ser a mesma pessoa de outro registro.</b> O WhatsApp deste cadastro é o mesmo de <a href="/admin/pacientes/{{ duplicado.id }}">{{ duplicado.nome }}</a> (importado{% if duplicado.origem != 'admin' %} do {{ duplicado.origem | capitalize }}{% endif %}), mas o nome não bate, então o site não juntou sozinho.
+  <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="outro_id" value="{{ duplicado.id }}">
+  <button class="bt peq" name="acao" value="juntar">É a mesma pessoa: juntar</button><button class="bt linha peq" name="acao" value="nao_duplicado">São pessoas diferentes</button></form></div>{% endif %}
 {% set ok = request.query_params.get('ok') %}{% if ok %}<p class="aviso ok">Salvo.</p>{% endif %}
 {% if request.query_params.get('novo') %}<p class="aviso ok">Paciente cadastrado. Agora marque o horário fixo e, se quiser, gere o link de primeiro acesso.</p>{% endif %}
 {% if alertas %}<div class="aviso risco"><b>Alerta de risco</b> em registro não compartilhado: {% for a in alertas %}{{ a.criado_em | data }} às {{ a.criado_em | hora }}{{ ', ' if not loop.last }}{% endfor %}. O texto é privado do paciente; vale entrar em contato.</div>{% endif %}
@@ -55,6 +59,13 @@
     <div class="campo"><label for="situacao">Situação</label><select id="situacao" name="situacao">{% for v, n in [('ativo','Ativo'),('contato_antigo','Contato antigo'),('inativo','Inativo')] %}<option value="{{ v }}" {{ 'selected' if p.situacao == v }}>{{ n }}</option>{% endfor %}</select></div>
     <div class="campo"><label for="obs">Observação administrativa</label><textarea id="obs" name="observacao_admin" style="min-height:70px" placeholder="Ex.: valor combinado, plano. Nada clínico aqui.">{{ p.observacao_admin }}</textarea></div>
     <label class="check"><input type="checkbox" name="aceita_whatsapp" {{ 'checked' if p.aceita_whatsapp }}> Recebe lembretes no WhatsApp</label>
+    <details {{ 'open' if p.resp_nome }} style="margin:12px 0"><summary><b>Responsável financeiro</b> <span class="mudo">(quando quem paga é outra pessoa)</span></summary>
+      <div class="grade g2" style="margin-top:10px"><div class="campo"><label for="resp_nome">Nome de quem paga</label><input id="resp_nome" type="text" name="resp_nome" value="{{ p.resp_nome }}"></div>
+      <div class="campo"><label for="resp_parentesco">Relação</label><input id="resp_parentesco" type="text" name="resp_parentesco" value="{{ p.resp_parentesco }}" placeholder="Ex.: mãe, pai"></div></div>
+      <div class="grade g2"><div class="campo"><label for="resp_cpf">CPF (para a nota fiscal)</label><input id="resp_cpf" type="text" name="resp_cpf" value="{{ p.resp_cpf }}"></div>
+      <div class="campo"><label for="resp_whatsapp">WhatsApp</label><input id="resp_whatsapp" type="tel" name="resp_whatsapp" value="{{ p.resp_whatsapp | whats }}"></div></div>
+      <div class="campo"><label for="resp_email">E-mail</label><input id="resp_email" type="email" name="resp_email" value="{{ p.resp_email }}"></div>
+      <p class="ajuda-campo">A nota fiscal sai no nome e CPF de quem paga. Os lembretes de sessão continuam indo só para o paciente.</p></details>
     <button class="bt esc peq" type="submit">Salvar dados</button></form>
 
   <form class="cartao" method="post" style="margin-top:18px"><h3>Casal</h3><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="casal">

@@ -148,6 +148,12 @@ async def confirmar(request: Request, db: Session = Depends(get_db)):
             s.google_evento_id = str(c.get("evento", ""))[:255]
             if c.get("meet") and not s.link_meet:
                 s.link_meet = str(c["meet"])[:255]
+    for r in dados.get("renovados", []):
+        s = db.scalar(select(Sessao).where(Sessao.google_evento_id == str(r.get("evento", ""))))
+        if s and str(r.get("meet", "")).startswith("https://meet.google.com/"):
+            s.link_meet = str(r["meet"])[:255]
+    if str(dados.get("sala_gisele", "")).startswith("https://meet.google.com/"):
+        ajustes.gravar(db, "sala_meet_giselesteves", str(dados["sala_gisele"])[:255])
     for sid in dados.get("cancelados", []):
         s = db.get(Sessao, int(sid))
         if s:
@@ -161,7 +167,7 @@ async def confirmar(request: Request, db: Session = Depends(get_db)):
             e.enviado_em = agora
     if dados.get("erros"):
         ajustes.gravar(db, "ponte_ultimos_erros", "\n".join(str(x)[:200] for x in dados["erros"][:10]))
-    elif dados.get("criados") or dados.get("emails") or dados.get("cancelados"):
+    elif dados.get("criados") or dados.get("emails") or dados.get("cancelados") or dados.get("renovados"):
         ajustes.gravar(db, "ponte_ultimos_erros", "")
     _marcar_contato(db)
     db.commit()
@@ -220,39 +226,53 @@ function agendaDe(slug) {
   return id;
 }
 
-/* Sala do Meet "aberta": quem tem o link entra direto, sem esperar alguém aceitar.
-   Usada nas sessões da Gisele, para ela e as pacientes não dependerem da conta do Guilherme. */
-var SALA_FIXA_GISELE = 'https://meet.google.com/wcb-taha-ujw';
-function meet(metodo, caminho, corpo) {
-  var op = {method: metodo, headers: {Authorization: 'Bearer ' + ScriptApp.getOAuthToken()}, muteHttpExceptions: true, contentType: 'application/json'};
-  if (corpo) op.payload = JSON.stringify(corpo);
-  var r = UrlFetchApp.fetch('https://meet.googleapis.com/v2/' + caminho, op);
-  if (r.getResponseCode() >= 300) throw new Error('Meet ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
-  return JSON.parse(r.getContentText() || '{}');
+/* Rode UMA vez depois de abrir as salas no painel do Workspace (Meet > Tipo de acesso: Aberto):
+   troca o link do Meet das sessões já marcadas da Gisele (e da sala fixa dela) por um link novo, que já nasce
+   aberto. O paciente não recebe e-mail; o evento só passa a mostrar o link novo, e o site também. */
+var SALA_FIXA_GISELE = 'wcb-taha-ujw';
+function novoMeet(agenda, ev) {
+  google('patch', '/calendars/' + encodeURIComponent(agenda) + '/events/' + encodeURIComponent(ev.id),
+    {conferenceData: null}, {conferenceDataVersion: 1, sendUpdates: 'none'});
+  var novo = google('patch', '/calendars/' + encodeURIComponent(agenda) + '/events/' + encodeURIComponent(ev.id),
+    {conferenceData: {createRequest: {requestId: 'nexo-renova-' + ev.id + '-' + Date.now(), conferenceSolutionKey: {type: 'hangoutsMeet'}}}},
+    {conferenceDataVersion: 1, sendUpdates: 'none'});
+  return novo.hangoutLink || '';
 }
-function abrirSala(link) {
-  var codigo = String(link).split('?')[0].split('/').pop();
-  var sala = meet('get', 'spaces/' + codigo);
-  meet('patch', sala.name + '?updateMask=config.accessType', {config: {accessType: 'OPEN'}});
-}
-
-/* Rode UMA vez: abre as salas das sessões já marcadas da Gisele (próximos 4 meses) e a sala fixa dela. */
-function abrirSalasGisele() {
-  var id = agendaDe('giselesteves');
-  var agora = new Date(), fim = new Date(agora.getTime() + 120 * 864e5);
-  var n = 0, erros = [], token = '';
+function renovarSalasGisele() {
+  var agenda = agendaDe('giselesteves');
+  var agora = new Date(), fim = new Date(agora.getTime() + 180 * 864e5);
+  var res = {criados: [], cancelados: [], emails: [], erros: [], renovados: []}, token = '';
   do {
     var params = {timeMin: agora.toISOString(), timeMax: fim.toISOString(), singleEvents: 'true', maxResults: '250'};
     if (token) params.pageToken = token;
-    var lista = google('get', '/calendars/' + encodeURIComponent(id) + '/events', null, params);
+    var lista = google('get', '/calendars/' + encodeURIComponent(agenda) + '/events', null, params);
     (lista.items || []).forEach(function (ev) {
       if (!ev.hangoutLink) return;
-      try { abrirSala(ev.hangoutLink); n++; } catch (e) { erros.push(e.message); }
+      try { res.renovados.push({evento: ev.id, meet: novoMeet(agenda, ev)}); } catch (e) { res.erros.push('renovar ' + ev.id + ': ' + e.message); }
     });
     token = lista.nextPageToken || '';
   } while (token);
-  try { abrirSala(SALA_FIXA_GISELE); n++; } catch (e) { erros.push('sala fixa: ' + e.message); }
-  Logger.log('Salas abertas: ' + n + (erros.length ? ' | erros (' + erros.length + '): ' + erros.slice(0, 3).join(' / ') : ''));
+  var fixa = google('get', '/calendars/primary/events', null, {q: 'Gisele', timeMin: '2027-12-30T00:00:00Z', timeMax: '2028-01-02T00:00:00Z', singleEvents: 'true'});
+  (fixa.items || []).forEach(function (ev) {
+    if (ev.hangoutLink && ev.hangoutLink.indexOf(SALA_FIXA_GISELE) >= 0) {
+      try { res.sala_gisele = novoMeet('primary', ev); } catch (e) { res.erros.push('sala fixa: ' + e.message); }
+    }
+  });
+  site('/api/ponte/confirmar', res);
+  Logger.log('Links novos: ' + res.renovados.length + ' sessões' + (res.sala_gisele ? ' + sala fixa ' + res.sala_gisele : '') +
+    (res.erros.length ? ' | erros: ' + res.erros.slice(0, 3).join(' / ') : ''));
+}
+
+/* Teste: cria agora uma sessão de 30 min na agenda da Gisele, com convite para ela, e mostra o link no registro. */
+function testeMeetGisele() {
+  var inicio = new Date(Date.now() + 2 * 60000), fim = new Date(inicio.getTime() + 30 * 60000);
+  var ev = google('post', '/calendars/' + encodeURIComponent(agendaDe('giselesteves')) + '/events', {
+    summary: 'Teste do Meet · Gisele', description: 'Teste: a sala deve abrir direto, sem pedir para participar.',
+    start: {dateTime: inicio.toISOString()}, end: {dateTime: fim.toISOString()},
+    attendees: [{email: EMAIL_GISELE}],
+    conferenceData: {createRequest: {requestId: 'nexo-teste-' + Date.now(), conferenceSolutionKey: {type: 'hangoutsMeet'}}}
+  }, {conferenceDataVersion: 1, sendUpdates: 'all'});
+  Logger.log('Link do teste: ' + ev.hangoutLink);
 }
 
 function site(caminho, corpo) {
@@ -281,9 +301,6 @@ function sincronizar() {
       };
       var criado = google('post', '/calendars/' + encodeURIComponent(agendaDe(s.prof)) + '/events', ev,
         {conferenceDataVersion: 1, sendUpdates: s.convidados.length ? 'all' : 'none'});
-      if (s.prof === 'giselesteves' && criado.hangoutLink) {
-        try { abrirSala(criado.hangoutLink); } catch (e) { res.erros.push('sala ' + s.id + ': ' + e.message); }
-      }
       res.criados.push({id: s.id, evento: criado.id, meet: criado.hangoutLink || ''});
     } catch (e) { res.erros.push('agenda ' + s.id + ': ' + e.message); }
   });

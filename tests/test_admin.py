@@ -254,6 +254,14 @@ def test_ponte_google_agenda_e_emails(client, db):
                 content=_json.dumps({"criados": [{"id": s.id, "evento": "ev1", "meet": "https://meet.google.com/aaa-bbbb-ccc"}]}))
     db.refresh(s)
     assert s.google_evento_id == "ev1" and s.link_meet.startswith("https://meet.google.com/")
+    # link renovado (sala aberta) substitui o antigo, e a sala fixa da Gisele também
+    client.post("/api/ponte/confirmar", headers={"X-Ponte": chave}, content=_json.dumps(
+        {"renovados": [{"evento": "ev1", "meet": "https://meet.google.com/nov-oooo-aaa"}],
+         "sala_gisele": "https://meet.google.com/fix-aaaa-bbb"}))
+    db.refresh(s)
+    assert s.link_meet == "https://meet.google.com/nov-oooo-aaa"
+    from app import config as _cfg
+    assert _cfg.sala_meet("giselesteves") == "https://meet.google.com/fix-aaaa-bbb"
     # desmarcar -> vai para a lista de cancelar
     client.post(f"/admin/sessoes/{s.id}", data={"csrf": token, "acao": "desmarcar"})
     entrar(client, "giselesteves@escutanexo.com", "SenhaGi123")

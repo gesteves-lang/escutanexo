@@ -1,0 +1,25 @@
+{% extends "area.html" %}
+{% block titulo %}Férias e folgas · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Férias e folgas</h1>
+<p>Dias em que você não atende. Ninguém consegue marcar nesses dias, e as sessões que já estavam marcadas ficam desmarcadas.</p></div></div>
+{% if n is not none %}<p class="aviso ok">Folga marcada. {{ n }} sessão(ões) desmarcada(s).</p>{% endif %}
+<div class="grade g2">
+  <form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="criar">
+    <h3>Marcar dias sem atendimento</h3>
+    <div class="grade g2"><div class="campo"><label for="inicio">De</label><input id="inicio" type="date" name="inicio" min="{{ hoje.isoformat() }}" required></div>
+    <div class="campo"><label for="fim">Até (inclusive)</label><input id="fim" type="date" name="fim" min="{{ hoje.isoformat() }}"></div></div>
+    <p class="ajuda-campo">Para um dia só, deixe "Até" em branco.</p>
+    <div class="campo"><label for="motivo">Anotação (só vocês veem)</label><input id="motivo" type="text" name="motivo" maxlength="120" placeholder="Ex.: férias, feriado, congresso"></div>
+    <label class="check"><input type="checkbox" name="avisar" checked> Avisar no WhatsApp os pacientes que tinham sessão nesses dias</label>
+    <button class="bt" type="submit">Marcar folga</button></form>
+  <div class="cartao"><h3>Próximas folgas</h3>
+    {% for b in lista %}
+      <form method="post" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--linha)">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="remover"><input type="hidden" name="id" value="{{ b.id }}"><input type="hidden" name="avisar" value="1">
+        <div><b>{{ b.inicio | data }}{% if b.fim != b.inicio %} a {{ b.fim | data }}{% endif %}</b>{% if b.motivo %}<br><span class="mudo">{{ b.motivo }}</span>{% endif %}</div>
+        <button class="bt linha peq" type="submit" title="As sessões voltam a valer e os pacientes são avisados">Tirar folga</button></form>
+    {% else %}<p class="mudo">Nenhuma folga marcada.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

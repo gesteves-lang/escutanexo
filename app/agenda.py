@@ -20,7 +20,7 @@ from app.config import (
     INTERVALO_MIN,
     SEMANAS_GERADAS,
 )
-from app.models import Disponibilidade, HorarioFixo, Profissional, Sessao, Usuario
+from app.models import Bloqueio, Disponibilidade, HorarioFixo, Profissional, Sessao, Usuario
 
 PASSO = timedelta(minutes=DURACAO_SESSAO_MIN + INTERVALO_MIN)
 DURACAO = timedelta(minutes=DURACAO_SESSAO_MIN)
@@ -102,6 +102,17 @@ def horarios_do_dia(prof: Profissional, dia: date) -> list[datetime]:
     return sorted(inicios)
 
 
+def dias_bloqueados(db: Session, profissional_id: int, de: date, ate: date) -> set[date]:
+    dias: set[date] = set()
+    for b in db.scalars(select(Bloqueio).where(Bloqueio.profissional_id == profissional_id,
+                                               Bloqueio.fim >= de, Bloqueio.inicio <= ate)):
+        d = max(b.inicio, de)
+        while d <= min(b.fim, ate):
+            dias.add(d)
+            d += timedelta(days=1)
+    return dias
+
+
 @dataclass
 class DiaLivre:
     dia: date
@@ -115,9 +126,12 @@ def horarios_livres(db: Session, prof: Profissional, dias: int = 21, a_partir: d
     de = utc(combinar_local(inicio_dia, time(0, 0)))
     ate = utc(combinar_local(inicio_dia + timedelta(days=dias), time(23, 59)))
     ocupados = _ocupados(db, prof.id, de, ate)
+    folgas = dias_bloqueados(db, prof.id, inicio_dia, inicio_dia + timedelta(days=dias))
     resultado: list[DiaLivre] = []
     for n in range(dias):
         dia = inicio_dia + timedelta(days=n)
+        if dia in folgas:
+            continue
         livres = [
             h for h in horarios_do_dia(prof, dia)
             if utc(h) >= limite_antecedencia and not _conflita(utc(h), ocupados)
@@ -154,8 +168,9 @@ def gerar_sessoes(db: Session, hf: HorarioFixo, semanas: int = SEMANAS_GERADAS, 
         utc(s.inicio)
         for s in db.scalars(select(Sessao).where(Sessao.horario_fixo_id == hf.id))
     }
+    folgas = dias_bloqueados(db, hf.profissional_id, dia, fim)
     while dia <= fim:
-        if ocorre_em(hf, dia):
+        if ocorre_em(hf, dia) and dia not in folgas:
             inicio = utc(combinar_local(dia, hf.hora))
             if inicio > agora_utc() and inicio not in existentes:
                 s = Sessao(
@@ -229,7 +244,8 @@ def reservar_primeira_sessao(db: Session, paciente: Usuario, prof: Profissional,
     if not eh_pessoa_nova(db, paciente, prof):
         raise AgendaErro("Você já tem uma sessão marcada. Para mudar, fale pelo WhatsApp.")
     inicio_local = inicio_local.astimezone(FUSO)
-    if inicio_local not in horarios_do_dia(prof, inicio_local.date()):
+    if inicio_local not in horarios_do_dia(prof, inicio_local.date()) or dias_bloqueados(
+            db, prof.id, inicio_local.date(), inicio_local.date()):
         raise AgendaErro("Escolha um horário da lista.")
     de = utc(inicio_local)
     if _conflita(de, _ocupados(db, prof.id, de, de)):
@@ -277,3 +293,38 @@ def criar_disponibilidade_padrao(prof: Profissional) -> None:
     for d in range(5):
         prof.disponibilidades.append(Disponibilidade(dia_semana=d, inicio=time(9, 0), fim=time(19, 0)))
     prof.disponibilidades.append(Disponibilidade(dia_semana=5, inicio=time(9, 0), fim=time(17, 0)))
+
+
+def criar_bloqueio(db: Session, prof: Profissional, inicio: date, fim: date, motivo: str = "") -> tuple[Bloqueio, list[Sessao]]:
+    """Marca dias sem atendimento e desmarca as sessões que cairiam neles."""
+    if fim < inicio:
+        raise AgendaErro("A data final vem antes da inicial.")
+    if (fim - inicio).days > 120:
+        raise AgendaErro("Escolha um período de até 4 meses.")
+    b = Bloqueio(profissional_id=prof.id, inicio=inicio, fim=fim, motivo=motivo[:120])
+    db.add(b)
+    db.flush()
+    de = utc(combinar_local(inicio, time(0, 0)))
+    ate = utc(combinar_local(fim + timedelta(days=1), time(0, 0)))
+    afetadas = list(db.scalars(select(Sessao).where(
+        Sessao.profissional_id == prof.id, Sessao.status == "agendada", Sessao.inicio >= max(de, agora_utc()),
+        Sessao.inicio < ate).order_by(Sessao.inicio)))
+    for s in afetadas:
+        s.status = "desmarcada"
+        s.bloqueio_id = b.id
+    return b, afetadas
+
+
+def remover_bloqueio(db: Session, b: Bloqueio) -> list[Sessao]:
+    """Tira a folga: as sessões que ela tinha desmarcado (e ainda não passaram) voltam a valer."""
+    voltam = list(db.scalars(select(Sessao).where(Sessao.bloqueio_id == b.id, Sessao.inicio > agora_utc())))
+    for s in voltam:
+        s.status = "agendada"
+        s.bloqueio_id = None
+        s.lembrete_24h_em = s.lembrete_30min_em = None
+    db.delete(b)
+    db.flush()
+    for hf in db.scalars(select(HorarioFixo).where(HorarioFixo.profissional_id == b.profissional_id,
+                                                   HorarioFixo.ativo.is_(True))):
+        gerar_sessoes(db, hf)
+    return voltam

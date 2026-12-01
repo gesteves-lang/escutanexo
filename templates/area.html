@@ -17,6 +17,7 @@
       <a href="/admin/ajustes" class="{{ 'ativa' if aba == 'ajustes' }}">{{ icone('engrenagem') }} Ajustes</a>
       <a href="/admin/importar" class="{{ 'ativa' if aba == 'importar' }}">{{ icone('upload') }} Importar pacientes</a>
       <a href="/admin/horarios" class="{{ 'ativa' if aba == 'horarios' }}">{{ icone('relogio') }} Meus horários</a>
+      <a href="/admin/folgas" class="{{ 'ativa' if aba == 'folgas' }}">{{ icone('agenda') }} Férias e folgas</a>
       <h4>Ver como paciente</h4>
       {% for prog in PROGRAMAS %}<a href="/app/{{ prog.slug }}" class="{{ 'ativa' if aba == prog.slug }}">{{ icone(prog.icone) }} {{ prog.nome }}</a>{% endfor %}
     {% else %}

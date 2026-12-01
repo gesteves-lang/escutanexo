@@ -489,6 +489,53 @@ async def importar_enviar(request: Request, db: Session = Depends(get_db), admin
     return pagina(request, "admin/importar.html", {"aba": "importar", "rel": rel, "tipo": tipo})
 
 
+# --- Folgas: férias, feriados e dias sem atendimento -------------------------------
+
+@router.get("/folgas")
+def folgas(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    from app.models import Bloqueio
+
+    hoje = local(agora_utc()).date()
+    lista = db.scalars(select(Bloqueio).where(Bloqueio.profissional_id == admin.profissional_id, Bloqueio.fim >= hoje)
+                       .order_by(Bloqueio.inicio)).all()
+    return pagina(request, "admin/folgas.html", {"lista": lista, "aba": "folgas", "hoje": hoje,
+                                                 "n": request.query_params.get("n")})
+
+
+@router.post("/folgas")
+async def folgas_acao(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    from datetime import date as _date
+
+    from app.agenda import AgendaErro, criar_bloqueio, remover_bloqueio
+    from app.models import Bloqueio
+    from app.notificacoes import avisar_folga
+
+    form = await _form(request)
+    prof = db.get(Profissional, admin.profissional_id)
+    if form.get("acao") == "remover":
+        b = db.get(Bloqueio, int(form.get("id") or 0))
+        if not b or b.profissional_id != prof.id:
+            raise HTTPException(404)
+        voltam = remover_bloqueio(db, b)
+        registrar_acesso(db, request, admin, "folga_removida")
+        db.commit()
+        if form.get("avisar"):
+            avisar_folga(voltam, mantida=True)
+        return RedirectResponse("/admin/folgas", status_code=303)
+    try:
+        inicio = _date.fromisoformat(form.get("inicio") or "")
+        fim = _date.fromisoformat(form.get("fim") or "") if form.get("fim") else inicio
+        b, afetadas = criar_bloqueio(db, prof, inicio, fim, (form.get("motivo") or "").strip())
+    except (ValueError, AgendaErro) as e:
+        db.rollback()
+        raise HTTPException(400, str(e) if isinstance(e, AgendaErro) else "Confira as datas.")
+    registrar_acesso(db, request, admin, "folga_criada", f"{inicio}..{fim}")
+    db.commit()
+    if form.get("avisar"):
+        avisar_folga(afetadas)
+    return RedirectResponse(f"/admin/folgas?n={len(afetadas)}", status_code=303)
+
+
 # --- Ajustes (chave da devolutiva, link de avaliação) -------------------------
 
 @router.get("/ajustes")

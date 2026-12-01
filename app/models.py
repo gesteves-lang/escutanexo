@@ -140,6 +140,19 @@ class HorarioFixo(Base):
     profissional: Mapped[Profissional] = relationship()
 
 
+class Bloqueio(Base):
+    """Dias sem atendimento (férias, feriados, folgas) de um/uma profissional."""
+
+    __tablename__ = "bloqueios"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profissional_id: Mapped[int] = mapped_column(ForeignKey("profissionais.id"), index=True)
+    inicio: Mapped[date] = mapped_column(Date)
+    fim: Mapped[date] = mapped_column(Date)
+    motivo: Mapped[str] = mapped_column(String(120), default="")
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
+
+
 class Sessao(Base):
     __tablename__ = "sessoes"
     __table_args__ = (UniqueConstraint("profissional_id", "inicio", "paciente_id", name="uq_sessao"),)
@@ -156,6 +169,7 @@ class Sessao(Base):
     lembrete_24h_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     lembrete_30min_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     origem: Mapped[str] = mapped_column(String(20), default="site")
+    bloqueio_id: Mapped[int | None] = mapped_column(ForeignKey("bloqueios.id", ondelete="SET NULL"), nullable=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
 
     paciente: Mapped[Usuario] = relationship()

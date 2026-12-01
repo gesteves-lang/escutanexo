@@ -146,3 +146,45 @@ def test_agenda_fechada_ate_importar(client, monkeypatch):
     r = client.post("/agendar/guilhermesteves", data={"csrf": token, "horario": "2030-01-01T10:00:00-03:00",
                                                       "frequencia": "7", "ciente": "1"})
     assert r.status_code == 403
+
+
+def test_folga_tira_horarios_e_desmarca_sessoes(client, db, monkeypatch):
+    import threading
+    import app.notificacoes as notif
+    from app.agenda import criar_bloqueio, remover_bloqueio
+    enviados = []
+    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t: (enviados.append(t) or (True, "ok")))
+    monkeypatch.setattr(threading, "Thread", lambda target, daemon: type("T", (), {"start": lambda s: target()})())
+    prof = _prof(db)
+    u = Usuario(nome="Fixo Exemplo", papel="paciente", whatsapp="31988880020", email="f@e.com")
+    db.add(u)
+    db.commit()
+    h = horarios_livres(db, prof, dias=14)[0].horarios[0]
+    reservar_horario_fixo(db, u, prof, h, 7)
+    db.commit()
+    dia = local(h).date()
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    token = csrf_de(client, "/admin/folgas")
+    r = client.post("/admin/folgas", data={"csrf": token, "inicio": dia.isoformat(), "fim": (dia + timedelta(days=7)).isoformat(),
+                                           "avisar": "1"}, follow_redirects=False)
+    assert r.status_code == 303 and "n=2" in r.headers["location"]
+    assert all(d.dia < dia or d.dia > dia + timedelta(days=7) for d in horarios_livres(db, prof, dias=21))
+    db.expire_all()
+    desmarcadas = db.query(Sessao).filter_by(paciente_id=u.id, status="desmarcada").count()
+    assert desmarcadas == 2 and len(enviados) == 2 and "não vai acontecer" in enviados[0]
+    from app.models import Bloqueio
+    b = db.query(Bloqueio).one()
+    client.post("/admin/folgas", data={"csrf": token, "acao": "remover", "id": b.id, "avisar": "1"})
+    db.expire_all()
+    assert db.query(Sessao).filter_by(paciente_id=u.id, status="desmarcada").count() == 0
+    assert "mantida" in enviados[-1]
+
+
+def test_folga_da_gisele_nao_mexe_no_guilherme(client, db):
+    from app.agenda import criar_bloqueio, dias_bloqueados
+    from datetime import date
+    gi = _prof(db, "giselesteves")
+    criar_bloqueio(db, gi, date(2030, 1, 1), date(2030, 1, 5))
+    db.commit()
+    assert dias_bloqueados(db, _prof(db).id, date(2030, 1, 1), date(2030, 1, 5)) == set()
+    assert len(dias_bloqueados(db, gi.id, date(2030, 1, 1), date(2030, 1, 5))) == 5

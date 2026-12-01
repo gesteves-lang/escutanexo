@@ -85,6 +85,39 @@ def avisar_profissional(usuario, motivo: str) -> None:
     threading.Thread(target=_enviar, daemon=True).start()
 
 
+def avisar_folga(sessoes, mantida: bool = False) -> None:
+    """Avisa no WhatsApp quem teve sessão desmarcada por folga (ou mantida, se a folga foi retirada)."""
+    itens = []
+    for s in sessoes:
+        inicio = local(s.inicio)
+        quando = f"{DIAS[inicio.weekday()]}, {inicio.strftime('%d/%m')}, às {inicio.strftime('%H:%M')}"
+        prof = s.profissional.nome_curto
+        for u in (s.paciente, s.paciente.casal_com):
+            if not u or not u.whatsapp or not u.aceita_whatsapp:
+                continue
+            if mantida:
+                texto = f"Olá, {u.primeiro_nome}! Sua sessão com {prof} de {quando} está mantida. Até lá!"
+            else:
+                texto = (f"Olá, {u.primeiro_nome}. {prof} não vai atender nesse período, então a sua sessão de {quando} "
+                         "não vai acontecer. O seu horário fixo continua normalmente depois disso. "
+                         f"Qualquer dúvida, é só responder aqui.")
+            itens.append((u.id, u.whatsapp, texto))
+
+    def _enviar() -> None:
+        from app.database import SessionLocal
+
+        with SessionLocal() as db:
+            for uid, numero, texto in itens:
+                ok, detalhe = enviar_whatsapp(numero, texto)
+                _registrar(db, uid, "whatsapp", "aviso_folga", normalizar_whatsapp(numero), ok, detalhe)
+            db.commit()
+
+    if itens:
+        import threading
+
+        threading.Thread(target=_enviar, daemon=True).start()
+
+
 def enviar_email(para: str, assunto: str, texto: str) -> tuple[bool, str]:
     if not (config.SMTP_USUARIO and config.SMTP_SENHA):
         log.info("E-mail desligado; mensagem '%s' não enviada.", assunto)

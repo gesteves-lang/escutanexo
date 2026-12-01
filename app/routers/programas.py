@@ -38,6 +38,7 @@ from app.models import (
     Usuario,
 )
 from app.security import csrf_confere
+from app.notificacoes import avisar_profissional
 from app.web import exigir_login, oferecer_rascunho, pagina, usuario_ou_guardar, usuario_ou_visitante
 
 router = APIRouter(prefix="/app", dependencies=[Depends(oferecer_rascunho)])
@@ -58,6 +59,8 @@ def _salvar_resposta(db: Session, usuario: Usuario, programa: str, item: str, da
     db.add(RespostaPrograma(usuario_id=usuario.id, programa=programa, item=item,
                             dados=json.dumps(dados, ensure_ascii=False), compartilhar=compartilhar))
     db.commit()
+    if compartilhar:
+        avisar_profissional(usuario, "compartilhado")
 
 
 def _respostas(db: Session, usuario: Usuario, programa: str, item: str | None = None, limite: int = 20):
@@ -92,6 +95,10 @@ async def diario_salvar(request: Request, db: Session = Depends(get_db), usuario
         e.reflexao_ia = gerar_devolutiva(conteudo, EMOCOES_POR_SLUG.get(emocao, ("", ""))[1])
     db.add(e)
     db.commit()
+    if e.alerta_risco:
+        avisar_profissional(usuario, "risco")
+    elif e.compartilhar:
+        avisar_profissional(usuario, "compartilhado")
     return RedirectResponse(f"/app/meescuto/{e.id}", status_code=303)
 
 
@@ -111,8 +118,11 @@ async def diario_compartilhar(entrada_id: int, request: Request, db: Session = D
     e = db.get(EntradaDiario, entrada_id)
     if not e or e.usuario_id != usuario.id:
         raise HTTPException(404)
+    antes = e.compartilhar
     e.compartilhar = form.get("valor") == "1"
     db.commit()
+    if e.compartilhar and not antes:
+        avisar_profissional(usuario, "compartilhado")
     return RedirectResponse(f"/app/meescuto/{e.id}", status_code=303)
 
 

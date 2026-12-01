@@ -16,7 +16,7 @@ from app import config
 from app.config import FUSO
 from app.database import get_db
 from app.models import CheckIn, EntradaDiario, HorarioFixo, Profissional, Sessao, Usuario
-from app.notificacoes import normalizar_whatsapp
+from app.notificacoes import avisar_profissional, normalizar_whatsapp
 from app.routers.conta import cpf_valido
 from app.security import csrf_confere
 from app.web import exigir_login, pagina, profissionais
@@ -120,6 +120,8 @@ async def agendar_reservar(slug: str, request: Request, db: Session = Depends(ge
     db.commit()
     if primeira is None:
         primeira = db.scalar(select(Sessao).where(Sessao.horario_fixo_id == hf.id).order_by(Sessao.inicio))
+    elif primeira.origem == "primeira":
+        avisar_profissional(usuario, "primeira")
     if primeira:
         google_agenda.criar_evento(primeira)
         db.commit()

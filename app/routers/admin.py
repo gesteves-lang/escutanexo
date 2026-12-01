@@ -90,7 +90,45 @@ def inicio(request: Request, db: Session = Depends(get_db), admin: Usuario = Dep
         "hoje_lista": hoje_lista, "semana": sessoes, "ativos": ativos, "alertas": alertas,
         "compartilhados": compartilhados, "recebido_mes": recebido_mes, "aba": "inicio",
         "newsletter": db.scalar(select(func.count(Newsletter.id)).where(Newsletter.descadastrado_em.is_(None))),
+        "ia_gasto": _gasto_ia(),
     })
+
+
+def _gasto_ia():
+    from app import config
+    from app.ia import gasto_do_mes, ia_disponivel
+
+    if not ia_disponivel():
+        return None
+    gasto, chamadas = gasto_do_mes()
+    return {"gasto": gasto, "chamadas": chamadas, "teto": config.TETO_IA_REAIS_MES}
+
+
+# --- WhatsApp (conectar o número dos lembretes) ---------------------------------
+
+@router.get("/whatsapp")
+def whatsapp(request: Request, admin: Usuario = Depends(exigir_admin)):
+    from app import whatsapp_conexao
+
+    return pagina(request, "admin/whatsapp.html", {"st": whatsapp_conexao.status(), "aba": "whatsapp",
+                                                    "enviado": request.query_params.get("teste")})
+
+
+@router.post("/whatsapp")
+async def whatsapp_acao(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    from app import whatsapp_conexao
+    from app.notificacoes import enviar_whatsapp
+
+    form = await _form(request)
+    if form.get("acao") == "teste":
+        prof = admin.profissional
+        ok, _ = enviar_whatsapp(prof.whatsapp if prof else "", "Rede Nexo: teste dos lembretes. Se chegou, está tudo certo.")
+        return RedirectResponse(f"/admin/whatsapp?teste={'ok' if ok else 'falhou'}", status_code=303)
+    if form.get("acao") == "desconectar":
+        whatsapp_conexao.desconectar()
+        registrar_acesso(db, request, admin, "whatsapp_desconectado")
+        db.commit()
+    return RedirectResponse("/admin/whatsapp", status_code=303)
 
 
 # --- Agenda --------------------------------------------------------------------

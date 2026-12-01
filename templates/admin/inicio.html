@@ -10,6 +10,7 @@
   <div class="cartao"><div class="numero">{{ semana|length }}</div><div class="rotulo">sessões nos próximos 7 dias</div></div>
   <div class="cartao"><div class="numero" style="font-size:26px">{{ recebido_mes | moeda }}</div><div class="rotulo">recebido neste mês</div></div>
   <div class="cartao"><div class="numero">{{ newsletter }}</div><div class="rotulo">inscritos na newsletter</div></div>
+  {% if ia_gasto %}<div class="cartao"><div class="numero">{{ ia_gasto.gasto | moeda }}</div><div class="rotulo">devolutiva do diário este mês ({{ ia_gasto.chamadas }} usos; teto {{ ia_gasto.teto | moeda }})</div></div>{% endif %}
 </div>
 <div class="grade g2" style="align-items:start">
 <div class="cartao"><h3>Hoje</h3>

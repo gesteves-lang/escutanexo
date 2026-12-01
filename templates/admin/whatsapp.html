@@ -1,0 +1,33 @@
+{% extends "area.html" %}
+{% block titulo %}Conectar WhatsApp · Rede Nexo{% endblock %}
+{% block area %}
+{% if st.estado == 'SCAN_QR_CODE' %}<meta http-equiv="refresh" content="20">{% elif st.estado in ('STARTING', 'DESCONHECIDO') %}<meta http-equiv="refresh" content="5">{% endif %}
+<div class="cab"><div><h1 style="font-size:32px">WhatsApp dos lembretes</h1>
+<p>É por este número que saem os lembretes das sessões e os avisos para vocês.</p></div></div>
+{% if enviado == 'ok' %}<p class="aviso ok">Mensagem de teste enviada para o seu WhatsApp.</p>{% elif enviado %}<p class="aviso erro">A mensagem de teste não saiu. Confira se o WhatsApp está conectado.</p>{% endif %}
+
+{% if st.estado == 'WORKING' %}
+  <div class="cartao"><h3>Conectado {% if st.numero %}· {{ st.numero | whats }}{% endif %}</h3>
+  <p class="mudo">Tudo certo. Os lembretes saem sozinhos, 1 dia antes e 30 minutos antes de cada sessão.</p>
+  <form method="post" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="teste"><button class="bt" type="submit">Mandar um teste para mim</button></form>
+  <form method="post" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="desconectar"><button class="bt linha" type="submit">Desconectar</button></form></div>
+{% elif st.estado == 'SCAN_QR_CODE' and st.qr %}
+  <div class="grade g2">
+    <div class="cartao" style="text-align:center"><img src="{{ st.qr }}" alt="QR code para conectar o WhatsApp" style="width:100%;max-width:300px;image-rendering:pixelated"></div>
+    <div class="cartao"><h3>Como conectar, passo a passo</h3><ol>
+      <li>Abra o <b>WhatsApp</b> no celular do número que vai mandar os lembretes.</li>
+      <li>Toque nos <b>três pontinhos</b> (Android) ou em <b>Configurações</b> (iPhone).</li>
+      <li>Toque em <b>Aparelhos conectados</b> e depois em <b>Conectar um aparelho</b>.</li>
+      <li>Aponte a câmera do celular para o quadrado ao lado.</li>
+      <li>Pronto. Esta página se atualiza sozinha e vai mostrar "Conectado".</li></ol>
+      <p class="mudo">O código muda a cada poucos segundos; se não funcionar, espere a página atualizar e tente de novo.</p></div>
+  </div>
+{% elif st.estado == 'DESLIGADO' %}
+  <div class="cartao"><h3>Ainda não ligado no servidor</h3><p class="mudo">Falta ligar o serviço de WhatsApp no servidor. O Claude faz isso.</p></div>
+{% elif st.estado == 'ERRO' %}
+  <div class="cartao"><h3>Não consegui falar com o serviço de WhatsApp</h3><p class="mudo">Ele pode estar iniciando. Recarregue a página em 1 minuto. ({{ st.erro }})</p></div>
+{% else %}
+  <div class="cartao"><h3>Preparando a conexão…</h3><p class="mudo">Aguarde alguns segundos; a página se atualiza sozinha. ({{ st.estado }})</p></div>
+{% endif %}
+<p class="mudo" style="margin-top:18px">Atenção: o WhatsApp conectado aqui funciona como um "aparelho conectado". O site só usa esta conexão para enviar mensagens; não lê nem guarda as suas conversas.</p>
+{% endblock %}

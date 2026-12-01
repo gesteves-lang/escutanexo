@@ -87,6 +87,8 @@ class Usuario(Base):
     aceita_novidades: Mapped[bool] = mapped_column(Boolean, default=False)
     aceita_whatsapp: Mapped[bool] = mapped_column(Boolean, default=True)
     avaliacao_pedida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    avaliacao_emails: Mapped[int] = mapped_column(Integer, default=0)
+    avaliacao_parar: Mapped[bool] = mapped_column(Boolean, default=False)
     observacao_admin: Mapped[str] = mapped_column(Text, default="")  # só administrativa, nunca clínica
     # Casal: cada pessoa tem a própria conta; as sessões ficam no nome de uma e valem para as duas.
     casal_com_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
@@ -290,6 +292,17 @@ class Artigo(Base):
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
 
     autor: Mapped[Profissional | None] = relationship()
+
+
+class UsoIA(Base):
+    """Quanto a devolutiva do diário gastou em cada mês (para respeitar o teto)."""
+
+    __tablename__ = "uso_ia"
+
+    mes: Mapped[str] = mapped_column(String(7), primary_key=True)  # 2026-12
+    chamadas: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_entrada: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_saida: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class Rascunho(Base):

@@ -61,24 +61,73 @@ def ia_disponivel() -> bool:
     return bool(ANTHROPIC_API_KEY)
 
 
+def _custo_reais(entrada: int, saida: int) -> float:
+    from app import config
+
+    usd = entrada / 1e6 * config.PRECO_USD_MTOK_ENTRADA + saida / 1e6 * config.PRECO_USD_MTOK_SAIDA
+    return usd * config.DOLAR_REAIS
+
+
+def gasto_do_mes() -> tuple[float, int]:
+    from datetime import datetime
+
+    from app import config
+    from app.database import SessionLocal
+    from app.models import UsoIA
+
+    with SessionLocal() as db:
+        u = db.get(UsoIA, datetime.now(config.FUSO).strftime("%Y-%m"))
+        return (_custo_reais(u.tokens_entrada, u.tokens_saida), u.chamadas) if u else (0.0, 0)
+
+
+def _registrar_uso(entrada: int, saida: int) -> None:
+    from datetime import datetime
+
+    from app import config
+    from app.database import SessionLocal
+    from app.models import UsoIA
+
+    mes = datetime.now(config.FUSO).strftime("%Y-%m")
+    with SessionLocal() as db:
+        u = db.get(UsoIA, mes) or UsoIA(mes=mes, chamadas=0, tokens_entrada=0, tokens_saida=0)
+        u.chamadas += 1
+        u.tokens_entrada += entrada
+        u.tokens_saida += saida
+        db.add(u)
+        db.commit()
+
+
+MAX_SAIDA = 350
+
+
 def gerar_devolutiva(texto: str, emocao: str = "") -> str:
     """Devolve a devolutiva. Em risco, devolve a mensagem de segurança fixa,
-    sem depender da IA. Sem IA configurada, devolve texto vazio."""
+    sem depender da IA. Sem IA configurada, ou com o teto do mês atingido, devolve texto vazio."""
+    from app import config
+
     if tem_sinal_de_risco(texto):
         return RESPOSTA_RISCO
     if not ia_disponivel():
+        return ""
+    conteudo = (f"Emoção escolhida: {emocao}\n\nTexto:\n{texto}" if emocao else texto)[:6000]
+    # Estimativa pessimista do custo desta chamada (1 token a cada 3 caracteres, resposta no máximo).
+    estimativa = _custo_reais((len(INSTRUCOES) + len(conteudo)) // 3 + 50, MAX_SAIDA)
+    gasto, _ = gasto_do_mes()
+    if gasto + estimativa > config.TETO_IA_REAIS_MES:
+        log.info("Teto mensal da devolutiva atingido (R$ %.2f).", gasto)
         return ""
     try:
         import anthropic
 
         cliente = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
-        conteudo = f"Emoção escolhida: {emocao}\n\nTexto:\n{texto}" if emocao else texto
         resposta = cliente.messages.create(
             model=ANTHROPIC_MODELO,
-            max_tokens=350,
+            max_tokens=MAX_SAIDA,
             system=INSTRUCOES,
-            messages=[{"role": "user", "content": conteudo[:6000]}],
+            messages=[{"role": "user", "content": conteudo}],
         )
+        uso = getattr(resposta, "usage", None)
+        _registrar_uso(getattr(uso, "input_tokens", 0) or 0, getattr(uso, "output_tokens", 0) or 0)
         partes = [b.text for b in resposta.content if getattr(b, "type", "") == "text"]
         return "\n".join(partes).strip()
     except Exception as erro:  # o diário continua funcionando sem a devolutiva

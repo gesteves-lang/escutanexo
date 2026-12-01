@@ -59,6 +59,32 @@ def enviar_whatsapp(numero: str, texto: str) -> tuple[bool, str]:
         return False, erro.__class__.__name__
 
 
+def avisar_profissional(usuario, motivo: str) -> None:
+    """Aviso curto no WhatsApp do/da profissional responsável. Nunca leva o texto do paciente."""
+    prof = getattr(usuario, "profissional", None)
+    if not prof or not prof.whatsapp or getattr(usuario, "id", -1) < 0:
+        return
+    nome = usuario.primeiro_nome
+    textos = {
+        "risco": f"Rede Nexo · ALERTA: sinal de risco num registro do diário de {nome}. Veja com cuidado: {config.SITE_URL}/admin",
+        "compartilhado": f"Rede Nexo: {nome} compartilhou um registro com você. Veja em {config.SITE_URL}/admin/pacientes/{usuario.id}",
+        "primeira": f"Rede Nexo: {nome} marcou a primeira sessão pelo site. Veja em {config.SITE_URL}/admin/pacientes/{usuario.id}",
+    }
+    texto, numero, uid = textos[motivo], prof.whatsapp, usuario.id
+
+    def _enviar() -> None:
+        ok, detalhe = enviar_whatsapp(numero, texto)
+        from app.database import SessionLocal
+
+        with SessionLocal() as db:
+            _registrar(db, uid, "whatsapp", f"aviso_{motivo}", normalizar_whatsapp(numero), ok, detalhe)
+            db.commit()
+
+    import threading
+
+    threading.Thread(target=_enviar, daemon=True).start()
+
+
 def enviar_email(para: str, assunto: str, texto: str) -> tuple[bool, str]:
     if not (config.SMTP_USUARIO and config.SMTP_SENHA):
         log.info("E-mail desligado; mensagem '%s' não enviada.", assunto)
@@ -129,34 +155,63 @@ def enviar_lembretes(db: Session) -> int:
     return enviados
 
 
+def link_parar_avaliacao(p: Usuario) -> str:
+    from itsdangerous import URLSafeSerializer
+
+    token = URLSafeSerializer(config.SECRET_KEY, salt="avaliacao").dumps(p.id)
+    return f"{config.SITE_URL}/avaliacao/parar/{token}"
+
+
 def pedir_avaliacao_google(db: Session) -> int:
-    """Pede avaliação no Google UMA ÚNICA VEZ por paciente, depois de algumas sessões."""
-    if not config.LINK_AVALIACAO_GOOGLE:
-        return 0
+    """Pedido de avaliação: 1 WhatsApp depois da primeira sessão; depois até 4 e-mails espaçados.
+
+    Para na hora se a pessoa clicar em "não quero mais receber".
+    """
     from sqlalchemy import func
 
-    contagem = dict(
-        db.execute(
-            select(Sessao.paciente_id, func.count(Sessao.id))
-            .where(Sessao.status == "realizada")
-            .group_by(Sessao.paciente_id)
-        ).all()
-    )
+    agora = agora_utc()
+    feitas = dict(db.execute(
+        select(Sessao.paciente_id, func.count(Sessao.id))
+        .where(Sessao.status.in_(("realizada", "agendada")), Sessao.fim < agora - timedelta(hours=2))
+        .group_by(Sessao.paciente_id)).all())
     enviados = 0
-    for paciente_id, n in contagem.items():
+    for paciente_id, n in feitas.items():
         if n < config.SESSOES_ANTES_DE_PEDIR_AVALIACAO:
             continue
         p = db.get(Usuario, paciente_id)
-        if not p or p.avaliacao_pedida_em or not p.whatsapp or not p.aceita_whatsapp:
+        if not p or p.papel != "paciente" or p.avaliacao_parar or p.situacao != "ativo":
+            continue
+        slug = p.profissional.slug if p.profissional else None
+        link = config.link_avaliacao(slug)
+        if not link:
             continue
         prof = p.profissional.nome_curto if p.profissional else "a Rede Nexo"
-        texto = (f"Olá, {p.primeiro_nome}! Se fizer sentido para você, sua avaliação sobre o atendimento com {prof} "
-                 f"ajuda outras pessoas a encontrarem terapia. Leva 1 minuto. Fica pública com o nome da sua conta Google, "
-                 f"então escreva só o que quiser mostrar (não precisa contar nada sobre o seu processo):\n"
-                 f"{config.LINK_AVALIACAO_GOOGLE}\nEsta é a única vez que enviamos este pedido. Obrigado!")
-        ok, detalhe = enviar_whatsapp(p.whatsapp, texto)
-        _registrar(db, p.id, "whatsapp", "pedido_avaliacao", normalizar_whatsapp(p.whatsapp), ok, detalhe)
-        p.avaliacao_pedida_em = agora_utc()  # mesmo se falhar, não insiste
+        if p.avaliacao_pedida_em is None:
+            if p.whatsapp and p.aceita_whatsapp:
+                texto = (f"Olá, {p.primeiro_nome}! Se fizer sentido para você, sua avaliação sobre o atendimento com {prof} "
+                         f"ajuda outras pessoas a encontrarem terapia. Leva 1 minuto. Ela fica pública com o nome da sua "
+                         f"conta Google, então escreva só o que quiser mostrar (não precisa contar nada do seu processo):\n{link}")
+                ok, detalhe = enviar_whatsapp(p.whatsapp, texto)
+                _registrar(db, p.id, "whatsapp", "pedido_avaliacao", normalizar_whatsapp(p.whatsapp), ok, detalhe)
+                enviados += int(ok)
+            p.avaliacao_pedida_em = agora  # mesmo sem WhatsApp, começa a contar para os e-mails
+            continue
+        if not p.email or p.avaliacao_emails >= len(config.DIAS_EMAILS_AVALIACAO):
+            continue
+        dias = config.DIAS_EMAILS_AVALIACAO[p.avaliacao_emails]
+        if agora < utc(p.avaliacao_pedida_em) + timedelta(days=dias):
+            continue
+        texto = (f"Olá, {p.primeiro_nome}.\n\n"
+                 f"Se você ainda não avaliou e fizer sentido para você, sua avaliação sobre o atendimento com {prof} "
+                 f"ajuda outras pessoas a encontrarem terapia:\n{link}\n\n"
+                 "A avaliação fica pública com o nome da sua conta Google. Escreva só o que quiser mostrar; "
+                 "não é preciso contar nada sobre o seu processo. Se já avaliou, obrigado, e pode ignorar este e-mail.\n\n"
+                 f"Não quer mais receber este pedido? Clique aqui: {link_parar_avaliacao(p)}\n\n"
+                 "Rede Nexo · escutanexo.com")
+        ok, detalhe = enviar_email(p.email, "Sua opinião sobre o atendimento", texto)
+        _registrar(db, p.id, "email", f"pedido_avaliacao_{p.avaliacao_emails + 1}", p.email, ok, detalhe)
+        if ok or detalhe == "email não configurado":
+            p.avaliacao_emails += 1
         enviados += int(ok)
     db.commit()
     return enviados

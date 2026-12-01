@@ -127,3 +127,22 @@ def sitemap(db: Session = Depends(get_db)):
 @router.get("/saude", response_class=PlainTextResponse)
 def saude():
     return "ok"
+
+
+@router.get("/avaliacao/parar/{token}")
+def parar_avaliacao(token: str, request: Request, db: Session = Depends(get_db)):
+    from itsdangerous import BadSignature, URLSafeSerializer
+
+    from app import config
+    from app.models import Usuario
+
+    try:
+        uid = URLSafeSerializer(config.SECRET_KEY, salt="avaliacao").loads(token)
+    except BadSignature:
+        raise HTTPException(404)
+    u = db.get(Usuario, uid)
+    if u:
+        u.avaliacao_parar = True
+        db.commit()
+    return pagina(request, "publico/erro.html", {"titulo": "Pronto", "codigo": 200,
+                                                 "mensagem": "Você não vai mais receber o pedido de avaliação. Obrigado."})

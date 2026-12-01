@@ -144,10 +144,90 @@ def test_pedido_de_avaliacao_uma_unica_vez(client, db, monkeypatch):
     db.commit()
     assert notif.pedir_avaliacao_google(db) == 1
     assert notif.pedir_avaliacao_google(db) == 0
-    assert "única vez" in enviados[0] and "pública" in enviados[0]
+    assert len(enviados) == 1 and "pública" in enviados[0]
 
 
 def test_whatsapp_desligado_nao_quebra(client, db, monkeypatch):
     monkeypatch.setattr(config, "WHATSAPP_API_URL", "")
     assert notif.enviar_whatsapp("31988887777", "oi") == (False, "whatsapp não configurado")
     assert notif.normalizar_whatsapp("(31) 98888-7777") == "5531988887777"
+
+
+def _sessao_passada(db, horas_atras=5, email="p@exemplo.com"):
+    prof = _prof(db)
+    p = Usuario(nome="Paula Exemplo", papel="paciente", whatsapp="31988880011", email=email, profissional_id=prof.id)
+    db.add(p)
+    db.flush()
+    inicio = datetime.now(timezone.utc) - timedelta(hours=horas_atras)
+    db.add(Sessao(paciente_id=p.id, profissional_id=prof.id, inicio=inicio, fim=inicio + timedelta(minutes=50),
+                  origem="primeira"))
+    db.commit()
+    return p
+
+
+def test_avaliacao_whatsapp_depois_da_primeira_e_quatro_emails(client, db, monkeypatch):
+    whats, emails = [], []
+    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t: (whats.append(t) or (True, "ok")))
+    monkeypatch.setattr(notif, "enviar_email", lambda para, a, t: (emails.append(t) or (True, "ok")))
+    monkeypatch.setattr(config, "LINK_AVALIACAO_GOOGLE", "https://g.page/r/exemplo/review")
+    p = _sessao_passada(db)
+    notif.pedir_avaliacao_google(db)
+    notif.pedir_avaliacao_google(db)
+    assert len(whats) == 1 and emails == []
+    for dias in (8, 31, 61, 91, 200):
+        p.avaliacao_pedida_em = datetime.now(timezone.utc) - timedelta(days=dias)
+        db.commit()
+        notif.pedir_avaliacao_google(db)
+    assert len(emails) == 4 and len(whats) == 1
+    assert "/avaliacao/parar/" in emails[0]
+
+
+def test_parar_pedido_de_avaliacao(client, db, monkeypatch):
+    emails = []
+    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t: (True, "ok"))
+    monkeypatch.setattr(notif, "enviar_email", lambda para, a, t: (emails.append(t) or (True, "ok")))
+    monkeypatch.setattr(config, "LINK_AVALIACAO_GOOGLE", "https://g.page/r/exemplo/review")
+    p = _sessao_passada(db)
+    link = notif.link_parar_avaliacao(p)
+    assert client.get(link.replace(config.SITE_URL, "")).status_code == 200
+    db.refresh(p)
+    assert p.avaliacao_parar is True
+    p.avaliacao_pedida_em = datetime.now(timezone.utc) - timedelta(days=100)
+    db.commit()
+    notif.pedir_avaliacao_google(db)
+    assert emails == []
+    assert client.get("/avaliacao/parar/token-falso").status_code == 404
+
+
+def test_profissional_recebe_aviso_sem_o_texto(client, db, monkeypatch):
+    import threading
+    enviados = []
+    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t: (enviados.append((n, t)) or (True, "ok")))
+    monkeypatch.setattr(threading, "Thread", lambda target, daemon: type("T", (), {"start": lambda s: target()})())
+    from tests.conftest import cadastrar
+    cadastrar(client)
+    u = db.query(Usuario).filter_by(email="ana@exemplo.com").one()
+    u.profissional_id = _prof(db).id
+    db.commit()
+    token = csrf_de(client, "/app/meescuto")
+    client.post("/app/meescuto", data={"csrf": token, "conteudo": "Texto secreto compartilhado", "compartilhar": "1"})
+    client.post("/app/meescuto", data={"csrf": token, "conteudo": "quero morrer, outro segredo"})
+    assert len(enviados) == 2
+    assert all(n == "5531998008712" for n, _ in enviados)
+    assert "compartilhou" in enviados[0][1] and "ALERTA" in enviados[1][1]
+    assert not any("segredo" in t for _, t in enviados)
+
+
+def test_teto_da_devolutiva(client, db, monkeypatch):
+    import app.ia as ia
+    from app.models import UsoIA
+    monkeypatch.setattr(ia, "ANTHROPIC_API_KEY", "chave-de-teste")
+    mes = datetime.now(config.FUSO).strftime("%Y-%m")
+    db.add(UsoIA(mes=mes, chamadas=100, tokens_entrada=200_000, tokens_saida=40_000))  # ~R$ 2,60
+    db.commit()
+    chamou = []
+    import types, sys
+    falso = types.SimpleNamespace(Anthropic=lambda api_key: chamou.append(1))
+    monkeypatch.setitem(sys.modules, "anthropic", falso)
+    assert ia.gerar_devolutiva("Hoje foi um dia comum.") == ""
+    assert chamou == []

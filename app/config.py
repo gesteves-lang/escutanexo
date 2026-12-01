@@ -25,6 +25,11 @@ ADMIN_GISELE_EMAIL = _env("ADMIN_GISELE_EMAIL", "giselesteves@escutanexo.com")
 # Inteligência artificial (reflexões do diário). Sem chave, o botão some.
 ANTHROPIC_API_KEY = _env("ANTHROPIC_API_KEY")
 ANTHROPIC_MODELO = _env("ANTHROPIC_MODELO", "claude-haiku-4-5")
+# Teto de gasto da devolutiva do diário, por mês. Ao chegar perto, a devolutiva pausa até o mês seguinte.
+TETO_IA_REAIS_MES = float(_env("TETO_IA_REAIS_MES", "2.00"))
+DOLAR_REAIS = float(_env("DOLAR_REAIS", "6.50"))  # cotação conservadora, para não estourar o teto
+PRECO_USD_MTOK_ENTRADA = float(_env("PRECO_USD_MTOK_ENTRADA", "1.00"))
+PRECO_USD_MTOK_SAIDA = float(_env("PRECO_USD_MTOK_SAIDA", "5.00"))
 
 # WhatsApp (lembretes) via WAHA, rodando no mesmo servidor
 WHATSAPP_API_URL = _env("WHATSAPP_API_URL")  # ex.: http://waha:3000
@@ -56,7 +61,14 @@ DURACAO_SESSAO_MIN = 50
 INTERVALO_MIN = 10
 SEMANAS_GERADAS = 16  # horários fixos: quantas semanas à frente ficam marcadas
 ANTECEDENCIA_MINIMA_HORAS = 12
-SESSOES_ANTES_DE_PEDIR_AVALIACAO = 4
+SESSOES_ANTES_DE_PEDIR_AVALIACAO = 1  # WhatsApp depois da primeira sessão
+# Depois do WhatsApp, até 4 e-mails, com estes intervalos (dias desde o pedido no WhatsApp).
+DIAS_EMAILS_AVALIACAO = (7, 30, 60, 90)
+
+
+def link_avaliacao(slug: str | None) -> str:
+    """Cada profissional tem o próprio Perfil no Google."""
+    return _env(f"LINK_AVALIACAO_{(slug or '').upper()}") or LINK_AVALIACAO_GOOGLE
 
 # Enquanto a agenda do Theravus não for importada, o agendamento pelo site fica fechado
 # (evita alguém marcar num horário que já é de outro paciente). Ligar com AGENDA_ABERTA=1.

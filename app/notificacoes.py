@@ -358,11 +358,15 @@ def pedir_avaliacao_google(db: Session) -> int:
             continue
         conta = "conta Google" if plataforma == "google" else "conta no Doctoralia (você pode usar só as iniciais)"
         prof = p.profissional.nome_curto if p.profissional else "a Rede Nexo"
+        onde = "perfil do Google" if plataforma == "google" else "perfil no Doctoralia"
+        assinatura = (" ".join(p.profissional.nome.split()[:2]) if p.profissional and p.profissional.nome
+                      else "Rede Nexo")
         if p.avaliacao_pedida_em is None:
             if p.whatsapp and p.aceita_whatsapp:
-                texto = (f"Olá, {p.primeiro_nome}! Se fizer sentido para você, sua avaliação sobre o atendimento com {prof} "
-                         f"ajuda outras pessoas a encontrarem terapia. Leva 1 minuto. Ela fica pública com o nome da sua "
-                         f"{conta}, então escreva só o que quiser mostrar (não precisa contar nada do seu processo):\n{link}")
+                texto = (f"Olá, {p.primeiro_nome}!\n\nSe você puder, eu agradeceria muito se deixasse uma avaliação no meu "
+                         f"{onde}. Sua opinião ajuda outras pessoas a encontrarem o atendimento ideal.\n\n{link}\n\n"
+                         f"Ela fica pública com o nome da sua {conta}, então escreva só o que quiser mostrar "
+                         f"(não precisa contar nada do seu processo).\n\nObrigado e se cuide,\n{assinatura}")
                 ok, detalhe = enviar_whatsapp(p.whatsapp, texto, slug)
                 _registrar(db, p.id, "whatsapp", "pedido_avaliacao", normalizar_whatsapp(p.whatsapp), ok, detalhe)
                 enviados += int(ok)
@@ -374,10 +378,11 @@ def pedir_avaliacao_google(db: Session) -> int:
         if agora < utc(p.avaliacao_pedida_em) + timedelta(days=dias):
             continue
         texto = (f"Olá, {p.primeiro_nome}.\n\n"
-                 f"Se você ainda não avaliou e fizer sentido para você, sua avaliação sobre o atendimento com {prof} "
-                 f"ajuda outras pessoas a encontrarem terapia:\n{link}\n\n"
+                 f"Se você ainda não avaliou e puder, eu agradeceria muito se deixasse uma avaliação no meu {onde}. "
+                 f"Sua opinião ajuda outras pessoas a encontrarem o atendimento ideal:\n{link}\n\n"
                  f"A avaliação fica pública com o nome da sua {conta}. Escreva só o que quiser mostrar; "
                  "não é preciso contar nada sobre o seu processo. Se já avaliou, obrigado, e pode ignorar este e-mail.\n\n"
+                 f"Obrigado e se cuide,\n{assinatura}\n\n"
                  f"Não quer mais receber este pedido? Clique aqui: {link_parar_avaliacao(p)}\n\n"
                  "Rede Nexo · escutanexo.com")
         ok, detalhe = enviar_email(p.email, "Sua opinião sobre o atendimento", texto)

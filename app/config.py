@@ -35,6 +35,12 @@ PRECO_USD_MTOK_SAIDA = float(_env("PRECO_USD_MTOK_SAIDA", "5.00"))
 WHATSAPP_API_URL = _env("WHATSAPP_API_URL")  # ex.: http://waha:3000
 WHATSAPP_API_KEY = _env("WHATSAPP_API_KEY")
 WHATSAPP_SESSAO = _env("WHATSAPP_SESSAO", "default")
+# Cada profissional pode ter o próprio WhatsApp para falar com os seus pacientes.
+# "guilhermesteves" usa o principal; a Gisele tem um segundo serviço (waha-gisele) no mesmo servidor.
+WHATSAPP_LINHAS = {
+    "guilhermesteves": WHATSAPP_API_URL,
+    "giselesteves": _env("WHATSAPP_API_URL_GISELE", "http://waha-gisele:3000" if WHATSAPP_API_URL else ""),
+}
 
 # E-mail (recuperar senha, entrar por link) via Google Workspace
 SMTP_HOST = _env("SMTP_HOST", "smtp.gmail.com")
@@ -70,6 +76,29 @@ LINKS_AVALIACAO_PADRAO = {
     "guilhermesteves": "https://g.page/r/CXESb4_c-7BCEBM/review",
     "giselesteves": "https://g.page/r/CTpwWw1FoHQ4EBM/review",
 }
+
+
+SALAS_MEET_PADRAO = {
+    "guilhermesteves": "https://meet.google.com/big-pyrj-zwz",
+    "giselesteves": "https://meet.google.com/wcb-taha-ujw",
+}
+
+
+def sala_meet(slug: str | None) -> str:
+    """Sala fixa do Google Meet de cada profissional (reserva, quando a sessão ainda não tem convite próprio)."""
+    from app import ajustes
+
+    return ajustes.ler(f"sala_meet_{slug}") or SALAS_MEET_PADRAO.get(slug or "", "") or "https://meet.google.com"
+
+
+def destino_avaliacao(slug: str | None) -> tuple[str, str]:
+    """(link, 'google'|'doctoralia'): onde o paciente é convidado a avaliar."""
+    from app import ajustes
+
+    doctoralia = ajustes.ler(f"link_avaliacao_doctoralia_{slug}")
+    if doctoralia and ajustes.ler(f"avaliacao_destino_{slug}", "google") == "doctoralia":
+        return doctoralia, "doctoralia"
+    return link_avaliacao(slug), "google"
 
 
 def link_avaliacao(slug: str | None) -> str:

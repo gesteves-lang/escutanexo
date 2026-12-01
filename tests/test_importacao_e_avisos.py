@@ -101,7 +101,7 @@ def _sessao_em(db, minutos: int, whatsapp="31988880009"):
 
 def test_lembretes_saem_uma_vez_so(client, db, monkeypatch):
     enviados = []
-    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t: (enviados.append((n, t)) or (True, "ok")))
+    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t, *_: (enviados.append((n, t)) or (True, "ok")))
     s24 = _sessao_em(db, 23 * 60 + 50)
     s30 = _sessao_em(db, 25, whatsapp="31988880010")
     assert notif.enviar_lembretes(db) == 2
@@ -115,7 +115,7 @@ def test_lembretes_saem_uma_vez_so(client, db, monkeypatch):
 
 def test_sem_lembrete_de_24h_em_cima_da_hora(client, db, monkeypatch):
     enviados = []
-    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t: (enviados.append(t) or (True, "ok")))
+    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t, *_: (enviados.append(t) or (True, "ok")))
     _sessao_em(db, 90)
     notif.enviar_lembretes(db)
     assert enviados == []
@@ -123,7 +123,7 @@ def test_sem_lembrete_de_24h_em_cima_da_hora(client, db, monkeypatch):
 
 def test_quem_recusou_whatsapp_nao_recebe(client, db, monkeypatch):
     enviados = []
-    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t: (enviados.append(t) or (True, "ok")))
+    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t, *_: (enviados.append(t) or (True, "ok")))
     s = _sessao_em(db, 20)
     s.paciente.aceita_whatsapp = False
     db.commit()
@@ -133,12 +133,12 @@ def test_quem_recusou_whatsapp_nao_recebe(client, db, monkeypatch):
 
 def test_pedido_de_avaliacao_uma_unica_vez(client, db, monkeypatch):
     enviados = []
-    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t: (enviados.append(t) or (True, "ok")))
+    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t, *_: (enviados.append(t) or (True, "ok")))
     monkeypatch.setattr(config, "LINK_AVALIACAO_GOOGLE", "https://g.page/r/exemplo/review")
     s = _sessao_em(db, -60 * 24 * 7)
     pid = s.paciente_id
-    for i in range(1, 5):
-        inicio = datetime.now(timezone.utc) - timedelta(days=7 * i)
+    for i in range(1, 3):
+        inicio = datetime.now(timezone.utc) - timedelta(days=4 * i)
         db.add(Sessao(paciente_id=pid, profissional_id=s.profissional_id, inicio=inicio,
                       fim=inicio + timedelta(minutes=50), status="realizada"))
     db.commit()
@@ -167,7 +167,7 @@ def _sessao_passada(db, horas_atras=5, email="p@exemplo.com"):
 
 def test_avaliacao_whatsapp_depois_da_primeira_e_quatro_emails(client, db, monkeypatch):
     whats, emails = [], []
-    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t: (whats.append(t) or (True, "ok")))
+    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t, *_: (whats.append(t) or (True, "ok")))
     monkeypatch.setattr(notif, "enviar_email", lambda para, a, t: (emails.append(t) or (True, "ok")))
     monkeypatch.setattr(config, "LINK_AVALIACAO_GOOGLE", "https://g.page/r/exemplo/review")
     p = _sessao_passada(db)
@@ -184,7 +184,7 @@ def test_avaliacao_whatsapp_depois_da_primeira_e_quatro_emails(client, db, monke
 
 def test_parar_pedido_de_avaliacao(client, db, monkeypatch):
     emails = []
-    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t: (True, "ok"))
+    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t, *_: (True, "ok"))
     monkeypatch.setattr(notif, "enviar_email", lambda para, a, t: (emails.append(t) or (True, "ok")))
     monkeypatch.setattr(config, "LINK_AVALIACAO_GOOGLE", "https://g.page/r/exemplo/review")
     p = _sessao_passada(db)
@@ -202,7 +202,7 @@ def test_parar_pedido_de_avaliacao(client, db, monkeypatch):
 def test_profissional_recebe_aviso_sem_o_texto(client, db, monkeypatch):
     import threading
     enviados = []
-    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t: (enviados.append((n, t)) or (True, "ok")))
+    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t, *_: (enviados.append((n, t)) or (True, "ok")))
     monkeypatch.setattr(threading, "Thread", lambda target, daemon: type("T", (), {"start": lambda s: target()})())
     from tests.conftest import cadastrar
     cadastrar(client)

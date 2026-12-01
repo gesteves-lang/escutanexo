@@ -153,7 +153,7 @@ def test_folga_tira_horarios_e_desmarca_sessoes(client, db, monkeypatch):
     import app.notificacoes as notif
     from app.agenda import criar_bloqueio, remover_bloqueio
     enviados = []
-    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t: (enviados.append(t) or (True, "ok")))
+    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t, *_: (enviados.append(t) or (True, "ok")))
     monkeypatch.setattr(threading, "Thread", lambda target, daemon: type("T", (), {"start": lambda s: target()})())
     prof = _prof(db)
     u = Usuario(nome="Fixo Exemplo", papel="paciente", whatsapp="31988880020", email="f@e.com")

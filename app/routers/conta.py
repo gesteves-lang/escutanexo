@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import config
@@ -61,7 +61,7 @@ def paciente_ja_registrado(db: Session, whatsapp: str, email: str, nome: str):
     registro parecido para o admin conferir.
     """
     sem_conta = (Usuario.papel == "paciente") & Usuario.senha_hash.is_(None)
-    por_email = db.scalar(select(Usuario).where(sem_conta, Usuario.email == email)) if email else None
+    por_email = db.scalar(select(Usuario).where(sem_conta, func.lower(func.trim(Usuario.email)) == email)) if email else None
     if por_email:
         return por_email, None
     if not whatsapp:
@@ -139,7 +139,7 @@ async def cadastro_enviar(request: Request, db: Session = Depends(get_db)):
         erro = "O atendimento da Rede Nexo é para maiores de 18 anos."
     elif not form.get("termos"):
         erro = "Para criar a conta, é preciso concordar com os termos e a política de privacidade."
-    elif db.scalar(select(Usuario).where(Usuario.email == f["email"], Usuario.senha_hash.is_not(None))):
+    elif db.scalar(select(Usuario).where(func.lower(Usuario.email) == f["email"], Usuario.senha_hash.is_not(None))):
         erro = "Já existe uma conta com este e-mail. Use 'Entrar' ou 'Esqueci minha senha'."
     elif form.get("tem_responsavel") and len((form.get("resp_nome") or "").strip()) < 3:
         erro = "Escreva o nome de quem paga as sessões."
@@ -205,8 +205,11 @@ async def entrar_enviar(request: Request, db: Session = Depends(get_db)):
     elif not limite_login.permitido(ip_do_pedido(request)) or not limite_login.permitido("e:" + email):
         erro = "Muitas tentativas seguidas. Espere 15 minutos ou use 'Esqueci minha senha'."
     else:
-        u = db.scalar(select(Usuario).where(Usuario.email == email, Usuario.ativo.is_(True)))
-        if not u or not verificar_senha(form.get("senha") or "", u.senha_hash):
+        u = db.scalar(select(Usuario).where(func.lower(func.trim(Usuario.email)) == email, Usuario.ativo.is_(True)))
+        if u and not u.senha_hash:
+            erro = ("Você já é paciente e o seu e-mail está cadastrado, mas ainda não criou uma senha no site. "
+                    "Toque em 'Primeiro acesso ou esqueci minha senha' logo abaixo: mandamos um link para você criar a senha.")
+        elif not u or not verificar_senha(form.get("senha") or "", u.senha_hash):
             erro = "E-mail ou senha incorretos."
     if erro:
         return pagina(request, "conta/entrar.html", {"erro": erro, "email": email, "proximo": proximo},
@@ -238,7 +241,7 @@ async def esqueci_enviar(request: Request, db: Session = Depends(get_db)):
     email = (form.get("email") or "").strip().lower()
     finalidade = "entrar" if form.get("modo") == "link" else "senha"
     if csrf_confere(request, form.get("csrf")) and limite_formularios.permitido("esq:" + ip_do_pedido(request)):
-        u = db.scalar(select(Usuario).where(Usuario.email == email, Usuario.ativo.is_(True)))
+        u = db.scalar(select(Usuario).where(func.lower(func.trim(Usuario.email)) == email, Usuario.ativo.is_(True)))
         if u:
             link = criar_link_acesso(db, u, finalidade, horas=2 if finalidade == "entrar" else 24)
             if finalidade == "entrar":

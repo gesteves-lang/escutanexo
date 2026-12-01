@@ -11,7 +11,7 @@ from app import google_agenda
 from app.agenda import agora_utc, estender_todos_os_fixos
 from app.database import SessionLocal
 from app.models import Sessao
-from app.notificacoes import enviar_lembretes, pedir_avaliacao_google
+from app.notificacoes import enviar_lembretes, pedir_avaliacao_google, resumo_do_dia_profissionais
 
 log = logging.getLogger(__name__)
 
@@ -47,6 +47,7 @@ def iniciar_agendador() -> BackgroundScheduler:
     ag.add_job(_com_banco(estender_todos_os_fixos), "cron", hour=3, minute=10, id="fixos")
     ag.add_job(_com_banco(apagar_rascunhos_velhos), "interval", minutes=30, id="rascunhos", max_instances=1, coalesce=True)
     ag.add_job(_com_banco(pedir_avaliacao_google), "cron", hour=10, minute=30, id="avaliacao")
+    ag.add_job(_com_banco(resumo_do_dia_profissionais), "cron", hour=7, minute=30, id="resumo_dia")
     ag.start()
     log.info("Agendador de tarefas iniciado.")
     return ag

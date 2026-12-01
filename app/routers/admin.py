@@ -18,7 +18,7 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app import google_agenda
+from app import config, google_agenda
 from app.agenda import (
     DIAS_SEMANA,
     DURACAO,
@@ -106,11 +106,21 @@ def _gasto_ia():
 
 # --- WhatsApp (conectar o número dos lembretes) ---------------------------------
 
+def _linha(request: Request, admin: Usuario) -> str:
+    pedida = request.query_params.get("linha") or ""
+    if pedida in config.WHATSAPP_LINHAS:
+        return pedida
+    return admin.profissional.slug if admin.profissional and admin.profissional.slug in config.WHATSAPP_LINHAS \
+        else "guilhermesteves"
+
+
 @router.get("/whatsapp")
 def whatsapp(request: Request, admin: Usuario = Depends(exigir_admin)):
     from app import whatsapp_conexao
 
-    return pagina(request, "admin/whatsapp.html", {"st": whatsapp_conexao.status(), "aba": "whatsapp",
+    linha = _linha(request, admin)
+    return pagina(request, "admin/whatsapp.html", {"st": whatsapp_conexao.status(linha), "aba": "whatsapp", "linha": linha,
+                                                    "nome_linha": {"guilhermesteves": "Guilherme", "giselesteves": "Gisele"}.get(linha, linha),
                                                     "enviado": request.query_params.get("teste")})
 
 
@@ -120,15 +130,16 @@ async def whatsapp_acao(request: Request, db: Session = Depends(get_db), admin: 
     from app.notificacoes import enviar_whatsapp
 
     form = await _form(request)
+    linha = form.get("linha") if form.get("linha") in config.WHATSAPP_LINHAS else _linha(request, admin)
     if form.get("acao") == "teste":
         prof = admin.profissional
-        ok, _ = enviar_whatsapp(prof.whatsapp if prof else "", "Rede Nexo: teste dos lembretes. Se chegou, está tudo certo.")
-        return RedirectResponse(f"/admin/whatsapp?teste={'ok' if ok else 'falhou'}", status_code=303)
+        ok, _ = enviar_whatsapp(prof.whatsapp if prof else "", "Rede Nexo: teste dos lembretes. Se chegou, está tudo certo.", linha)
+        return RedirectResponse(f"/admin/whatsapp?linha={linha}&teste={'ok' if ok else 'falhou'}", status_code=303)
     if form.get("acao") == "desconectar":
-        whatsapp_conexao.desconectar()
-        registrar_acesso(db, request, admin, "whatsapp_desconectado")
+        whatsapp_conexao.desconectar(linha)
+        registrar_acesso(db, request, admin, "whatsapp_desconectado", linha)
         db.commit()
-    return RedirectResponse("/admin/whatsapp", status_code=303)
+    return RedirectResponse(f"/admin/whatsapp?linha={linha}", status_code=303)
 
 
 # --- Agenda --------------------------------------------------------------------
@@ -696,6 +707,10 @@ def ajustes_ver(request: Request, admin: Usuario = Depends(exigir_admin)):
     return pagina(request, "admin/ajustes.html", {
         "aba": "ajustes", "tem_chave": bool(chave), "fim_chave": chave[-4:] if chave else "",
         "link_avaliacao": __import__("app.config", fromlist=["link_avaliacao"]).link_avaliacao(prof.slug) if prof else "",
+        "link_doctoralia": ajustes.ler(f"link_avaliacao_doctoralia_{prof.slug}") if prof else "",
+        "destino_avaliacao": ajustes.ler(f"avaliacao_destino_{prof.slug}", "google") if prof else "google",
+        "sala_meet": config.sala_meet(prof.slug) if prof else "",
+        "lembrete_prof": __import__("app.notificacoes", fromlist=["x"]).avisa_sessoes_ao_profissional(prof.slug) if prof else False,
         "gasto": gasto, "chamadas": chamadas, "ok": request.query_params.get("ok"),
         "rep": __import__("app.reputacao", fromlist=["de"]).de(prof.slug) if prof else {},
         "tags": {k: ajustes.ler(k) for k in ("tag_gtm", "tag_ga4", "tag_ads", "tag_ads_whatsapp", "tag_ads_agendar",
@@ -718,8 +733,23 @@ async def ajustes_salvar(request: Request, db: Session = Depends(get_db), admin:
         link = (form.get("link_avaliacao") or "").strip()
         if link and not link.startswith("https://"):
             raise HTTPException(400, "Cole o link completo, começando com https://")
-        ajustes.gravar(db, f"link_avaliacao_{admin.profissional.slug}", link[:500])
+        doc = (form.get("link_doctoralia") or "").strip()
+        if doc and not doc.startswith("https://"):
+            raise HTTPException(400, "Cole o link completo do Doctoralia, começando com https://")
+        slug = admin.profissional.slug
+        ajustes.gravar(db, f"link_avaliacao_{slug}", link[:500])
+        ajustes.gravar(db, f"link_avaliacao_doctoralia_{slug}", doc[:500])
+        ajustes.gravar(db, f"avaliacao_destino_{slug}", "doctoralia" if form.get("avaliacao_destino") == "doctoralia" else "google")
         registrar_acesso(db, request, admin, "ajuste_link_avaliacao")
+    elif acao == "avisos_prof" and admin.profissional:
+        ajustes.gravar(db, f"lembrete_prof_{admin.profissional.slug}", "sim" if form.get("lembrete_prof") else "nao")
+        registrar_acesso(db, request, admin, "ajuste_lembrete_prof")
+    elif acao == "sala" and admin.profissional:
+        sala = (form.get("sala_meet") or "").strip()
+        if sala and not sala.startswith("https://meet.google.com/"):
+            raise HTTPException(400, "Use um link do Google Meet (https://meet.google.com/…).")
+        ajustes.gravar(db, f"sala_meet_{admin.profissional.slug}", sala[:200])
+        registrar_acesso(db, request, admin, "ajuste_sala_meet")
     elif acao == "tags":
         import re as _re
         formatos = {"tag_gtm": r"GTM-[A-Z0-9]+", "tag_ga4": r"G-[A-Z0-9]+", "tag_ads": r"AW-\d+",

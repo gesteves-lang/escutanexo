@@ -11,13 +11,18 @@ def _cab() -> dict:
         "Accept": "application/json"}
 
 
-def _url(caminho: str) -> str:
-    return f"{config.WHATSAPP_API_URL.rstrip('/')}{caminho}"
+def base_da_linha(linha: str | None) -> str:
+    return (config.WHATSAPP_LINHAS.get(linha or "") or config.WHATSAPP_API_URL or "").rstrip("/")
 
 
-def status() -> dict:
+def status(linha: str | None = None) -> dict:
     """Devolve {'estado': ..., 'qr': data-uri|None, 'numero': str|None, 'erro': str|None}."""
-    if not config.WHATSAPP_API_URL:
+    base = base_da_linha(linha)
+
+    def _url(caminho: str) -> str:
+        return f"{base}{caminho}"
+
+    if not base:
         return {"estado": "DESLIGADO", "qr": None, "numero": None, "erro": None}
     s = config.WHATSAPP_SESSAO
     try:
@@ -42,9 +47,10 @@ def status() -> dict:
         return {"estado": "ERRO", "qr": None, "numero": None, "erro": e.__class__.__name__}
 
 
-def desconectar() -> None:
-    if config.WHATSAPP_API_URL:
+def desconectar(linha: str | None = None) -> None:
+    base = base_da_linha(linha)
+    if base:
         try:
-            httpx.post(_url(f"/api/sessions/{config.WHATSAPP_SESSAO}/logout"), headers=_cab(), timeout=20)
+            httpx.post(f"{base}/api/sessions/{config.WHATSAPP_SESSAO}/logout", headers=_cab(), timeout=20)
         except httpx.HTTPError:
             pass

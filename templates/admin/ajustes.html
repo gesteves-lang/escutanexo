@@ -12,11 +12,25 @@
     <p class="ajuda-campo">Para desligar, deixe em branco e salve. A chave nunca aparece inteira de novo.</p>
     <button class="bt" type="submit">Salvar chave</button></form>
   <form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="avaliacao">
-    <h3>Link de avaliação no Google</h3>
-    <p class="mudo">É o link do <b>seu</b> perfil no Google que vai no pedido de avaliação (WhatsApp depois da primeira sessão e até 4 e-mails).</p>
-    <div class="campo"><label for="link_avaliacao">Link</label><input id="link_avaliacao" name="link_avaliacao" type="url" value="{{ link_avaliacao }}" placeholder="https://g.page/r/…/review"></div>
-    <p class="ajuda-campo">No Google: abra o seu Perfil da Empresa → "Pedir avaliações" → copiar o link.</p>
-    <button class="bt" type="submit">Salvar link</button></form>
+    <h3>Pedido de avaliação</h3>
+    <p class="mudo">Vai para pacientes novos depois da primeira sessão (1 WhatsApp e até 4 e-mails). Pacientes antigos não recebem.</p>
+    <div class="campo"><label for="avaliacao_destino">Onde pedir a avaliação</label><select id="avaliacao_destino" name="avaliacao_destino">
+      <option value="google" {{ 'selected' if destino_avaliacao != 'doctoralia' }}>Google (Perfil da Empresa)</option>
+      <option value="doctoralia" {{ 'selected' if destino_avaliacao == 'doctoralia' }}>Doctoralia</option></select></div>
+    <div class="campo"><label for="link_avaliacao">Link do Google</label><input id="link_avaliacao" name="link_avaliacao" type="url" value="{{ link_avaliacao }}" placeholder="https://g.page/r/…/review"></div>
+    <div class="campo"><label for="link_doctoralia">Link do Doctoralia para pedir opinião</label><input id="link_doctoralia" name="link_doctoralia" type="url" value="{{ link_doctoralia }}" placeholder="https://www.doctoralia.com.br/…"></div>
+    <p class="ajuda-campo">Doctoralia: entre no seu painel do Doctoralia → Opiniões → "Peça opiniões aos pacientes" → copiar o link, e cole aqui.</p>
+    <button class="bt" type="submit">Salvar</button></form>
+  <form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="avisos_prof">
+    <h3>Avisos das minhas sessões no meu WhatsApp</h3>
+    <p class="mudo">Um resumo das sessões do dia às 7h30 e um aviso 30 minutos antes de cada sessão, com o link do Meet. Chega pelo WhatsApp da Rede Nexo (outro número), para tocar no seu celular.</p>
+    <label class="check"><input type="checkbox" name="lembrete_prof" {{ 'checked' if lembrete_prof }}> Quero receber</label>
+    <button class="bt" type="submit">Salvar</button></form>
+  <form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="sala">
+    <h3>Sala fixa do Google Meet</h3>
+    <p class="mudo">Cada sessão ganha o próprio link do Meet no convite. Esta sala é a reserva: vai no lembrete se uma sessão ainda não tiver convite (por exemplo, marcada em cima da hora).</p>
+    <div class="campo"><label for="sala_meet">Link da sala</label><input id="sala_meet" name="sala_meet" type="url" value="{{ sala_meet }}" placeholder="https://meet.google.com/…"></div>
+    <button class="bt" type="submit">Salvar sala</button></form>
   <form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="reputacao">
     <h3>Avaliações mostradas no site</h3>
     <p class="mudo">Aparecem como selo, com link, na página inicial e na sua página. Nenhum comentário de paciente é copiado para o site. Atualize o número de vez em quando.</p>

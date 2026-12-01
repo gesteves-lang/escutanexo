@@ -61,6 +61,20 @@ services:
     volumes:
       - whatsapp:/app/.sessions
 
+  waha-gisele:
+    # Segundo WhatsApp (o da Gisele), para os pacientes dela. Conecta pelo QR em escutanexo.com/admin/whatsapp?linha=giselesteves.
+    image: devlikeapro/waha:latest
+    restart: unless-stopped
+    environment:
+      WAHA_API_KEY: ${WAHA_CHAVE}
+      WHATSAPP_DEFAULT_ENGINE: NOWEB
+      WAHA_DASHBOARD_ENABLED: "False"
+      WHATSAPP_SWAGGER_ENABLED: "False"
+      WAHA_PRINT_QR: "False"
+      TZ: America/Sao_Paulo
+    volumes:
+      - whatsapp_gisele:/app/.sessions
+
   db:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -88,6 +102,7 @@ services:
 
 volumes:
   whatsapp:
+  whatsapp_gisele:
   codigo:
   dados:
   banco:

@@ -174,6 +174,7 @@ class Sessao(Base):
     fim: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(20), default="agendada")  # agendada | realizada | falta | desmarcada
     link_meet: Mapped[str] = mapped_column(String(255), default="")
+    lembrete_prof_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     google_evento_id: Mapped[str] = mapped_column(String(255), default="")
     google_cancelar: Mapped[str] = mapped_column(String(255), default="")  # evento antigo a apagar na agenda
     lembrete_24h_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -150,7 +150,7 @@ def test_casal_duas_contas_mesma_sessao(client, db, monkeypatch):
     db.add(Sessao(paciente_id=a.id, profissional_id=a.profissional_id, inicio=inicio, fim=inicio + timedelta(minutes=50)))
     db.commit()
     enviados = []
-    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t: (enviados.append(t) or (True, "ok")))
+    monkeypatch.setattr(notif, "enviar_whatsapp", lambda n, t, *_: (enviados.append(t) or (True, "ok")))
     notif.enviar_lembretes(db)
     assert len(enviados) == 2 and enviados[0].startswith("Parceira") and enviados[1].startswith("Parceiro")
     # desfazer
@@ -247,7 +247,7 @@ def test_ponte_google_agenda_e_emails(client, db):
     db.commit()
     r = client.get("/api/ponte/pendentes", headers={"X-Ponte": chave}).json()
     assert [c["id"] for c in r["criar"]] == [s.id]
-    assert r["criar"][0]["prof"] == "giselesteves" and r["criar"][0]["convidados"] == ["agenda@exemplo.com"]
+    assert r["criar"][0]["prof"] == "giselesteves" and r["criar"][0]["convidados"] == ["agenda@exemplo.com", "contatogiselemiranda@gmail.com"]
     assert "Paciente Agenda" not in r["criar"][0]["titulo"]  # só o primeiro nome
     assert ponte_google.ativa()
     client.post("/api/ponte/confirmar", headers={"X-Ponte": chave},

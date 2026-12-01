@@ -9,7 +9,7 @@
   <div class="cartao">
     <h3>Próximas sessões</h3>
     {% if proximas %}<ul class="lista-limpa">{% for s in proximas %}
-      <li><b>{{ s.inicio | data('longa') }}, {{ s.inicio | hora }}</b><br><span class="mudo">com {{ s.profissional.nome_curto }}{% if s.link_meet %} · <a href="{{ s.link_meet }}">link da videochamada</a>{% endif %}</span></li>{% endfor %}</ul>
+      <li><b>{{ s.inicio | data('longa') }}, {{ s.inicio | hora }}</b><br><span class="mudo">com {{ s.profissional.nome_curto }} · <a href="{{ LINK_SESSAO(s) }}" target="_blank" rel="noopener">entrar no Google Meet</a></span></li>{% endfor %}</ul>
     {% else %}<p class="mudo">Você ainda não tem sessões marcadas.</p><a class="bt" href="/agendar">Escolher meu horário</a>{% endif %}
     {% for f, texto in fixos %}<p class="aviso info" style="margin:14px 0 0">Seu horário fixo: <b>{{ texto }}</b></p>{% endfor %}
   </div>

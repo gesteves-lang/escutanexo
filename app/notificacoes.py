@@ -42,43 +42,58 @@ def _registrar(db: Session, usuario_id, canal, tipo, destino, sucesso, detalhe="
 _CHAT_IDS: dict[str, str] = {}
 
 
-def _chat_id(destino: str, headers: dict) -> str | None:
+def _chat_id(destino: str, headers: dict, base: str = "") -> str | None:
     """Pergunta ao WhatsApp qual é o endereço certo do número.
 
     No Brasil, muitos celulares estão no WhatsApp sem o 9 extra (ex.: 55 31 9800-8712);
     mandar para o formato errado "dá certo" mas a mensagem não chega.
     """
-    if destino in _CHAT_IDS:
-        return _CHAT_IDS[destino]
+    base = (base or config.WHATSAPP_API_URL).rstrip("/")
+    chave = f"{base}|{destino}"
+    if chave in _CHAT_IDS:
+        return _CHAT_IDS[chave]
     try:
-        r = httpx.get(f"{config.WHATSAPP_API_URL.rstrip('/')}/api/contacts/check-exists",
+        r = httpx.get(f"{base}/api/contacts/check-exists",
                       params={"phone": destino, "session": config.WHATSAPP_SESSAO}, headers=headers, timeout=20)
         if r.status_code < 300:
             dados = r.json()
             if not dados.get("numberExists"):
                 return None
             chat = dados.get("chatId") or f"{destino}@c.us"
-            _CHAT_IDS[destino] = chat
+            _CHAT_IDS[chave] = chat
             return chat
     except (httpx.HTTPError, ValueError):
         pass
     return f"{destino}@c.us"  # sem resposta da verificação: tenta o formato padrão
 
 
-def enviar_whatsapp(numero: str, texto: str) -> tuple[bool, str]:
+def enviar_whatsapp(numero: str, texto: str, linha: str | None = None) -> tuple[bool, str]:
+    """Envia pelo WhatsApp da `linha` (slug do profissional). Se essa linha não estiver conectada,
+    manda pelo WhatsApp principal, para o paciente nunca ficar sem o lembrete."""
+    base = (config.WHATSAPP_LINHAS.get(linha or "") or "").rstrip("/")
+    principal = (config.WHATSAPP_API_URL or "").rstrip("/")
+    if base and base != principal:
+        ok, detalhe = _enviar_por(base, numero, texto)
+        if ok or detalhe in ("sem número", "número sem WhatsApp"):
+            return ok, detalhe
+        log.info("WhatsApp da linha %s indisponível (%s); usando o principal.", linha, detalhe)
+    return _enviar_por(principal, numero, texto)
+
+
+def _enviar_por(base: str, numero: str, texto: str) -> tuple[bool, str]:
     destino = normalizar_whatsapp(numero)
     if not destino:
         return False, "sem número"
-    if not config.WHATSAPP_API_URL:
+    if not base:
         log.info("WhatsApp desligado; mensagem para %s não enviada.", destino[-4:])
         return False, "whatsapp não configurado"
     headers = {"X-Api-Key": config.WHATSAPP_API_KEY} if config.WHATSAPP_API_KEY else {}
-    chat = _chat_id(destino, headers)
+    chat = _chat_id(destino, headers, base)
     if chat is None:
         return False, "número sem WhatsApp"
     try:
         r = httpx.post(
-            f"{config.WHATSAPP_API_URL.rstrip('/')}/api/sendText",
+            f"{base}/api/sendText",
             json={"session": config.WHATSAPP_SESSAO, "chatId": chat, "text": texto},
             headers=headers,
             timeout=20,
@@ -149,14 +164,14 @@ def avisar_folga(sessoes, mantida: bool = False, motivo: str = "folga") -> None:
                 texto = (f"Olá, {u.primeiro_nome}. {prof} não vai atender nesse período, então a sua sessão de {quando} "
                          "não vai acontecer. O seu horário fixo continua normalmente depois disso. "
                          f"Qualquer dúvida, é só responder aqui.")
-            itens.append((u.id, u.whatsapp, texto))
+            itens.append((u.id, u.whatsapp, texto, s.profissional.slug))
 
     def _enviar() -> None:
         from app.database import SessionLocal
 
         with SessionLocal() as db:
-            for uid, numero, texto in itens:
-                ok, detalhe = enviar_whatsapp(numero, texto)
+            for uid, numero, texto, linha in itens:
+                ok, detalhe = enviar_whatsapp(numero, texto, linha)
                 _registrar(db, uid, "whatsapp", "aviso_desmarcada" if motivo == "avulsa" else "aviso_folga",
                           normalizar_whatsapp(numero), ok, detalhe)
             db.commit()
@@ -191,12 +206,19 @@ def enviar_email(para: str, assunto: str, texto: str) -> tuple[bool, str]:
         return False, erro.__class__.__name__
 
 
+def link_da_sessao(sessao: Sessao) -> str:
+    """Sempre um link do Google Meet: o do convite da sessão ou, se ainda não houver, a sala fixa do profissional."""
+    if sessao.link_meet:
+        return sessao.link_meet
+    return config.sala_meet(sessao.profissional.slug if sessao.profissional else "")
+
+
 def texto_lembrete(sessao: Sessao, tipo: str, para: Usuario | None = None) -> str:
     inicio = local(sessao.inicio)
     nome = (para or sessao.paciente).primeiro_nome
     prof = sessao.profissional.nome_curto
     quando = f"{DIAS[inicio.weekday()]}, {inicio.strftime('%d/%m')}, às {inicio.strftime('%H:%M')}"
-    link = sessao.link_meet or f"{config.SITE_URL}/minhas-sessoes"
+    link = link_da_sessao(sessao)
     if tipo == "24h":
         return (f"Olá, {nome}! Lembrete da sua sessão com {prof} amanhã, {quando}.\n"
                 f"Link da videochamada: {link}\n"
@@ -220,9 +242,10 @@ def enviar_lembretes(db: Session) -> int:
     for s in candidatas:
         falta = utc(s.inicio) - agora
         paciente: Usuario = s.paciente
-        destinos = [u for u in (paciente, paciente.casal_com) if u and u.aceita_whatsapp and u.whatsapp]
-        if not destinos:
+        pessoas = [u for u in (paciente, paciente.casal_com) if u]
+        if not pessoas:
             continue
+        linha = s.profissional.slug if s.profissional else None
         for tipo, campo, janela in (("24h", "lembrete_24h_em", timedelta(hours=24)),
                                     ("30min", "lembrete_30min_em", timedelta(minutes=30))):
             if getattr(s, campo) is not None or falta > janela:
@@ -231,13 +254,69 @@ def enviar_lembretes(db: Session) -> int:
                 setattr(s, campo, agora)  # tarde demais para o de 24h: não manda
                 continue
             marcar = False
-            for u in destinos:
-                ok, detalhe = enviar_whatsapp(u.whatsapp, texto_lembrete(s, tipo, u))
-                _registrar(db, u.id, "whatsapp", f"lembrete_{tipo}", normalizar_whatsapp(u.whatsapp), ok, detalhe)
-                marcar = marcar or ok or detalhe == "whatsapp não configurado"
+            for u in pessoas:
+                ok, detalhe = False, "sem WhatsApp"
+                if u.aceita_whatsapp and u.whatsapp:
+                    ok, detalhe = enviar_whatsapp(u.whatsapp, texto_lembrete(s, tipo, u), linha)
+                    _registrar(db, u.id, "whatsapp", f"lembrete_{tipo}", normalizar_whatsapp(u.whatsapp), ok, detalhe)
+                definitivo = detalhe in ("sem número", "número sem WhatsApp", "sem WhatsApp", "whatsapp não configurado")
+                if not ok and definitivo and u.email and tipo == "24h":
+                    # Número sem WhatsApp: o lembrete vai por e-mail, uma vez só.
+                    ok_e, det_e = enviar_email(u.email, "Lembrete da sua sessão na Rede Nexo", texto_lembrete(s, tipo, u))
+                    _registrar(db, u.id, "email", f"lembrete_{tipo}", u.email, ok_e, det_e)
+                    ok = ok or ok_e
+                # Falha que não se resolve tentando de novo: marca como tratado para não repetir a cada minuto.
+                marcar = marcar or ok or definitivo
                 enviados += int(ok)
             if marcar:
                 setattr(s, campo, agora)
+        enviados += _lembrete_ao_profissional(db, s, falta, agora)
+    db.commit()
+    return enviados
+
+
+def avisa_sessoes_ao_profissional(slug: str) -> bool:
+    """A Gisele quer receber no WhatsApp dela o aviso das próprias sessões; o Guilherme não."""
+    from app import ajustes
+
+    return ajustes.ler(f"lembrete_prof_{slug}", "sim" if slug == "giselesteves" else "nao") == "sim"
+
+
+def _lembrete_ao_profissional(db: Session, s: Sessao, falta, agora) -> int:
+    prof = s.profissional
+    if (s.lembrete_prof_em is not None or falta > timedelta(minutes=30) or not prof or not prof.whatsapp
+            or not avisa_sessoes_ao_profissional(prof.slug)):
+        return 0
+    inicio = local(s.inicio)
+    texto = (f"{prof.nome_curto}, sua sessão com {s.paciente.primeiro_nome} começa às {inicio.strftime('%H:%M')}.\n"
+             f"Google Meet: {link_da_sessao(s)}\nRede Nexo")
+    # Vai pelo WhatsApp principal (outro número), para tocar no celular dela.
+    ok, detalhe = enviar_whatsapp(prof.whatsapp, texto)
+    _registrar(db, s.paciente_id, "whatsapp", "lembrete_profissional", normalizar_whatsapp(prof.whatsapp), ok, detalhe)
+    s.lembrete_prof_em = agora
+    return int(ok)
+
+
+def resumo_do_dia_profissionais(db: Session) -> int:
+    """De manhã, a lista das sessões do dia no WhatsApp de quem pediu (hoje, a Gisele)."""
+    from app.models import Profissional
+
+    agora = agora_utc()
+    hoje = local(agora).date()
+    enviados = 0
+    for prof in db.scalars(select(Profissional)):
+        if not prof.whatsapp or not avisa_sessoes_ao_profissional(prof.slug):
+            continue
+        sessoes = [x for x in db.scalars(select(Sessao).where(
+            Sessao.profissional_id == prof.id, Sessao.status == "agendada", Sessao.inicio > agora,
+            Sessao.inicio < agora + timedelta(hours=20)).order_by(Sessao.inicio)) if local(x.inicio).date() == hoje]
+        if not sessoes:
+            continue
+        linhas = "\n".join(f"• {local(x.inicio).strftime('%H:%M')} {x.paciente.primeiro_nome}" for x in sessoes)
+        texto = f"Bom dia, {prof.nome_curto}! Suas sessões de hoje:\n{linhas}\nAgenda: {config.SITE_URL}/admin/agenda"
+        ok, detalhe = enviar_whatsapp(prof.whatsapp, texto)
+        _registrar(db, None, "whatsapp", "resumo_do_dia", normalizar_whatsapp(prof.whatsapp), ok, detalhe)
+        enviados += int(ok)
     db.commit()
     return enviados
 
@@ -257,28 +336,34 @@ def pedir_avaliacao_google(db: Session) -> int:
     from sqlalchemy import func
 
     agora = agora_utc()
-    feitas = dict(db.execute(
-        select(Sessao.paciente_id, func.count(Sessao.id))
+    feitas = {pid: (n, primeira) for pid, n, primeira in db.execute(
+        select(Sessao.paciente_id, func.count(Sessao.id), func.min(Sessao.fim))
         .where(Sessao.status.in_(("realizada", "agendada")), Sessao.fim < agora - timedelta(hours=2))
-        .group_by(Sessao.paciente_id)).all())
+        .group_by(Sessao.paciente_id)).all()}
     enviados = 0
-    for paciente_id, n in feitas.items():
+    for paciente_id, (n, primeira) in feitas.items():
         if n < config.SESSOES_ANTES_DE_PEDIR_AVALIACAO:
+            continue
+        p0 = db.get(Usuario, paciente_id)
+        # Só quem começou agora (primeira sessão nos últimos 14 dias). Pacientes antigos, importados do
+        # Theravus/Doctoralia, não recebem o pedido automático.
+        if p0 and p0.avaliacao_pedida_em is None and utc(primeira) < agora - timedelta(days=14):
             continue
         p = db.get(Usuario, paciente_id)
         if not p or p.papel != "paciente" or p.avaliacao_parar or p.situacao != "ativo":
             continue
         slug = p.profissional.slug if p.profissional else None
-        link = config.link_avaliacao(slug)
+        link, plataforma = config.destino_avaliacao(slug)
         if not link:
             continue
+        conta = "conta Google" if plataforma == "google" else "conta no Doctoralia (você pode usar só as iniciais)"
         prof = p.profissional.nome_curto if p.profissional else "a Rede Nexo"
         if p.avaliacao_pedida_em is None:
             if p.whatsapp and p.aceita_whatsapp:
                 texto = (f"Olá, {p.primeiro_nome}! Se fizer sentido para você, sua avaliação sobre o atendimento com {prof} "
                          f"ajuda outras pessoas a encontrarem terapia. Leva 1 minuto. Ela fica pública com o nome da sua "
-                         f"conta Google, então escreva só o que quiser mostrar (não precisa contar nada do seu processo):\n{link}")
-                ok, detalhe = enviar_whatsapp(p.whatsapp, texto)
+                         f"{conta}, então escreva só o que quiser mostrar (não precisa contar nada do seu processo):\n{link}")
+                ok, detalhe = enviar_whatsapp(p.whatsapp, texto, slug)
                 _registrar(db, p.id, "whatsapp", "pedido_avaliacao", normalizar_whatsapp(p.whatsapp), ok, detalhe)
                 enviados += int(ok)
             p.avaliacao_pedida_em = agora  # mesmo sem WhatsApp, começa a contar para os e-mails
@@ -291,7 +376,7 @@ def pedir_avaliacao_google(db: Session) -> int:
         texto = (f"Olá, {p.primeiro_nome}.\n\n"
                  f"Se você ainda não avaliou e fizer sentido para você, sua avaliação sobre o atendimento com {prof} "
                  f"ajuda outras pessoas a encontrarem terapia:\n{link}\n\n"
-                 "A avaliação fica pública com o nome da sua conta Google. Escreva só o que quiser mostrar; "
+                 f"A avaliação fica pública com o nome da sua {conta}. Escreva só o que quiser mostrar; "
                  "não é preciso contar nada sobre o seu processo. Se já avaliou, obrigado, e pode ignorar este e-mail.\n\n"
                  f"Não quer mais receber este pedido? Clique aqui: {link_parar_avaliacao(p)}\n\n"
                  "Rede Nexo · escutanexo.com")

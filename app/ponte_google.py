@@ -60,11 +60,22 @@ def _marcar_contato(db: Session) -> None:
     ajustes.gravar(db, "ponte_ultimo_contato", datetime.now(timezone.utc).isoformat())
 
 
+EMAIL_AGENDA_PADRAO = {"giselesteves": "contatogiselemiranda@gmail.com"}
+
+
+def email_agenda_profissional(slug: str) -> str:
+    """E-mail pessoal onde o/a profissional quer receber as próprias sessões e lembretes do Google Agenda."""
+    return ajustes.ler(f"email_agenda_{slug}") or EMAIL_AGENDA_PADRAO.get(slug, "")
+
+
 def _convidados(s: Sessao) -> list[str]:
     emails = []
     for u in (s.paciente, s.paciente.casal_com):
         if u and u.email and u.email not in emails:
             emails.append(u.email)
+    prof = email_agenda_profissional(s.profissional.slug) if s.profissional else ""
+    if prof and prof not in emails:
+        emails.append(prof)
     return emails
 
 

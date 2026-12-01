@@ -82,6 +82,7 @@ def _id_tag(chave: str, padrao: str, formato: str) -> str:
 templates.env.globals.update(
     PROGRAMAS=PROGRAMAS,
     COMO_CONHECEU=config.COMO_CONHECEU,
+    LINK_SESSAO=lambda s: __import__('app.notificacoes', fromlist=['link_da_sessao']).link_da_sessao(s),
     DADOS_NOTA=__import__('app.nota_fiscal', fromlist=['dados_nota']).dados_nota,
     TAGS=lambda: __import__('app.ajustes', fromlist=['ler']) and {
         "gtm": _id_tag("tag_gtm", config.GTM_ID, r"GTM-[A-Z0-9]+"),

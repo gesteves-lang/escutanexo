@@ -4,6 +4,7 @@
 <p><a href="/admin/pacientes">← Pacientes</a></p>
 <div class="cab"><div><h1 style="font-size:30px">{{ p.nome }}</h1><p>{{ p.whatsapp | whats }}{% if p.email %} · {{ p.email }}{% endif %} · <span class="selo">{{ p.situacao.replace('_',' ') }}</span></p></div>
 {% if p.whatsapp %}<a class="bt linha" href="https://wa.me/{{ p.whatsapp }}">WhatsApp</a>{% endif %}</div>
+{% if request.query_params.get('cancelada') %}<p class="aviso ok">Sessão cancelada. O horário fixo continua igual.</p>{% endif %}
 {% if juntado %}<p class="aviso ok">Registros juntados. Sessões, pagamentos e horários agora estão todos aqui.</p>{% endif %}
 {% if duplicado %}<div class="aviso"><b>Pode ser a mesma pessoa de outro registro.</b> O WhatsApp deste cadastro é o mesmo de <a href="/admin/pacientes/{{ duplicado.id }}">{{ duplicado.nome }}</a> (importado{% if duplicado.origem != 'admin' %} do {{ duplicado.origem | capitalize }}{% endif %}), mas o nome não bate, então o site não juntou sozinho.
   <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="outro_id" value="{{ duplicado.id }}">
@@ -34,7 +35,12 @@
 
   <div class="cartao" style="margin-top:18px"><h3>Sessões</h3>
     <div class="tabela" style="border:0;box-shadow:none"><table><tbody>
-    {% for s in futuras %}<tr><td>{{ s.inicio | data }}</td><td>{{ s.inicio | hora }}</td><td><span class="selo agendada">agendada</span></td></tr>{% endfor %}
+    {% for s in futuras %}<tr><td>{{ s.inicio | data }}</td><td>{{ s.inicio | hora }}</td><td><span class="selo agendada">agendada</span>{% if s.horario_fixo_id %} <span class="mudo" style="font-size:13px">fixo</span>{% endif %}</td>
+      <td><details class="cancelar-uma"><summary>Cancelar só esta</summary>
+        <form method="post" action="/admin/sessoes/{{ s.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="voltar" value="/admin/pacientes/{{ p.id }}?cancelada=1">
+        <label class="check"><input type="checkbox" name="avisar" checked> Avisar no WhatsApp</label>
+        <button class="bt peq" name="acao" value="desmarcar">Confirmar cancelamento</button>
+        {% if s.horario_fixo_id %}<p class="ajuda-campo">O horário fixo continua; só esta data sai da agenda.</p>{% endif %}</form></details></td></tr>{% endfor %}
     {% for s in passadas %}<tr><td>{{ s.inicio | data }}</td><td>{{ s.inicio | hora }}</td><td><span class="selo {{ s.status }}">{{ s.status }}</span></td></tr>{% endfor %}
     {% if not futuras and not passadas %}<tr><td class="mudo">Nenhuma sessão.</td></tr>{% endif %}</tbody></table></div>
   </div>

@@ -138,7 +138,7 @@ a.cartao:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(10,61,74,.
 .conteudo .cab{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
 .conteudo .cab p{color:var(--suave);margin:0}
 @media(max-width:900px){.area{grid-template-columns:1fr}.lateral{position:static;height:auto;border-right:0;border-bottom:1px solid var(--linha);
-  display:flex;overflow-x:auto;gap:4px;padding:10px}.lateral h4{display:none}.lateral a{white-space:nowrap}}
+  display:flex;align-items:center;overflow-x:auto;gap:4px;padding:10px}.lateral h4{display:none}.lateral a{white-space:nowrap}}
 
 /* Tabelas e listas */
 .tabela{overflow-x:auto;background:#fff;border:1px solid var(--linha);border-radius:var(--raio)}
@@ -242,3 +242,9 @@ details.responsavel[open] summary{margin-bottom:10px}
 .selos-aval.compacto{margin:8px 0 10px}.selos-aval.compacto .selo-aval{padding:6px 10px;font-size:13.5px}
 .perfil-topo .selo-aval{background:rgba(255,255,255,.95)}
 .trechos blockquote{margin:0;font:400 19px/1.55 "DM Sans",sans-serif;font-style:italic;color:var(--tinta)}
+.cancelar-uma summary{cursor:pointer;color:var(--alerta);font-size:14px;white-space:nowrap}.cancelar-uma form{margin-top:8px;display:grid;gap:6px;min-width:220px}
+.dia-cab{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.mais{display:inline-grid;place-items:center;flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--turq);color:var(--petrol);font:700 22px/1 "DM Sans",sans-serif;text-decoration:none}
+.mais:hover{background:var(--petrol);color:#fff}
+.novo-horario{margin-bottom:16px}.novo-horario>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px}
+.novo-horario>summary::-webkit-details-marker{display:none}

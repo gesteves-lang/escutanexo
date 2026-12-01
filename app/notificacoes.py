@@ -129,7 +129,7 @@ def avisar_profissional(usuario, motivo: str) -> None:
     threading.Thread(target=_enviar, daemon=True).start()
 
 
-def avisar_folga(sessoes, mantida: bool = False) -> None:
+def avisar_folga(sessoes, mantida: bool = False, motivo: str = "folga") -> None:
     """Avisa no WhatsApp quem teve sessão desmarcada por folga (ou mantida, se a folga foi retirada)."""
     itens = []
     for s in sessoes:
@@ -141,6 +141,10 @@ def avisar_folga(sessoes, mantida: bool = False) -> None:
                 continue
             if mantida:
                 texto = f"Olá, {u.primeiro_nome}! Sua sessão com {prof} de {quando} está mantida. Até lá!"
+            elif motivo == "avulsa":
+                fixo = " O seu horário fixo continua normalmente nas próximas semanas." if s.horario_fixo_id else ""
+                texto = (f"Olá, {u.primeiro_nome}. A sua sessão com {prof} de {quando} foi desmarcada.{fixo} "
+                         "Qualquer dúvida, é só responder aqui.")
             else:
                 texto = (f"Olá, {u.primeiro_nome}. {prof} não vai atender nesse período, então a sua sessão de {quando} "
                          "não vai acontecer. O seu horário fixo continua normalmente depois disso. "
@@ -153,7 +157,8 @@ def avisar_folga(sessoes, mantida: bool = False) -> None:
         with SessionLocal() as db:
             for uid, numero, texto in itens:
                 ok, detalhe = enviar_whatsapp(numero, texto)
-                _registrar(db, uid, "whatsapp", "aviso_folga", normalizar_whatsapp(numero), ok, detalhe)
+                _registrar(db, uid, "whatsapp", "aviso_desmarcada" if motivo == "avulsa" else "aviso_folga",
+                          normalizar_whatsapp(numero), ok, detalhe)
             db.commit()
 
     if itens:

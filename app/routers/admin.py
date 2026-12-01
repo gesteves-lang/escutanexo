@@ -147,9 +147,37 @@ def agenda(request: Request, inicio: str = "", db: Session = Depends(get_db), ad
     for n in range(6):
         d = segunda + timedelta(days=n)
         dias.append((d, [s for s in sessoes if local(s.inicio).date() == d]))
+    pacientes = db.scalars(select(Usuario).where(Usuario.papel == "paciente", Usuario.profissional_id == admin.profissional_id,
+                                                 Usuario.situacao == "ativo").order_by(Usuario.nome)).all()
     return pagina(request, "admin/agenda.html", {
         "dias": dias, "segunda": segunda, "anterior": segunda - timedelta(days=7), "proxima": segunda + timedelta(days=7),
-        "hoje": hoje, "aba": "agenda"})
+        "hoje": hoje, "aba": "agenda", "pacientes": pacientes, "erro": request.query_params.get("erro"),
+        "novo": (request.query_params.get("novo") or "") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", request.query_params.get("novo") or "") else "",
+        "ok": request.query_params.get("ok")})
+
+
+@router.post("/agenda/nova")
+async def agenda_nova(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    """O botão + da agenda: marca uma sessão avulsa para um paciente, em qualquer horário."""
+    from app.agenda import horario_ocupado
+
+    form = await _form(request)
+    semana = form.get("semana") or ""
+    voltar = f"/admin/agenda?inicio={semana}" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", semana) else "/admin/agenda"
+    p = db.get(Usuario, int(form.get("paciente_id") or 0))
+    if not p or p.papel != "paciente" or p.profissional_id != admin.profissional_id:
+        return RedirectResponse(voltar + ("&" if "?" in voltar else "?") + "erro=paciente", status_code=303)
+    try:
+        quando = datetime.combine(date.fromisoformat(form.get("data") or ""), time.fromisoformat(form.get("hora") or ""))
+    except ValueError:
+        return RedirectResponse(voltar + ("&" if "?" in voltar else "?") + "erro=hora", status_code=303)
+    inicio = utc(combinar_local(quando.date(), quando.time()))
+    if not form.get("forcar") and horario_ocupado(db, admin.profissional_id, inicio):
+        return RedirectResponse(voltar + ("&" if "?" in voltar else "?") + "erro=ocupado", status_code=303)
+    db.add(Sessao(paciente_id=p.id, profissional_id=admin.profissional_id, inicio=inicio, fim=inicio + DURACAO, origem="admin"))
+    registrar_acesso(db, request, admin, "sessao_nova_agenda", f"usuario:{p.id}")
+    db.commit()
+    return RedirectResponse(voltar + ("&" if "?" in voltar else "?") + "ok=1", status_code=303)
 
 
 @router.post("/sessoes/{sessao_id}")
@@ -163,8 +191,14 @@ async def sessao_atualizar(sessao_id: int, request: Request, db: Session = Depen
     if acao in ("realizada", "falta", "agendada"):
         s.status = acao
     elif acao == "desmarcar":
+        # Desmarca só esta sessão. O horário fixo continua e não recria a sessão deste dia.
+        if s.status == "desmarcada":
+            return RedirectResponse(form.get("voltar") or "/admin/agenda", status_code=303)
         s.status = "desmarcada"
         google_agenda.cancelar_evento(s)
+        if form.get("avisar"):
+            from app.notificacoes import avisar_folga
+            avisar_folga([s], motivo="avulsa")
     elif acao == "remarcar":
         try:
             novo = datetime.fromisoformat(form.get("novo_inicio") or "").replace(tzinfo=None)

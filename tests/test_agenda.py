@@ -209,3 +209,54 @@ def test_profissional_marca_fora_do_expediente_paciente_nao_ve(client, db):
     assert "20:30" not in livres and "07:00" not in livres
     r = client.post(f"/admin/pacientes/{p.id}", data={"csrf": token, "acao": "avulsa", "quando": f"{dia.isoformat()}T07:00"})
     assert r.status_code == 400
+
+
+def test_cancelar_so_uma_sessao_do_fixo(client, db):
+    from datetime import date, timedelta
+    from app.agenda import gerar_sessoes
+    from app.models import HorarioFixo, Sessao, Usuario
+    from tests.conftest import csrf_de, entrar
+    gui = db.query(Usuario).filter_by(email="gesteves@escutanexo.com").one()
+    pac = Usuario(nome="Rui Teste", papel="paciente", profissional_id=gui.profissional_id, whatsapp="")
+    db.add(pac); db.commit()
+    inicio = date.today() + timedelta(days=1)
+    from datetime import time
+    hf = HorarioFixo(profissional_id=gui.profissional_id, paciente_id=pac.id, dia_semana=inicio.weekday(),
+                     hora=time(10, 0), frequencia_dias=7, data_inicio=inicio)
+    db.add(hf); db.commit()
+    gerar_sessoes(db, hf); db.commit()
+    sessoes = db.query(Sessao).filter_by(paciente_id=pac.id).order_by(Sessao.inicio).all()
+    assert len(sessoes) >= 2
+    alvo_id, total = sessoes[0].id, len(sessoes)
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    assert "Cancelar só esta" in client.get(f"/admin/pacientes/{pac.id}").text
+    token = csrf_de(client, f"/admin/pacientes/{pac.id}")
+    r = client.post(f"/admin/sessoes/{alvo_id}", data={"csrf": token, "acao": "desmarcar", "avisar": "1",
+                                                      "voltar": f"/admin/pacientes/{pac.id}?cancelada=1"}, follow_redirects=False)
+    assert r.status_code == 303
+    db.expire_all()
+    gerar_sessoes(db, db.get(HorarioFixo, hf.id)); db.commit()
+    sessoes = db.query(Sessao).filter_by(paciente_id=pac.id).order_by(Sessao.inicio).all()
+    assert len(sessoes) == total
+    assert sessoes[0].status == "desmarcada" and all(s.status == "agendada" for s in sessoes[1:])
+
+
+def test_botao_mais_na_agenda_marca_sessao(client, db):
+    from datetime import date, timedelta
+    from app.models import Sessao, Usuario
+    from tests.conftest import csrf_de, entrar
+    gui = db.query(Usuario).filter_by(email="gesteves@escutanexo.com").one()
+    pac = Usuario(nome="Bel Teste", papel="paciente", profissional_id=gui.profissional_id)
+    db.add(pac); db.commit()
+    pid = pac.id
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    html = client.get("/admin/agenda").text
+    assert 'action="/admin/agenda/nova"' in html and "Bel Teste" in html
+    token = csrf_de(client, "/admin/agenda")
+    dia = (date.today() + timedelta(days=2)).isoformat()
+    r = client.post("/admin/agenda/nova", data={"csrf": token, "data": dia, "hora": "21:30", "paciente_id": pid}, follow_redirects=False)
+    assert r.status_code == 303 and "ok=1" in r.headers["location"]
+    db.expire_all()
+    assert db.query(Sessao).filter_by(paciente_id=pid, origem="admin").count() == 1
+    r = client.post("/admin/agenda/nova", data={"csrf": token, "data": dia, "hora": "21:30", "paciente_id": pid}, follow_redirects=False)
+    assert "erro=ocupado" in r.headers["location"]

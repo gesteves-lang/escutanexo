@@ -248,3 +248,16 @@ details.responsavel[open] summary{margin-bottom:10px}
 .mais:hover{background:var(--petrol);color:#fff}
 .novo-horario{margin-bottom:16px}.novo-horario>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px}
 .novo-horario>summary::-webkit-details-marker{display:none}
+
+/* Busca interna */
+.busca-grande{display:flex;gap:10px;margin:18px 0 22px}
+.busca-grande input{flex:1;min-width:0;font-size:17px;padding:14px 16px;border-radius:14px;border:1.5px solid var(--linha)}
+.busca-grande input:focus{border-color:var(--turq-esc);outline:none}
+.resultados{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.resultados a{display:block;padding:16px 18px;border-radius:14px;background:#fff;border:1px solid var(--linha);color:var(--tinta);text-decoration:none}
+.resultados a:hover{border-color:var(--turq-esc)}
+.resultados .selo{font-size:12px;margin-right:4px}
+.menu .lupa{display:inline-flex;align-items:center;gap:6px}
+.so-celular-txt{display:none}
+@media(max-width:900px){.so-celular-txt{display:inline}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

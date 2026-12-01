@@ -21,7 +21,7 @@
 {% block robos %}{% endblock %}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/app.css?v=11">
+<link rel="stylesheet" href="/static/css/app.css?v=12">
 {% block cabeca %}{% endblock %}
 </head>
 <body>
@@ -39,6 +39,7 @@
       <a href="/terapia-online" {% if caminho.startswith('/terapia-online') or caminho.startswith('/guia') %}aria-current="page"{% endif %}>Temas</a>
       <a href="/programas" {% if caminho.startswith('/programas') %}aria-current="page"{% endif %}>Programas</a>
       <a href="/biblioteca" {% if caminho.startswith('/biblioteca') %}aria-current="page"{% endif %}>Biblioteca</a>
+      <a class="lupa" href="/busca" aria-label="Buscar no site" title="Buscar no site" {% if caminho == '/busca' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="so-celular-txt">Buscar</span></a>
       {% if usuario %}
         <a class="bt peq" href="{{ '/admin' if usuario.eh_admin else '/painel' }}">Minha área</a>
       {% else %}

@@ -643,6 +643,7 @@ def visitas(request: Request, dias: int = 30, db: Session = Depends(get_db), adm
     desde = hoje - _td(days=dias - 1)
     linhas = db.scalars(select(Visita).where(Visita.dia >= desde)).all()
     vis = [v for v in linhas if v.tipo == "visita"]
+    buscas = [v for v in linhas if v.tipo == "busca"]
     eve = [v for v in linhas if v.tipo == "evento"]
 
     def soma(lista, chave):
@@ -677,6 +678,8 @@ def visitas(request: Request, dias: int = 30, db: Session = Depends(get_db), adm
         "dispositivos": soma(vis, lambda v: v.dispositivo or "não informado"),
         "campanhas": campanhas[:10],
         "como_conheceu": Counter(u.como_conheceu or "Não respondeu" for u in cadastros).most_common(),
+        "buscas": soma(buscas, lambda v: v.caminho)[:15],
+        "buscas_sem": soma([v for v in buscas if v.evento == "sem_resultado"], lambda v: v.caminho)[:10],
     })
 
 

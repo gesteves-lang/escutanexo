@@ -19,6 +19,8 @@ PADRAO = {
     },
     "giselesteves": {
         "google_url": "https://share.google/CEvBG1jAG1pYrDkJ7",
+        "google_nota": "5,0",
+        "google_qtd": "43",
     },
 }
 

@@ -37,6 +37,10 @@
     <p class="ajuda-campo">As páginas de temas e guias são feitas para aparecer no Google. Se elas sobem aqui, a busca está funcionando.</p></div>
   <div class="cartao"><h3>Páginas que levam ao contato</h3>
     {{ lista(eventos_paginas, "Ninguém clicou em contato ou agendar ainda.") }}</div>
+  <div class="cartao"><h3>O que as pessoas buscam no site</h3>
+    {{ lista(buscas, "Ninguém usou a busca do site ainda.") }}
+    {% if buscas_sem %}<h3 style="margin-top:16px;font-size:17px">Buscas sem resultado</h3>{{ lista(buscas_sem, "") }}
+    <p class="ajuda-campo">Bons temas para um texto novo na Biblioteca: quem procurou isso não achou uma página pronta.</p>{% endif %}</div>
   <div class="cartao"><h3>Cliques</h3>
     {{ lista(eventos, "Sem cliques registrados.", {"whatsapp": "WhatsApp", "telefone": "Telefone", "agendar": "Agendar (menu e botões)", "agendar_tema": "Agendar, numa página de tema", "agendar_temas": "Agendar, na lista de temas", "agendar_guia": "Agendar, num guia", "instalar": "Instalar o app", "ver_doctoralia": "Abriu as avaliações no Doctoralia", "ver_google": "Abriu o perfil no Google"}) }}</div>
   <div class="cartao"><h3>Aparelho</h3>

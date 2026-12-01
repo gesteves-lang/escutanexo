@@ -2,6 +2,7 @@
 {% from "_selos.html" import selo_avaliacoes %}
 {% block cabeca %}
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
+ {"@type":"WebSite","name":"Rede Nexo","alternateName":"Escuta Nexo","url":"{{ SITE_URL }}/","inLanguage":"pt-BR","potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"{{ SITE_URL }}/busca?q={search_term_string}"},"query-input":"required name=search_term_string"}},
  {"@type":"Organization","name":"Rede Nexo","url":"{{ SITE_URL }}","logo":"{{ SITE_URL }}/static/img/logo-nexo.png","slogan":"Psicologia, Psicanálise e Tecnologia"},
  {"@type":"Person","name":"Guilherme Esteves Sacramento","jobTitle":"Psicólogo e psicanalista","identifier":"CRP 04/40972","url":"{{ SITE_URL }}/guilhermesteves"},
  {"@type":"Person","name":"Gisele Miranda Esteves","jobTitle":"Psicanalista","url":"{{ SITE_URL }}/giselesteves"},

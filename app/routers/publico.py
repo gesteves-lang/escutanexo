@@ -116,6 +116,40 @@ def robots():
             f"Disallow: /acesso\nSitemap: {config.SITE_URL}/sitemap.xml\n")
 
 
+# --- Busca interna --------------------------------------------------------------------------
+
+@router.get("/busca")
+def busca(request: Request, q: str = "", db: Session = Depends(get_db)):
+    from app.busca import buscar, termo_para_contar
+    from app.conteudo_temas import TEMAS
+    q = (q or "")[:120]
+    r = buscar(db, q) if q.strip() else {"q": "", "risco": False, "resultados": []}
+    termo = termo_para_contar(q)
+    if termo:
+        _contar_busca(db, termo, bool(r["resultados"]))
+    sugestoes = [t for t in TEMAS if t["slug"] in ("ansiedade", "depressao", "terapia-de-casal", "luto",
+                                                     "fim-de-relacionamento", "autoestima", "burnout", "trauma")]
+    resposta = pagina(request, "publico/busca.html", {**r, "sugestoes": sugestoes})
+    resposta.headers["X-Robots-Tag"] = "noindex, follow"
+    return resposta
+
+
+def _contar_busca(db: Session, termo: str, achou: bool) -> None:
+    from app.agenda import agora_utc, local
+    from app.models import Visita
+    chave = dict(dia=local(agora_utc()).date(), tipo="busca", caminho=termo, origem="", utm_source="", utm_medium="",
+                 utm_campaign="", evento="" if achou else "sem_resultado", dispositivo="")
+    v = db.scalar(select(Visita).filter_by(**chave))
+    if v:
+        v.contagem += 1
+    else:
+        db.add(Visita(**chave, contagem=1))
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+
+
 # --- Temas (o que leva à terapia) e guias: páginas para quem pesquisa no Google ----------
 
 @router.get("/terapia-online")

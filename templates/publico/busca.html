@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}{% if q %}Busca: {{ q }} · {% endif %}Rede Nexo{% endblock %}
+{% block robos %}<meta name="robots" content="noindex,follow">{% endblock %}
+{% block corpo %}
+<section class="secao branca"><div class="in" style="max-width:860px">
+  <h1 style="font-size:clamp(30px,5vw,44px)">O que você procura?</h1>
+  <form class="busca-grande" action="/busca" method="get" role="search">
+    <label for="q-busca" class="sr-only">Buscar no site</label>
+    <input id="q-busca" type="search" name="q" value="{{ q }}" placeholder="Ex.: ansiedade, separação, não consigo dormir" autocomplete="off" {{ 'autofocus' if not q }}>
+    <button class="bt" type="submit">Buscar</button>
+  </form>
+  {% if risco %}<div class="aviso risco" role="alert"><b>Se você está pensando em se machucar ou em tirar a própria vida, procure ajuda agora.</b><br>
+    CVV: ligue <a href="tel:188">188</a> (gratuito, 24 horas) ou converse em <a href="https://cvv.org.br" target="_blank" rel="noopener">cvv.org.br</a>. Em emergência, SAMU <a href="tel:192">192</a>. Se puder, chame alguém de confiança para ficar com você.</div>{% endif %}
+  {% if q %}
+    {% if resultados %}<p class="mudo">{{ resultados|length }} resultado{{ 's' if resultados|length != 1 }} para “{{ q }}”.</p>
+      <ul class="resultados">{% for r in resultados %}<li><a href="{{ r.url }}"><span class="selo">{{ r.tipo }}</span> <b>{{ r.titulo }}</b>{% if r.resumo %}<br><span class="mudo">{{ r.resumo }}</span>{% endif %}</a></li>{% endfor %}</ul>
+    {% else %}<p>Não encontramos uma página com “{{ q }}”. Tudo bem: atendemos adultos em todas as demandas, e você pode falar com a gente do seu jeito.</p>{% endif %}
+  {% endif %}
+  <h2 style="font-size:22px;margin-top:30px">{{ 'Outros temas' if q else 'Temas mais procurados' }}</h2>
+  <div class="chips">{% for t in sugestoes %}<a class="chip" href="/terapia-online/{{ t.slug }}">{{ t.nome }}</a>{% endfor %}<a class="chip" href="/terapia-online">Ver todos</a></div>
+  <div class="cartao" style="margin-top:28px"><h3>Prefere conversar?</h3><p>Conte em poucas palavras o que está acontecendo e combinamos a primeira sessão, para nos conhecermos.</p>
+  <div class="acoes"><a class="bt" href="/agendar" data-evento="agendar">Agendar pelo site</a><a class="bt linha" href="https://wa.me/5531998008712" data-evento="whatsapp">WhatsApp</a></div></div>
+</div></section>
+{% endblock %}

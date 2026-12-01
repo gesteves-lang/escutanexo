@@ -1,0 +1,8 @@
+{% extends "area.html" %}
+{% block titulo %}Área do casal · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Área do casal</h1><p>Exercícios para fazer sozinho(a) ou a dois, com calma. Não substituem a terapia de casal.</p></div></div>
+<p class="aviso risco">{{ aviso }}</p>
+<div class="grade g2">{% for ex in exercicios %}
+<a class="cartao" href="/app/casais/{{ ex.id }}"><h3>{{ ex.titulo }}</h3><p class="mudo">{{ ex.texto }}</p>{% if ex.id in feitas %}<span class="selo realizada">já fez</span>{% endif %}</a>{% endfor %}</div>
+{% endblock %}

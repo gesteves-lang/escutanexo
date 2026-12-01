@@ -1,0 +1,16 @@
+{% extends "area.html" %}
+{% block titulo %}{{ ex.titulo }} · Área do casal{% endblock %}
+{% block area %}
+<p><a href="/app/casais">← Área do casal</a></p>
+<div class="cab"><div><h1 style="font-size:30px">{{ ex.titulo }}</h1><p>{{ ex.texto }}</p></div></div>
+{% if request.query_params.get('salvo') %}<p class="aviso ok">Respostas guardadas.</p>{% endif %}
+<div class="grade g2" style="align-items:start">
+<form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for p in ex.perguntas %}<div class="campo"><label for="r{{ loop.index0 }}">{{ p }}</label><textarea id="r{{ loop.index0 }}" name="r{{ loop.index0 }}" style="min-height:90px"></textarea></div>{% endfor %}
+  {% include "programas/_privado.html" %}
+  <button class="bt esc" type="submit">Guardar</button>
+  <p class="ajuda-campo" style="margin-top:12px">{{ aviso }}</p>
+</form>
+<div class="cartao"><h3>Anteriores</h3>{% for r, dados in anteriores %}<div class="entrada"><div class="meta">{{ r.criado_em | data }}</div>{% for p, v in dados.items() %}{% if v %}<p style="margin:.3em 0"><b>{{ p }}</b><br>{{ v }}</p>{% endif %}{% endfor %}</div>{% else %}<p class="mudo">Nada guardado ainda.</p>{% endfor %}</div>
+</div>
+{% endblock %}

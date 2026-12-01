@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} · Rede Nexo{% endblock %}
+{% block robos %}<meta name="robots" content="noindex">{% endblock %}
+{% block corpo %}<section class="secao branca"><div class="in" style="max-width:640px"><h1>{{ titulo }}</h1>
+{% if codigo != 404 and mensagem %}<p>{{ mensagem }}</p>{% else %}<p>O endereço pode ter mudado. Volte para o início ou use o menu acima.</p>{% endif %}
+<p class="acoes"><a class="bt" href="/">Ir para o início</a><a class="bt linha" href="javascript:history.back()">Voltar</a></p></div></section>{% endblock %}

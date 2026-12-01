@@ -1,0 +1,137 @@
+import re
+
+from app.models import EntradaDiario, Pagamento, Profissional, Sessao, Usuario
+from tests.conftest import cadastrar, csrf_de, entrar, sair
+
+
+def _paciente_de(db, slug, nome="Paciente X", email=None):
+    prof = db.query(Profissional).filter_by(slug=slug).one()
+    p = Usuario(nome=nome, papel="paciente", email=email, profissional_id=prof.id, whatsapp="5531977776666")
+    db.add(p)
+    db.commit()
+    return p
+
+
+def test_cada_profissional_ve_so_os_proprios_pacientes(client, db):
+    do_gui = _paciente_de(db, "guilhermesteves", "Paciente do Guilherme")
+    da_gi = _paciente_de(db, "giselesteves", "Paciente da Gisele")
+    entrar(client, "giselesteves@escutanexo.com", "SenhaGi123")
+    lista = client.get("/admin/pacientes?situacao=todos").text
+    assert "Paciente da Gisele" in lista and "Paciente do Guilherme" not in lista
+    assert client.get(f"/admin/pacientes/{do_gui.id}").status_code == 404
+    assert client.get(f"/admin/pacientes/{da_gi.id}").status_code == 200
+
+
+def test_admin_cria_paciente_marca_fixo_e_pagamento(client, db):
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    token = csrf_de(client, "/admin/pacientes/novo")
+    r = client.post("/admin/pacientes/novo", data={"csrf": token, "nome": "Novo Paciente", "email": "novo@exemplo.com",
+                                                   "whatsapp": "31 98888-1111", "cpf": "52998224725"}, follow_redirects=False)
+    assert r.status_code == 303
+    pid = int(re.search(r"/admin/pacientes/(\d+)", r.headers["location"]).group(1))
+    url = f"/admin/pacientes/{pid}"
+    from datetime import date, timedelta
+    proxima_terca = date.today() + timedelta(days=(1 - date.today().weekday()) % 7 or 7)
+    r = client.post(url, data={"csrf": token, "acao": "fixo", "data_inicio": proxima_terca.isoformat(), "hora": "10:00",
+                               "frequencia": "7"}, follow_redirects=False)
+    assert r.status_code == 303
+    assert db.query(Sessao).filter_by(paciente_id=pid).count() >= 15
+    r = client.post(url, data={"csrf": token, "acao": "pagamento", "data": date.today().isoformat(), "valor": "200,00",
+                               "forma": "pix"}, follow_redirects=False)
+    assert r.status_code == 303
+    assert float(db.query(Pagamento).filter_by(paciente_id=pid).one().valor) == 200.0
+    r = client.post(url, data={"csrf": token, "acao": "link"}, follow_redirects=False)
+    assert "link=" in r.headers["location"]
+    pagina = client.get(r.headers["location"]).text
+    assert "Link de primeiro acesso" in pagina
+
+
+def test_fixo_em_conflito_exige_confirmacao(client, db):
+    p1 = _paciente_de(db, "guilhermesteves", "P1")
+    p2 = _paciente_de(db, "guilhermesteves", "P2")
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    token = csrf_de(client, "/admin")
+    from datetime import date, timedelta
+    dia = date.today() + timedelta(days=(2 - date.today().weekday()) % 7 or 7)
+    dados = {"csrf": token, "acao": "fixo", "data_inicio": dia.isoformat(), "hora": "15:00", "frequencia": "7"}
+    assert client.post(f"/admin/pacientes/{p1.id}", data=dados, follow_redirects=False).status_code == 303
+    assert client.post(f"/admin/pacientes/{p2.id}", data=dados, follow_redirects=False).status_code == 400
+    assert client.post(f"/admin/pacientes/{p2.id}", data={**dados, "forcar": "1"}, follow_redirects=False).status_code == 303
+
+
+def test_status_da_sessao_e_agenda(client, db):
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    p = _paciente_de(db, "guilhermesteves", "P Agenda")
+    token = csrf_de(client, "/admin")
+    from datetime import date, timedelta
+    dia = date.today() + timedelta(days=1)
+    client.post(f"/admin/pacientes/{p.id}", data={"csrf": token, "acao": "avulsa", "quando": f"{dia.isoformat()}T11:00"})
+    s = db.query(Sessao).filter_by(paciente_id=p.id).one()
+    assert client.get(f"/admin/agenda?inicio={dia.isoformat()}").status_code == 200
+    client.post(f"/admin/sessoes/{s.id}", data={"csrf": token, "acao": "realizada"})
+    db.expire_all()
+    assert db.get(Sessao, s.id).status == "realizada"
+
+
+def test_admin_ve_compartilhado_mas_nao_privado(client, db):
+    cadastrar(client)
+    token = csrf_de(client, "/app/meescuto")
+    client.post("/app/meescuto", data={"csrf": token, "conteudo": "Texto PRIVADO do diário", "emocao": "calma"})
+    client.post("/app/meescuto", data={"csrf": token, "conteudo": "Texto COMPARTILHADO", "emocao": "tristeza",
+                                       "compartilhar": "1"})
+    u = db.query(Usuario).filter_by(email="ana@exemplo.com").one()
+    sair(client)
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    pagina = client.get(f"/admin/pacientes/{u.id}").text
+    assert "Texto COMPARTILHADO" in pagina and "Texto PRIVADO" not in pagina
+
+
+def test_alerta_de_risco_aparece_para_o_profissional_sem_o_texto(client, db):
+    cadastrar(client)
+    token = csrf_de(client, "/app/meescuto")
+    r = client.post("/app/meescuto", data={"csrf": token, "conteudo": "Hoje pensei em me matar, segredo meu"})
+    assert "188" in r.text
+    sair(client)
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    inicio = client.get("/admin").text
+    assert "Alertas de risco" in inicio and "segredo meu" not in inicio
+
+
+def test_biblioteca_admin_cria_texto(client, db):
+    entrar(client, "giselesteves@escutanexo.com", "SenhaGi123")
+    token = csrf_de(client, "/admin/biblioteca/novo")
+    r = client.post("/admin/biblioteca/novo", data={"csrf": token, "titulo": "Sobre o cansaço", "resumo": "Resumo",
+                                                    "corpo": "Parágrafo um.\n\nParágrafo dois.", "tema": "Autoestima",
+                                                    "publicado": "1", "publico": "1"}, follow_redirects=False)
+    assert r.status_code == 303
+    sair(client)
+    pagina = client.get("/biblioteca/sobre-o-cansaco")
+    assert pagina.status_code == 200 and "Parágrafo dois." in pagina.text
+
+
+def test_texto_exclusivo_so_para_quem_tem_conta(client, db):
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    token = csrf_de(client, "/admin/biblioteca/novo")
+    client.post("/admin/biblioteca/novo", data={"csrf": token, "titulo": "Exclusivo", "corpo": "Só para pacientes.",
+                                                "tema": "geral", "publicado": "1"})
+    sair(client)
+    assert client.get("/biblioteca/exclusivo").status_code == 404
+    cadastrar(client)
+    assert client.get("/biblioteca/exclusivo").status_code == 200
+
+
+def test_newsletter_exporta_csv(client):
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    r = client.get("/admin/newsletter?formato=csv")
+    assert r.status_code == 200 and r.text.startswith("email,nome")
+
+
+def test_admin_altera_horarios(client, db):
+    entrar(client, "giselesteves@escutanexo.com", "SenhaGi123")
+    token = csrf_de(client, "/admin/horarios")
+    r = client.post("/admin/horarios", data={"csrf": token, "ativo0": "1", "inicio0": "13:00", "fim0": "18:00"},
+                    follow_redirects=False)
+    assert r.status_code == 303
+    prof = db.query(Profissional).filter_by(slug="giselesteves").one()
+    db.refresh(prof)
+    assert len(prof.disponibilidades) == 1 and prof.disponibilidades[0].inicio.hour == 13

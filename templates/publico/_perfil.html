@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block corpo %}
+<section class="perfil-topo">
+  <div class="in">
+    <img src="/static/img/{{ foto }}" alt="{{ prof.nome }}" width="260" height="325">
+    <div>
+      <h1>{{ prof.nome }}</h1>
+      <p class="tit">{{ prof.titulo }}{% if prof.registro %} · {{ prof.registro }}{% endif %}</p>
+      <p class="lead">{{ chamada }}</p>
+      <div class="acoes"><a class="bt" href="/cadastro?para={{ prof.slug }}">Agendar pelo site</a><a class="bt claro" href="https://wa.me/{{ prof.whatsapp }}?text={{ 'Olá, ' ~ prof.nome_curto ~ '. Gostaria de saber sobre horários.' | urlencode }}">Chamar no WhatsApp</a></div>
+    </div>
+  </div>
+</section>
+<section class="secao branca"><div class="in grade g2">
+  <div>{% block sobre %}{% endblock %}</div>
+  <div class="cartao"><h3>Formação e publicações</h3><ul class="lista-limpa">{% block formacao %}{% endblock %}</ul></div>
+</div></section>
+<section class="secao creme"><div class="in">
+  <div class="titulo"><h2>Atendimentos</h2></div>
+  <div class="grade g3">{% block atendimentos %}{% endblock %}</div>
+</div></section>
+<section class="secao branca"><div class="in grade g2">
+  <div><h2>Como funciona</h2><p>Os atendimentos acontecem por videochamada, no horário combinado. Você só precisa de um celular ou computador com internet e de um lugar reservado, onde possa falar à vontade.</p>
+  <p>Pelo site, você escolhe um horário livre, que passa a ser o seu horário fixo. O link da videochamada chega pelo WhatsApp. Para mudar de horário, é só conversar comigo.</p></div>
+  <div class="cartao"><h3>Contato</h3><p>WhatsApp: <a href="https://wa.me/{{ prof.whatsapp }}">{{ prof.whatsapp | whats }}</a><br>E-mail: {{ prof.email }}<br>{% block redes %}{% endblock %}</p></div>
+</div></section>
+{% if artigos %}<section class="secao creme"><div class="in"><div class="titulo"><h2>Textos</h2></div><div class="grade g3">
+{% for a in artigos %}<a class="cartao" href="/biblioteca/{{ a.slug }}"><h3>{{ a.titulo }}</h3><p class="mudo">{{ a.resumo }}</p></a>{% endfor %}</div></div></section>{% endif %}
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "area.html" %}
+{% block titulo %}Biblioteca · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Biblioteca</h1><p>Textos de Guilherme e Gisele. Alguns são exclusivos para quem tem conta.</p></div></div>
+<div class="grade g3">{% for a in artigos %}<a class="cartao" href="/biblioteca/{{ a.slug }}"><span class="selo">{{ a.tema }}</span>{% if not a.publico %} <span class="selo">exclusivo</span>{% endif %}<h3 style="margin-top:10px">{{ a.titulo }}</h3><p class="mudo">{{ a.resumo }}</p></a>{% else %}<p>Nenhum texto ainda.</p>{% endfor %}</div>
+{% endblock %}

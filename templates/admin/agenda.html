@@ -1,0 +1,17 @@
+{% extends "area.html" %}
+{% block titulo %}Agenda · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Agenda</h1><p>Semana de {{ segunda | data }}</p></div>
+<div class="acoes"><a class="bt linha peq" href="?inicio={{ anterior.isoformat() }}">← Anterior</a><a class="bt linha peq" href="/admin/agenda">Hoje</a><a class="bt linha peq" href="?inicio={{ proxima.isoformat() }}">Próxima →</a></div></div>
+<div class="semana">{% for d, lista in dias %}
+<div class="dia {{ 'hoje' if d == hoje }}"><h4>{{ ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][loop.index0] }} {{ d.day }}/{{ d.month }}</h4>
+{% for s in lista %}<details class="sess {{ s.status }}"><summary><b>{{ s.inicio | hora }}</b> {{ s.paciente.nome }}</summary>
+  <form method="post" action="/admin/sessoes/{{ s.id }}" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="voltar" value="/admin/agenda?inicio={{ segunda.isoformat() }}">
+    <p class="mudo" style="margin:0 0 6px"><span class="selo {{ s.status }}">{{ s.status }}</span></p>
+    {% if s.link_meet %}<p style="margin:0 0 6px"><a href="{{ s.link_meet }}">Abrir Meet</a></p>{% endif %}
+    <div style="display:flex;gap:4px;flex-wrap:wrap"><button class="bt linha peq" name="acao" value="realizada">Realizada</button><button class="bt linha peq" name="acao" value="falta">Falta</button><button class="bt linha peq" name="acao" value="desmarcar">Desmarcar</button></div>
+    <label style="margin-top:8px;font-size:13px">Remarcar para</label><input type="datetime-local" name="novo_inicio" step="3600"><button class="bt peq" name="acao" value="remarcar" style="margin-top:6px">Remarcar</button>
+    <label style="margin-top:8px;font-size:13px">Link do Meet</label><input type="text" name="link_meet" value="{{ s.link_meet }}"><button class="bt linha peq" name="acao" value="link" style="margin-top:6px">Salvar link</button>
+  </form></details>
+{% else %}<p class="mudo" style="font-size:14px">Livre</p>{% endfor %}</div>{% endfor %}</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+"""Configurações lidas das variáveis de ambiente (arquivo .env no servidor).
+
+Nada de senha ou chave fica no código: tudo vem do ambiente.
+"""
+import os
+from zoneinfo import ZoneInfo
+
+
+def _env(nome: str, padrao: str = "") -> str:
+    return os.environ.get(nome, padrao).strip()
+
+
+SITE_URL = _env("SITE_URL", "https://escutanexo.com").rstrip("/")
+SECRET_KEY = _env("SECRET_KEY", "dev-apenas-local-troque-em-producao")
+DATABASE_URL = _env("DATABASE_URL", "sqlite:///./escutanexo-dev.db")
+AMBIENTE = _env("AMBIENTE", "desenvolvimento")  # "producao" no servidor
+PRODUCAO = AMBIENTE == "producao"
+
+FUSO = ZoneInfo("America/Sao_Paulo")
+
+# Contas iniciais de administração (criadas na primeira vez que o site sobe)
+ADMIN_GUILHERME_EMAIL = _env("ADMIN_GUILHERME_EMAIL", "gesteves@escutanexo.com")
+ADMIN_GISELE_EMAIL = _env("ADMIN_GISELE_EMAIL", "giselesteves@escutanexo.com")
+
+# Inteligência artificial (reflexões do diário). Sem chave, o botão some.
+ANTHROPIC_API_KEY = _env("ANTHROPIC_API_KEY")
+ANTHROPIC_MODELO = _env("ANTHROPIC_MODELO", "claude-haiku-4-5")
+
+# WhatsApp (lembretes) via WAHA, rodando no mesmo servidor
+WHATSAPP_API_URL = _env("WHATSAPP_API_URL")  # ex.: http://waha:3000
+WHATSAPP_API_KEY = _env("WHATSAPP_API_KEY")
+WHATSAPP_SESSAO = _env("WHATSAPP_SESSAO", "default")
+
+# E-mail (recuperar senha, entrar por link) via Google Workspace
+SMTP_HOST = _env("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORTA = int(_env("SMTP_PORTA", "587") or 587)
+SMTP_USUARIO = _env("SMTP_USUARIO")
+SMTP_SENHA = _env("SMTP_SENHA")
+EMAIL_REMETENTE = _env("EMAIL_REMETENTE", "Rede Nexo <gesteves@escutanexo.com>")
+
+# Google Agenda + Meet (conta de serviço com delegação no Workspace)
+GOOGLE_SERVICE_ACCOUNT_JSON = _env("GOOGLE_SERVICE_ACCOUNT_JSON")
+GOOGLE_AGENDA_DONO = _env("GOOGLE_AGENDA_DONO", "gesteves@escutanexo.com")
+
+# Link para pedir avaliação no Google (enviado uma única vez)
+LINK_AVALIACAO_GOOGLE = _env("LINK_AVALIACAO_GOOGLE")
+
+# Marcadores de divulgação (só carregam depois que a pessoa aceita os cookies)
+GTM_ID = _env("GTM_ID")
+GA4_ID = _env("GA4_ID")
+META_PIXEL_ID = _env("META_PIXEL_ID")
+GOOGLE_SITE_VERIFICATION = _env("GOOGLE_SITE_VERIFICATION")
+
+# Regras da agenda
+DURACAO_SESSAO_MIN = 50
+INTERVALO_MIN = 10
+SEMANAS_GERADAS = 16  # horários fixos: quantas semanas à frente ficam marcadas
+ANTECEDENCIA_MINIMA_HORAS = 12
+SESSOES_ANTES_DE_PEDIR_AVALIACAO = 4
+
+# Enquanto a agenda do Theravus não for importada, o agendamento pelo site fica fechado
+# (evita alguém marcar num horário que já é de outro paciente). Ligar com AGENDA_ABERTA=1.
+AGENDA_ABERTA = _env("AGENDA_ABERTA", "1") == "1"
+
+if PRODUCAO and (SECRET_KEY.startswith("dev-") or len(SECRET_KEY) < 32):
+    raise RuntimeError("Defina SECRET_KEY (32+ caracteres aleatórios) antes de rodar em produção.")

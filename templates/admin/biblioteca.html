@@ -1,0 +1,9 @@
+{% extends "area.html" %}
+{% block titulo %}Biblioteca · Administração{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Biblioteca</h1><p>Textos de vocês dois. Os dois podem editar.</p></div><a class="bt" href="/admin/biblioteca/novo">Novo texto</a></div>
+{% if request.query_params.get('ok') %}<p class="aviso ok">Texto salvo.</p>{% endif %}
+<div class="tabela"><table><thead><tr><th>Título</th><th>Autor</th><th>Tema</th><th>Situação</th></tr></thead><tbody>
+{% for a in lista %}<tr><td><a href="/admin/biblioteca/{{ a.id }}">{{ a.titulo }}</a></td><td>{{ a.autor.nome_curto if a.autor else '' }}</td><td>{{ a.tema }}</td>
+<td>{% if not a.publicado %}<span class="selo desmarcada">rascunho</span>{% elif a.publico %}<span class="selo realizada">público</span>{% else %}<span class="selo">só com conta</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

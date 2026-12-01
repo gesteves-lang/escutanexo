@@ -1,0 +1,14 @@
+{% extends "area.html" %}
+{% block titulo %}Minhas sessões · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Minhas sessões</h1>{% for f in fixos %}<p>Horário fixo: <b>{{ f }}</b></p>{% endfor %}</div>
+{% if prof %}<a class="bt linha" href="https://wa.me/{{ prof.whatsapp }}">Falar com {{ prof.nome_curto }}</a>{% endif %}</div>
+{% if request.query_params.get('agendado') %}<p class="aviso ok">Horário confirmado! Os lembretes chegam no seu WhatsApp, com o link da videochamada.</p>{% endif %}
+<div class="tabela"><table><thead><tr><th>Próximas</th><th>Horário</th><th>Videochamada</th></tr></thead><tbody>
+{% for s in futuras %}<tr><td>{{ s.inicio | data('longa') | capitalize }}</td><td>{{ s.inicio | hora }}</td><td>{% if s.link_meet %}<a href="{{ s.link_meet }}">Entrar</a>{% else %}<span class="mudo">O link chega pelo WhatsApp</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="3">Nenhuma sessão marcada. <a href="/agendar">Escolher horário</a></td></tr>{% endfor %}
+</tbody></table></div>
+{% if passadas %}<h3 style="margin-top:28px">Anteriores</h3>
+<div class="tabela"><table><tbody>{% for s in passadas %}<tr><td>{{ s.inicio | data }}</td><td>{{ s.inicio | hora }}</td><td><span class="selo {{ s.status }}">{{ s.status }}</span></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<p class="mudo" style="margin-top:18px">Para mudar de horário ou avisar uma falta, fale direto com seu/sua profissional.</p>
+{% endblock %}

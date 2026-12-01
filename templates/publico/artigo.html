@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}{{ artigo.titulo }} · Rede Nexo{% endblock %}
+{% block descricao %}{{ artigo.resumo }}{% endblock %}
+{% block cabeca %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":{{ artigo.titulo | tojson }},"author":{"@type":"Person","name":{{ (artigo.autor.nome if artigo.autor else 'Rede Nexo') | tojson }}},"datePublished":"{{ artigo.criado_em.date().isoformat() }}","publisher":{"@type":"Organization","name":"Rede Nexo"}}</script>{% endblock %}
+{% block corpo %}
+<section class="secao branca"><div class="in"><article class="artigo">
+  <p><a href="/biblioteca">← Biblioteca</a></p>
+  <span class="selo">{{ artigo.tema }}</span>
+  <h1 style="margin-top:12px">{{ artigo.titulo }}</h1>
+  {% if artigo.autor %}<p class="mudo">Por {{ artigo.autor.nome }}, {{ artigo.autor.titulo | lower }}{% if artigo.autor.registro %} ({{ artigo.autor.registro }}){% endif %}</p>{% endif %}
+  <div class="corpo">{% for par in artigo.corpo.split('\n\n') %}<p>{{ par }}</p>{% endfor %}</div>
+  {% if artigo.autor %}<div class="cartao" style="margin-top:28px"><h3>Quer conversar sobre isso?</h3><p class="mudo">Atendimento online. Horários e valores pelo WhatsApp.</p>
+  <a class="bt" href="https://wa.me/{{ artigo.autor.whatsapp }}">Falar com {{ artigo.autor.nome_curto }}</a></div>{% endif %}
+</article></div></section>
+{% endblock %}

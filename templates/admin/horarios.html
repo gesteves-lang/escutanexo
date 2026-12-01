@@ -1,0 +1,14 @@
+{% extends "area.html" %}
+{% block titulo %}Meus horários · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Meus horários de atendimento</h1><p>Os pacientes só veem horários livres dentro destas janelas. Sessões de 50 minutos + 10 de intervalo.</p></div></div>
+{% if request.query_params.get('ok') %}<p class="aviso ok">Horários salvos.</p>{% endif %}
+<form class="cartao" method="post" style="max-width:720px"><input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for nome in dias %}{% set d = por_dia.get(loop.index0) %}
+  <div class="questao"><label class="check" style="margin:0"><input type="checkbox" name="ativo{{ loop.index0 }}" {{ 'checked' if d }}> {{ nome | capitalize }}</label>
+  <div style="display:flex;gap:8px;align-items:center"><input type="time" name="inicio{{ loop.index0 }}" value="{{ d.inicio.strftime('%H:%M') if d else '09:00' }}" step="3600"> até <input type="time" name="fim{{ loop.index0 }}" value="{{ d.fim.strftime('%H:%M') if d else '19:00' }}" step="3600"></div></div>
+  {% endfor %}
+  <div class="campo" style="margin-top:16px"><label for="gid">ID da sua agenda no Google (opcional)</label><input id="gid" type="text" name="google_agenda_id" value="{{ prof.google_agenda_id }}" placeholder="primary"><p class="ajuda-campo">Deixe em branco para usar a agenda principal da conta gesteves@escutanexo.com.</p></div>
+  <button class="bt esc" type="submit">Salvar horários</button>
+</form>
+{% endblock %}

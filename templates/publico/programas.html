@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Programas de autoconhecimento e saúde mental · Rede Nexo{% endblock %}
+{% block descricao %}Diário, check-in de emoções, hábitos, habilidades emocionais, área do casal, orientação profissional, mentoria de vida e biblioteca. Gratuitos para quem tem conta.{% endblock %}
+{% block corpo %}
+<section class="hero"><div class="in" style="grid-template-columns:1fr">
+  <div><span class="etiqueta">Para usar entre as sessões</span><h1>Programas de autoconhecimento</h1>
+  <p class="lead">Cada programa é uma ferramenta simples para registrar, escrever e pensar sobre você. Seus registros são privados: só você vê, a não ser que escolha compartilhar com seu/sua profissional.</p>
+  <div class="acoes"><a class="bt" href="/cadastro">Criar conta gratuita</a><a class="bt claro" href="/entrar">Já tenho conta</a></div></div>
+</div></section>
+<section class="secao branca"><div class="in grade g2">
+  {% for prog in programas %}
+  <a class="cartao" href="/programas/{{ prog.slug }}" style="display:grid;grid-template-columns:52px 1fr;gap:16px"><div class="icone">{{ icone(prog.icone) }}</div><div><h3>{{ prog.nome }}</h3><p class="mudo">{{ prog.resumo }}</p></div></a>
+  {% endfor %}
+</div></section>
+<section class="secao creme"><div class="in"><div class="cartao"><h3>Importante</h3><p class="mudo">Os programas não são terapia, não fazem diagnóstico e não substituem o atendimento com um profissional. Em crise, ligue 188 (CVV, 24h, gratuito) ou 192 (SAMU).</p></div></div></section>
+{% endblock %}

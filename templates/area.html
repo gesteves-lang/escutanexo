@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block robos %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block corpo %}
+<div class="area">
+  <nav class="lateral" aria-label="Minha área">
+    {% if usuario.eh_admin %}
+      <h4>Atendimento</h4>
+      <a href="/admin" class="{{ 'ativa' if aba == 'inicio' }}">{{ icone('casa') }} Início</a>
+      <a href="/admin/agenda" class="{{ 'ativa' if aba == 'agenda' }}">{{ icone('agenda') }} Agenda</a>
+      <a href="/admin/pacientes" class="{{ 'ativa' if aba == 'pacientes' }}">{{ icone('pessoas') }} Pacientes</a>
+      <a href="/admin/pagamentos" class="{{ 'ativa' if aba == 'pagamentos' }}">{{ icone('dinheiro') }} Pagamentos</a>
+      <h4>Site e programas</h4>
+      <a href="/admin/biblioteca" class="{{ 'ativa' if aba == 'biblioteca' }}">{{ icone('livro') }} Biblioteca</a>
+      <a href="/admin/newsletter" class="{{ 'ativa' if aba == 'newsletter' }}">{{ icone('carta') }} Newsletter</a>
+      <a href="/admin/mensagens" class="{{ 'ativa' if aba == 'mensagens' }}">{{ icone('mensagem') }} Lembretes enviados</a>
+      <a href="/admin/importar" class="{{ 'ativa' if aba == 'importar' }}">{{ icone('upload') }} Importar pacientes</a>
+      <a href="/admin/horarios" class="{{ 'ativa' if aba == 'horarios' }}">{{ icone('relogio') }} Meus horários</a>
+      <h4>Ver como paciente</h4>
+      {% for prog in PROGRAMAS %}<a href="/app/{{ prog.slug }}" class="{{ 'ativa' if aba == prog.slug }}">{{ icone(prog.icone) }} {{ prog.nome }}</a>{% endfor %}
+    {% else %}
+      <h4>Meu atendimento</h4>
+      <a href="/painel" class="{{ 'ativa' if aba == 'painel' }}">{{ icone('casa') }} Início</a>
+      <a href="/agendar" class="{{ 'ativa' if aba == 'agendar' }}">{{ icone('agenda') }} Agendar</a>
+      <a href="/minhas-sessoes" class="{{ 'ativa' if aba == 'sessoes' }}">{{ icone('relogio') }} Minhas sessões</a>
+      <h4>Programas</h4>
+      {% for prog in PROGRAMAS %}<a href="/app/{{ prog.slug }}" class="{{ 'ativa' if aba == prog.slug }}">{{ icone(prog.icone) }} {{ prog.nome }}</a>{% endfor %}
+    {% endif %}
+    <h4>Conta</h4>
+    <a href="/conta" class="{{ 'ativa' if aba == 'conta' }}">{{ icone('engrenagem') }} Minha conta</a>
+    <form method="post" action="/sair" style="margin:6px 10px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="bt linha peq" type="submit">Sair</button></form>
+  </nav>
+  <div class="conteudo">{% block area %}{% endblock %}</div>
+</div>
+{% endblock %}
+{% block rodape %}{% endblock %}

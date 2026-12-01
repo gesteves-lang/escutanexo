@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block cabeca %}
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[
+ {"@type":"Organization","name":"Rede Nexo","url":"{{ SITE_URL }}","logo":"{{ SITE_URL }}/static/img/logo-nexo.png","slogan":"Psicologia, Psicanálise e Tecnologia"},
+ {"@type":"Person","name":"Guilherme Esteves Sacramento","jobTitle":"Psicólogo e psicanalista","identifier":"CRP 04/40972","url":"{{ SITE_URL }}/guilhermesteves"},
+ {"@type":"Person","name":"Gisele Miranda Esteves","jobTitle":"Psicanalista","url":"{{ SITE_URL }}/giselesteves"}]}</script>
+{% endblock %}
+{% block corpo %}
+<section class="hero">
+  <div class="in">
+    <div>
+      <span class="etiqueta">Atendimento online · todo o Brasil</span>
+      <h1>Um lugar para falar do que se repete nas suas relações.</h1>
+      <p class="lead">Terapia online para adultos e casais, por videochamada, no seu tempo e a partir das suas palavras. Com Guilherme Esteves e Gisele Miranda Esteves.</p>
+      <div class="acoes"><a class="bt" href="/agendar">Ver horários livres</a><a class="bt claro" href="#profissionais">Conheça quem atende</a></div>
+    </div>
+    <div class="fotos"><img src="/static/img/guilherme-retrato.jpg" alt="Guilherme Esteves Sacramento, psicólogo" width="400" height="500"><img src="/static/img/gisele-retrato.jpg" alt="Gisele Miranda Esteves, psicanalista" width="400" height="500"></div>
+  </div>
+</section>
+
+<section class="secao branca" id="profissionais">
+  <div class="in">
+    <div class="titulo"><h2>Quem atende</h2><p>Cada profissional tem sua agenda e cuida dos próprios pacientes.</p></div>
+    <div class="grade g2">
+      {% for prof in profissionais %}
+      <div class="cartao prof">
+        <img src="/static/img/{{ 'guilherme' if prof.slug == 'guilhermesteves' else 'gisele' }}-retrato.jpg" alt="{{ prof.nome }}" width="150" height="188" loading="lazy">
+        <div>
+          <h3>{{ prof.nome }}</h3>
+          <p class="mudo">{{ prof.titulo }}{% if prof.registro %} · {{ prof.registro }}{% endif %}<br>{{ prof.publico }} · online</p>
+          <div class="acoes"><a class="bt peq" href="/{{ prof.slug }}">Conhecer o trabalho</a><a class="bt linha peq" href="https://wa.me/{{ prof.whatsapp }}">WhatsApp</a></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="secao creme">
+  <div class="in grade g2" style="align-items:center">
+    <div>
+      <h2>Como funciona</h2>
+      <ol class="passos">
+        <li><div><b>Crie sua conta</b><br>Com seu e-mail, em menos de um minuto.</div></li>
+        <li><div><b>Escolha um horário livre</b><br>Ele vira o seu horário fixo, semanal ou quinzenal.</div></li>
+        <li><div><b>Receba o link</b><br>O lembrete chega no WhatsApp um dia antes e 30 minutos antes, com o link da videochamada.</div></li>
+        <li><div><b>Entre na sessão</b><br>De um lugar reservado, pelo celular ou computador. Sessões de 50 minutos.</div></li>
+      </ol>
+    </div>
+    <img src="/static/img/casal-poltronas.jpg" alt="Guilherme e Gisele no consultório" width="700" height="450" loading="lazy" style="border-radius:18px">
+  </div>
+</section>
+
+<section class="secao branca">
+  <div class="in">
+    <div class="titulo"><h2>Programas entre as sessões</h2><p>Ferramentas discretas para você escrever, registrar e pensar sobre si. Não substituem a sessão: acompanham o caminho.</p></div>
+    <div class="grade g4">
+      {% for prog in PROGRAMAS %}
+      <a class="cartao" href="/programas/{{ prog.slug }}"><div class="icone">{{ icone(prog.icone) }}</div><h3>{{ prog.nome }}</h3><p class="mudo">{{ prog.resumo }}</p></a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if artigos %}
+<section class="secao creme">
+  <div class="in">
+    <div class="titulo"><h2>Da biblioteca</h2></div>
+    <div class="grade g3">
+      {% for a in artigos %}<a class="cartao" href="/biblioteca/{{ a.slug }}"><span class="selo">{{ a.tema }}</span><h3 style="margin-top:10px">{{ a.titulo }}</h3><p class="mudo">{{ a.resumo }}</p></a>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="faixa"><div class="in"><div><h2 style="margin:0">Quer conversar antes de agendar?</h2><p>Horários e valores pelo WhatsApp de cada profissional.</p></div>
+<div class="acoes"><a class="bt" href="https://wa.me/5531998008712">Falar com Guilherme</a><a class="bt claro" href="https://wa.me/5531971967177">Falar com Gisele</a></div></div></section>
+{% endblock %}

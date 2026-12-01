@@ -1,0 +1,15 @@
+{% extends "area.html" %}
+{% block titulo %}Novo paciente · Rede Nexo{% endblock %}
+{% block area %}
+<p><a href="/admin/pacientes">← Pacientes</a></p>
+<h1 style="font-size:30px">Novo paciente</h1>
+{% if erro %}<p class="aviso erro">{{ erro }}</p>{% endif %}
+<form class="cartao" method="post" style="max-width:620px"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="campo"><label for="nome">Nome completo</label><input id="nome" type="text" name="nome" value="{{ f.nome or '' }}" required></div>
+  <div class="campo"><label for="email">E-mail (para entrar no site)</label><input id="email" type="email" name="email" value="{{ f.email or '' }}"></div>
+  <div class="campo"><label for="whatsapp">WhatsApp</label><input id="whatsapp" type="tel" name="whatsapp" value="{{ f.whatsapp or '' }}"></div>
+  <div class="campo"><label for="cpf">CPF</label><input id="cpf" type="text" name="cpf" value="{{ f.cpf or '' }}"></div>
+  <button class="bt esc" type="submit">Cadastrar</button>
+  <p class="ajuda-campo" style="margin-top:10px">Depois de cadastrar, você pode marcar o horário fixo e gerar o link de primeiro acesso para o paciente criar a senha.</p>
+</form>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}{{ prog.nome }} · Rede Nexo{% endblock %}
+{% block descricao %}{{ prog.resumo }}{% endblock %}
+{% block corpo %}
+<section class="hero"><div class="in" style="grid-template-columns:1fr">
+  <div><span class="etiqueta">Programa da Rede Nexo</span><h1>{{ prog.nome }}</h1><p class="lead">{{ prog.resumo }}</p>
+  <div class="acoes"><a class="bt" href="/cadastro">Criar conta para usar</a><a class="bt claro" href="/entrar?proximo=/app/{{ prog.slug }}">Entrar</a></div></div>
+</div></section>
+<section class="secao branca"><div class="in grade g3">
+  <div class="cartao"><h3>Privado</h3><p class="mudo">O que você escreve fica só com você. Você decide, registro por registro, se quer compartilhar com seu/sua profissional.</p></div>
+  <div class="cartao"><h3>No seu ritmo</h3><p class="mudo">Sem metas obrigatórias, sem pontuação. Use quando fizer sentido.</p></div>
+  <div class="cartao"><h3>Junto com a terapia</h3><p class="mudo">Os programas ajudam a levar temas para a sessão. Não substituem o atendimento.</p></div>
+</div></section>
+{% endblock %}

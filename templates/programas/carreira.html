@@ -1,0 +1,29 @@
+{% extends "area.html" %}
+{% block titulo %}Orientação profissional · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Orientação profissional</h1><p>Um questionário de interesses e valores para pensar caminhos. Não é teste psicológico e não decide nada por você.</p></div>
+{% if resultado and not refazer %}<a class="bt linha" href="/app/carreira?refazer=1">Refazer</a>{% endif %}</div>
+{% if request.query_params.get('incompleto') %}<p class="aviso erro">Responda pelo menos metade das frases para ver o resultado.</p>{% endif %}
+{% if resultado and not refazer %}
+<div class="grade g2" style="align-items:start">
+  <div class="cartao"><h3>Seus interesses mais fortes</h3>
+  {% for (nome, desc, exemplos), pts in resultado.areas %}
+    <div style="margin:14px 0"><div style="display:flex;justify-content:space-between"><b>{{ nome }}</b><span class="mudo">{{ pts }}/16</span></div>
+    <div class="progresso"><i style="width:{{ (pts / 16 * 100) | round }}%"></i></div>
+    {% if loop.index <= 2 %}<p class="mudo" style="font-size:14.5px;margin-top:6px">{{ desc }} Caminhos para explorar: {{ exemplos | join(', ') }}.</p>{% endif %}</div>
+  {% endfor %}</div>
+  <div class="cartao"><h3>O que você mais valoriza</h3>
+    {% if resultado.valores %}<ul>{% for v in resultado.valores %}<li>{{ v }}</li>{% endfor %}</ul>{% else %}<p class="mudo">Você não marcou valores.</p>{% endif %}
+    <h3>Para levar adiante</h3><p class="mudo">Que trabalho combina seus dois interesses mais fortes com o que você valoriza? Converse com pessoas dessas áreas e, se quiser, leve o tema para a sessão.</p></div>
+</div>
+{% else %}
+<form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <p class="mudo">0 = nada a ver comigo · 4 = tudo a ver comigo</p>
+  {% for area, frase in perguntas %}<div class="questao"><span>{{ frase }}</span>{% set i = loop.index0 %}<div class="escala">{% for n in range(0,5) %}<label><input type="radio" name="q{{ i }}" value="{{ n }}"><span>{{ n }}</span></label>{% endfor %}</div></div>{% endfor %}
+  <h3 style="margin-top:22px">Escolha até 3 coisas que você mais valoriza no trabalho</h3>
+  <div class="emocoes">{% for v in valores %}<label><input type="checkbox" name="valores" value="{{ v }}"><span>{{ v }}</span></label>{% endfor %}</div>
+  <div style="margin-top:16px">{% include "programas/_privado.html" %}</div>
+  <button class="bt esc" type="submit">Ver meu resultado</button>
+</form>
+{% endif %}
+{% endblock %}

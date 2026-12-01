@@ -1,0 +1,12 @@
+{% extends "area.html" %}
+{% block titulo %}Habilidades emocionais · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Habilidades emocionais</h1><p>Trilhas curtas, com exercícios práticos. Cada lição tem também uma versão em linguagem direta, passo a passo.</p></div></div>
+<div class="grade g2">
+{% for slug, t in trilhas.items() %}
+<div class="cartao"><h3>{{ t.nome }}</h3><p class="mudo">{{ t.descricao }}</p>
+  <ul class="lista-limpa">{% for l in t.licoes %}<li><a href="/app/habilidades/{{ slug }}/{{ l.id }}">{{ loop.index }}. {{ l.titulo }}</a>{% if l.id in feitas %} <span class="selo realizada">feita</span>{% endif %}</li>{% endfor %}</ul>
+</div>
+{% endfor %}
+</div>
+{% endblock %}

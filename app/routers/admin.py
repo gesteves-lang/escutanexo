@@ -1,0 +1,474 @@
+"""Área interna de Guilherme e Gisele.
+
+Regra central: cada profissional vê e mexe só nos próprios pacientes, sessões e
+pagamentos. Os dois administram juntos a biblioteca e os programas.
+"""
+from __future__ import annotations
+
+import csv
+import io
+import json
+import re
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal, InvalidOperation
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
+from fastapi.responses import RedirectResponse, Response
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from app import google_agenda
+from app.agenda import (
+    DIAS_SEMANA,
+    DURACAO,
+    agora_utc,
+    combinar_local,
+    descrever_fixo,
+    encerrar_horario_fixo,
+    gerar_sessoes,
+    horario_esta_livre_para_fixo,
+    local,
+    utc,
+)
+from app.database import get_db
+from app.importacao import importar_doctoralia_csv, importar_theravus, ler_theravus
+from app.models import (
+    Artigo,
+    Disponibilidade,
+    EntradaDiario,
+    HorarioFixo,
+    MensagemEnviada,
+    Newsletter,
+    Pagamento,
+    Profissional,
+    RespostaPrograma,
+    Sessao,
+    Usuario,
+)
+from app.notificacoes import normalizar_whatsapp
+from app.routers.conta import EMAIL_RE, cpf_valido, criar_link_acesso
+from app.security import csrf_confere
+from app.web import exigir_admin, pagina, paciente_do_admin, registrar_acesso
+
+router = APIRouter(prefix="/admin")
+
+
+async def _form(request: Request):
+    form = await request.form()
+    if not csrf_confere(request, form.get("csrf")):
+        raise HTTPException(400, "O formulário expirou. Volte, recarregue e tente de novo.")
+    return form
+
+
+def _minhas_sessoes(db: Session, admin: Usuario, de: datetime, ate: datetime):
+    return db.scalars(select(Sessao).where(
+        Sessao.profissional_id == admin.profissional_id, Sessao.inicio >= de, Sessao.inicio < ate,
+        Sessao.status != "desmarcada").order_by(Sessao.inicio)).all()
+
+
+# --- Início -------------------------------------------------------------------
+
+@router.get("")
+def inicio(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    hoje = local(agora_utc()).date()
+    de = utc(combinar_local(hoje, time(0)))
+    sessoes = _minhas_sessoes(db, admin, de, de + timedelta(days=7))
+    hoje_lista = [s for s in sessoes if local(s.inicio).date() == hoje]
+    ativos = db.scalar(select(func.count(Usuario.id)).where(
+        Usuario.profissional_id == admin.profissional_id, Usuario.papel == "paciente", Usuario.situacao == "ativo"))
+    meus = select(Usuario.id).where(Usuario.profissional_id == admin.profissional_id)
+    alertas = db.scalars(select(EntradaDiario).where(EntradaDiario.usuario_id.in_(meus), EntradaDiario.alerta_risco.is_(True),
+                                                     EntradaDiario.criado_em > agora_utc() - timedelta(days=14))
+                         .order_by(EntradaDiario.criado_em.desc())).all()
+    compartilhados = db.scalars(select(EntradaDiario).where(EntradaDiario.usuario_id.in_(meus), EntradaDiario.compartilhar.is_(True))
+                                .order_by(EntradaDiario.criado_em.desc()).limit(5)).all()
+    inicio_mes = hoje.replace(day=1)
+    recebido_mes = db.scalar(select(func.coalesce(func.sum(Pagamento.valor), 0)).where(
+        Pagamento.profissional_id == admin.profissional_id, Pagamento.data >= inicio_mes))
+    return pagina(request, "admin/inicio.html", {
+        "hoje_lista": hoje_lista, "semana": sessoes, "ativos": ativos, "alertas": alertas,
+        "compartilhados": compartilhados, "recebido_mes": recebido_mes, "aba": "inicio",
+        "newsletter": db.scalar(select(func.count(Newsletter.id)).where(Newsletter.descadastrado_em.is_(None))),
+    })
+
+
+# --- Agenda --------------------------------------------------------------------
+
+@router.get("/agenda")
+def agenda(request: Request, inicio: str = "", db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    hoje = local(agora_utc()).date()
+    try:
+        base = date.fromisoformat(inicio) if inicio else hoje
+    except ValueError:
+        base = hoje
+    segunda = base - timedelta(days=base.weekday())
+    de = utc(combinar_local(segunda, time(0)))
+    sessoes = _minhas_sessoes(db, admin, de, de + timedelta(days=7))
+    dias = []
+    for n in range(6):
+        d = segunda + timedelta(days=n)
+        dias.append((d, [s for s in sessoes if local(s.inicio).date() == d]))
+    return pagina(request, "admin/agenda.html", {
+        "dias": dias, "segunda": segunda, "anterior": segunda - timedelta(days=7), "proxima": segunda + timedelta(days=7),
+        "hoje": hoje, "aba": "agenda"})
+
+
+@router.post("/sessoes/{sessao_id}")
+async def sessao_atualizar(sessao_id: int, request: Request, db: Session = Depends(get_db),
+                           admin: Usuario = Depends(exigir_admin)):
+    form = await _form(request)
+    s = db.get(Sessao, sessao_id)
+    if not s or s.profissional_id != admin.profissional_id:
+        raise HTTPException(404)
+    acao = form.get("acao")
+    if acao in ("realizada", "falta", "agendada"):
+        s.status = acao
+    elif acao == "desmarcar":
+        s.status = "desmarcada"
+        google_agenda.cancelar_evento(s)
+    elif acao == "remarcar":
+        try:
+            novo = datetime.fromisoformat(form.get("novo_inicio") or "").replace(tzinfo=None)
+        except ValueError:
+            raise HTTPException(400, "Data e hora inválidas.")
+        novo = utc(combinar_local(novo.date(), novo.time()))
+        google_agenda.cancelar_evento(s)
+        s.inicio, s.fim, s.horario_fixo_id = novo, novo + DURACAO, None
+        s.google_evento_id, s.lembrete_24h_em, s.lembrete_30min_em = "", None, None
+        google_agenda.criar_evento(s)
+    elif acao == "link":
+        s.link_meet = (form.get("link_meet") or "").strip()[:255]
+    registrar_acesso(db, request, admin, f"sessao_{acao}", f"sessao:{s.id}")
+    db.commit()
+    return RedirectResponse(form.get("voltar") or "/admin/agenda", status_code=303)
+
+
+# --- Pacientes ---------------------------------------------------------------
+
+@router.get("/pacientes")
+def pacientes(request: Request, q: str = "", situacao: str = "ativo", db: Session = Depends(get_db),
+              admin: Usuario = Depends(exigir_admin)):
+    consulta = select(Usuario).where(Usuario.papel == "paciente", Usuario.profissional_id == admin.profissional_id)
+    if situacao in ("ativo", "contato_antigo", "inativo"):
+        consulta = consulta.where(Usuario.situacao == situacao)
+    if q:
+        termo = f"%{q.strip()}%"
+        digitos = re.sub(r"\D", "", q)
+        filtros = [Usuario.nome.ilike(termo), Usuario.email.ilike(termo)]
+        if digitos:
+            filtros.append(Usuario.whatsapp.like(f"%{digitos}%"))
+        consulta = consulta.where(or_(*filtros))
+    lista = db.scalars(consulta.order_by(Usuario.nome).limit(500)).all()
+    fixos = {hf.paciente_id: descrever_fixo(hf) for hf in db.scalars(select(HorarioFixo).where(
+        HorarioFixo.profissional_id == admin.profissional_id, HorarioFixo.ativo.is_(True)))}
+    contagem = dict(db.execute(select(Usuario.situacao, func.count(Usuario.id)).where(
+        Usuario.papel == "paciente", Usuario.profissional_id == admin.profissional_id).group_by(Usuario.situacao)).all())
+    return pagina(request, "admin/pacientes.html", {"lista": lista, "fixos": fixos, "q": q, "situacao": situacao,
+                                                    "contagem": contagem, "aba": "pacientes"})
+
+
+@router.get("/pacientes/novo")
+def paciente_novo(request: Request, admin: Usuario = Depends(exigir_admin)):
+    return pagina(request, "admin/paciente_novo.html", {"aba": "pacientes", "f": {}})
+
+
+@router.post("/pacientes/novo")
+async def paciente_novo_salvar(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    form = await _form(request)
+    f = {k: (form.get(k) or "").strip() for k in ("nome", "email", "whatsapp", "cpf")}
+    f["email"] = f["email"].lower()
+    erro = None
+    if len(f["nome"]) < 3:
+        erro = "Informe o nome."
+    elif f["email"] and (not EMAIL_RE.fullmatch(f["email"]) or db.scalar(select(Usuario).where(Usuario.email == f["email"]))):
+        erro = "E-mail inválido ou já usado em outra conta."
+    elif f["cpf"] and not cpf_valido(f["cpf"]):
+        erro = "CPF inválido."
+    if erro:
+        return pagina(request, "admin/paciente_novo.html", {"aba": "pacientes", "f": f, "erro": erro}, status_code=400)
+    p = Usuario(nome=f["nome"], email=f["email"] or None, whatsapp=normalizar_whatsapp(f["whatsapp"]),
+                cpf=re.sub(r"\D", "", f["cpf"]), profissional_id=admin.profissional_id, origem="admin")
+    db.add(p)
+    registrar_acesso(db, request, admin, "paciente_criado", p.nome)
+    db.commit()
+    return RedirectResponse(f"/admin/pacientes/{p.id}?novo=1", status_code=303)
+
+
+@router.get("/pacientes/{paciente_id}")
+def paciente(paciente_id: int, request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    p = paciente_do_admin(db, admin, paciente_id)
+    fixos = db.scalars(select(HorarioFixo).where(HorarioFixo.paciente_id == p.id, HorarioFixo.ativo.is_(True))).all()
+    futuras = db.scalars(select(Sessao).where(Sessao.paciente_id == p.id, Sessao.inicio >= agora_utc(),
+                                              Sessao.status == "agendada").order_by(Sessao.inicio).limit(8)).all()
+    passadas = db.scalars(select(Sessao).where(Sessao.paciente_id == p.id, Sessao.inicio < agora_utc())
+                          .order_by(Sessao.inicio.desc()).limit(12)).all()
+    pagamentos = db.scalars(select(Pagamento).where(Pagamento.paciente_id == p.id).order_by(Pagamento.data.desc()).limit(12)).all()
+    diario = db.scalars(select(EntradaDiario).where(EntradaDiario.usuario_id == p.id, EntradaDiario.compartilhar.is_(True))
+                        .order_by(EntradaDiario.criado_em.desc()).limit(20)).all()
+    alertas = db.scalars(select(EntradaDiario).where(EntradaDiario.usuario_id == p.id, EntradaDiario.alerta_risco.is_(True),
+                                                     EntradaDiario.compartilhar.is_(False)).order_by(EntradaDiario.criado_em.desc()).limit(5)).all()
+    respostas = [(r, json.loads(r.dados)) for r in db.scalars(
+        select(RespostaPrograma).where(RespostaPrograma.usuario_id == p.id, RespostaPrograma.compartilhar.is_(True))
+        .order_by(RespostaPrograma.criado_em.desc()).limit(20))]
+    registrar_acesso(db, request, admin, "paciente_visto", f"usuario:{p.id}")
+    db.commit()
+    return pagina(request, "admin/paciente.html", {
+        "p": p, "fixos": [(f, descrever_fixo(f)) for f in fixos], "futuras": futuras, "passadas": passadas,
+        "pagamentos": pagamentos, "diario": diario, "alertas": alertas, "respostas": respostas,
+        "dias_semana": DIAS_SEMANA, "link": request.query_params.get("link"), "aba": "pacientes",
+        "hoje": local(agora_utc()).date()})
+
+
+@router.post("/pacientes/{paciente_id}")
+async def paciente_acao(paciente_id: int, request: Request, db: Session = Depends(get_db),
+                        admin: Usuario = Depends(exigir_admin)):
+    form = await _form(request)
+    p = paciente_do_admin(db, admin, paciente_id)
+    acao = form.get("acao")
+    destino = f"/admin/pacientes/{p.id}"
+    if acao == "dados":
+        email = (form.get("email") or "").strip().lower() or None
+        if email and (not EMAIL_RE.fullmatch(email) or db.scalar(select(Usuario).where(Usuario.email == email, Usuario.id != p.id))):
+            raise HTTPException(400, "E-mail inválido ou já usado em outra conta.")
+        cpf = re.sub(r"\D", "", form.get("cpf") or "")
+        if cpf and not cpf_valido(cpf):
+            raise HTTPException(400, "CPF inválido.")
+        p.nome = (form.get("nome") or p.nome).strip()[:160]
+        p.email, p.cpf = email, cpf
+        p.whatsapp = normalizar_whatsapp(form.get("whatsapp") or "")
+        p.situacao = form.get("situacao") if form.get("situacao") in ("ativo", "contato_antigo", "inativo") else p.situacao
+        p.observacao_admin = (form.get("observacao_admin") or "")[:1000]
+        p.aceita_whatsapp = bool(form.get("aceita_whatsapp"))
+    elif acao == "fixo":
+        try:
+            dia = date.fromisoformat(form.get("data_inicio") or "")
+            hora = time.fromisoformat(form.get("hora") or "")
+            freq = int(form.get("frequencia") or 7)
+        except ValueError:
+            raise HTTPException(400, "Preencha a data e a hora.")
+        if freq not in (7, 14):
+            raise HTTPException(400, "Frequência inválida.")
+        prof = db.get(Profissional, admin.profissional_id)
+        inicio = combinar_local(dia, hora)
+        if not form.get("forcar") and not horario_esta_livre_para_fixo(db, prof, inicio, freq):
+            raise HTTPException(400, "Esse horário conflita com outro paciente ou está fora do seu horário de atendimento. "
+                                     "Para casal ou exceção, marque 'marcar mesmo assim'.")
+        for antigo in db.scalars(select(HorarioFixo).where(HorarioFixo.paciente_id == p.id, HorarioFixo.ativo.is_(True))):
+            encerrar_horario_fixo(db, antigo)
+        hf = HorarioFixo(paciente_id=p.id, profissional_id=prof.id, dia_semana=dia.weekday(), hora=hora,
+                         frequencia_dias=freq, data_inicio=dia)
+        db.add(hf)
+        db.flush()
+        gerar_sessoes(db, hf, origem="admin")
+        p.situacao = "ativo"
+    elif acao == "encerrar_fixo":
+        hf = db.get(HorarioFixo, int(form.get("fixo_id") or 0))
+        if not hf or hf.paciente_id != p.id:
+            raise HTTPException(404)
+        encerrar_horario_fixo(db, hf)
+    elif acao == "avulsa":
+        try:
+            quando = datetime.fromisoformat(form.get("quando") or "")
+        except ValueError:
+            raise HTTPException(400, "Data e hora inválidas.")
+        inicio = utc(combinar_local(quando.date(), quando.time()))
+        db.add(Sessao(paciente_id=p.id, profissional_id=admin.profissional_id, inicio=inicio, fim=inicio + DURACAO,
+                      origem="admin"))
+    elif acao == "pagamento":
+        try:
+            valor = Decimal((form.get("valor") or "0").replace(".", "").replace(",", "."))
+            dia = date.fromisoformat(form.get("data") or "")
+        except (InvalidOperation, ValueError):
+            raise HTTPException(400, "Valor ou data inválidos.")
+        db.add(Pagamento(paciente_id=p.id, profissional_id=admin.profissional_id, data=dia, valor=valor,
+                         forma=(form.get("forma") or "pix")[:30], referencia=(form.get("referencia") or "")[:160],
+                         nota_fiscal_emitida=bool(form.get("nf"))))
+    elif acao == "link":
+        link = criar_link_acesso(db, p, "senha", horas=72)
+        registrar_acesso(db, request, admin, "link_acesso", f"usuario:{p.id}")
+        db.commit()
+        return RedirectResponse(f"{destino}?link={quote(link)}#acesso", status_code=303)
+    registrar_acesso(db, request, admin, f"paciente_{acao}", f"usuario:{p.id}")
+    db.commit()
+    return RedirectResponse(destino + "?ok=" + (acao or ""), status_code=303)
+
+
+# --- Pagamentos ----------------------------------------------------------------
+
+@router.get("/pagamentos")
+def pagamentos(request: Request, mes: str = "", db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    hoje = local(agora_utc()).date()
+    try:
+        ano, m = (int(x) for x in mes.split("-")) if mes else (hoje.year, hoje.month)
+        inicio = date(ano, m, 1)
+    except ValueError:
+        inicio = hoje.replace(day=1)
+    fim = (inicio + timedelta(days=32)).replace(day=1)
+    lista = db.scalars(select(Pagamento).where(Pagamento.profissional_id == admin.profissional_id,
+                                               Pagamento.data >= inicio, Pagamento.data < fim)
+                       .order_by(Pagamento.data.desc())).all()
+    total = sum((x.valor for x in lista), Decimal(0))
+    sem_nf = [x for x in lista if not x.nota_fiscal_emitida]
+    anterior = (inicio - timedelta(days=1)).replace(day=1)
+    return pagina(request, "admin/pagamentos.html", {"lista": lista, "total": total, "inicio": inicio, "sem_nf": len(sem_nf),
+                                                     "anterior": anterior, "proximo": fim, "aba": "pagamentos"})
+
+
+@router.post("/pagamentos/{pagamento_id}")
+async def pagamento_nf(pagamento_id: int, request: Request, db: Session = Depends(get_db),
+                       admin: Usuario = Depends(exigir_admin)):
+    form = await _form(request)
+    pg = db.get(Pagamento, pagamento_id)
+    if not pg or pg.profissional_id != admin.profissional_id:
+        raise HTTPException(404)
+    if form.get("acao") == "excluir":
+        db.delete(pg)
+    else:
+        pg.nota_fiscal_emitida = not pg.nota_fiscal_emitida
+    db.commit()
+    return RedirectResponse(form.get("voltar") or "/admin/pagamentos", status_code=303)
+
+
+# --- Newsletter ----------------------------------------------------------------
+
+@router.get("/newsletter")
+def newsletter(request: Request, formato: str = "", db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    lista = db.scalars(select(Newsletter).where(Newsletter.descadastrado_em.is_(None)).order_by(Newsletter.criado_em.desc())).all()
+    if formato == "csv":
+        saida = io.StringIO()
+        w = csv.writer(saida)
+        w.writerow(["email", "nome", "origem", "cadastrado_em"])
+        for n in lista:
+            w.writerow([n.email, n.nome, n.origem, local(n.criado_em).strftime("%d/%m/%Y %H:%M")])
+        return Response(saida.getvalue(), media_type="text/csv",
+                        headers={"Content-Disposition": "attachment; filename=newsletter-rede-nexo.csv"})
+    return pagina(request, "admin/newsletter.html", {"lista": lista, "aba": "newsletter"})
+
+
+# --- Biblioteca ----------------------------------------------------------------
+
+def _slugificar(texto: str) -> str:
+    import unicodedata
+
+    t = unicodedata.normalize("NFD", texto.lower())
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")[:150] or "texto"
+
+
+@router.get("/biblioteca")
+def biblioteca(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    lista = db.scalars(select(Artigo).order_by(Artigo.criado_em.desc())).all()
+    return pagina(request, "admin/biblioteca.html", {"lista": lista, "aba": "biblioteca"})
+
+
+@router.get("/biblioteca/{artigo_id}")
+def biblioteca_editar(artigo_id: str, request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    a = None if artigo_id == "novo" else db.get(Artigo, int(artigo_id) if artigo_id.isdigit() else 0)
+    if artigo_id != "novo" and not a:
+        raise HTTPException(404)
+    return pagina(request, "admin/biblioteca_editar.html", {"a": a, "aba": "biblioteca"})
+
+
+@router.post("/biblioteca/{artigo_id}")
+async def biblioteca_salvar(artigo_id: str, request: Request, db: Session = Depends(get_db),
+                            admin: Usuario = Depends(exigir_admin)):
+    form = await _form(request)
+    a = Artigo(autor_id=admin.profissional_id, slug="", titulo="", corpo="") if artigo_id == "novo" else db.get(
+        Artigo, int(artigo_id) if artigo_id.isdigit() else 0)
+    if not a:
+        raise HTTPException(404)
+    if form.get("acao") == "excluir" and a.id:
+        db.delete(a)
+        db.commit()
+        return RedirectResponse("/admin/biblioteca", status_code=303)
+    a.titulo = (form.get("titulo") or "").strip()[:200]
+    a.resumo = (form.get("resumo") or "").strip()[:300]
+    a.corpo = (form.get("corpo") or "").strip()
+    a.tema = _slugificar(form.get("tema") or "geral")[:40]
+    a.publico = bool(form.get("publico"))
+    a.publicado = bool(form.get("publicado"))
+    if not a.titulo or not a.corpo:
+        raise HTTPException(400, "Título e texto são obrigatórios.")
+    if not a.slug:
+        base = _slugificar(a.titulo)
+        slug, n = base, 2
+        while db.scalar(select(Artigo).where(Artigo.slug == slug)):
+            slug, n = f"{base}-{n}", n + 1
+        a.slug = slug
+        db.add(a)
+    db.commit()
+    return RedirectResponse("/admin/biblioteca?ok=1", status_code=303)
+
+
+# --- Importar ------------------------------------------------------------------
+
+@router.get("/importar")
+def importar(request: Request, admin: Usuario = Depends(exigir_admin)):
+    return pagina(request, "admin/importar.html", {"aba": "importar"})
+
+
+@router.post("/importar")
+async def importar_enviar(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    form = await _form(request)
+    arquivo: UploadFile | None = form.get("arquivo")
+    tipo = form.get("tipo")
+    if not arquivo or not getattr(arquivo, "filename", ""):
+        return pagina(request, "admin/importar.html", {"aba": "importar", "erro": "Escolha o arquivo."}, status_code=400)
+    conteudo = await arquivo.read()
+    if len(conteudo) > 50 * 1024 * 1024:
+        return pagina(request, "admin/importar.html", {"aba": "importar", "erro": "Arquivo maior que 50 MB."}, status_code=400)
+    prof = db.get(Profissional, admin.profissional_id)
+    try:
+        if tipo == "theravus":
+            rel = importar_theravus(db, ler_theravus(conteudo), prof)
+        elif tipo == "doctoralia":
+            rel = importar_doctoralia_csv(db, conteudo, prof)
+        else:
+            raise ValueError("Escolha a origem do arquivo.")
+    except (ValueError, KeyError, json.JSONDecodeError) as erro:
+        db.rollback()
+        return pagina(request, "admin/importar.html", {"aba": "importar", "erro": f"Não consegui ler o arquivo: {erro}"},
+                      status_code=400)
+    registrar_acesso(db, request, admin, f"importacao_{tipo}", arquivo.filename[:100])
+    db.commit()
+    return pagina(request, "admin/importar.html", {"aba": "importar", "rel": rel, "tipo": tipo})
+
+
+# --- Horários de atendimento e mensagens --------------------------------------
+
+@router.get("/horarios")
+def horarios(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    prof = db.get(Profissional, admin.profissional_id)
+    por_dia = {d.dia_semana: d for d in prof.disponibilidades}
+    return pagina(request, "admin/horarios.html", {"prof": prof, "por_dia": por_dia, "dias": DIAS_SEMANA, "aba": "horarios"})
+
+
+@router.post("/horarios")
+async def horarios_salvar(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    form = await _form(request)
+    prof = db.get(Profissional, admin.profissional_id)
+    novas = []
+    for d in range(7):
+        if form.get(f"ativo{d}"):
+            try:
+                ini, fim = time.fromisoformat(form.get(f"inicio{d}") or ""), time.fromisoformat(form.get(f"fim{d}") or "")
+            except ValueError:
+                raise HTTPException(400, f"Horário inválido na {DIAS_SEMANA[d]}.")
+            if fim <= ini:
+                raise HTTPException(400, f"Na {DIAS_SEMANA[d]}, o fim precisa ser depois do início.")
+            novas.append(Disponibilidade(dia_semana=d, inicio=ini, fim=fim))
+    prof.disponibilidades.clear()
+    prof.disponibilidades.extend(novas)
+    prof.google_agenda_id = (form.get("google_agenda_id") or "").strip()[:255]
+    db.commit()
+    return RedirectResponse("/admin/horarios?ok=1", status_code=303)
+
+
+@router.get("/mensagens")
+def mensagens(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    meus = select(Usuario.id).where(Usuario.profissional_id == admin.profissional_id)
+    lista = db.scalars(select(MensagemEnviada).where(MensagemEnviada.usuario_id.in_(meus))
+                       .order_by(MensagemEnviada.criado_em.desc()).limit(200)).all()
+    nomes = {u.id: u.nome for u in db.scalars(select(Usuario).where(Usuario.id.in_({m.usuario_id for m in lista})))}
+    return pagina(request, "admin/mensagens.html", {"lista": lista, "nomes": nomes, "aba": "mensagens"})

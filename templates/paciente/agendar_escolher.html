@@ -1,0 +1,8 @@
+{% extends "area.html" %}
+{% block titulo %}Agendar · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Com quem você quer ser atendido(a)?</h1><p>Depois você escolhe o dia e a hora.</p></div></div>
+<div class="grade g2">{% for p in profissionais %}
+<a class="cartao prof" href="/agendar/{{ p.slug }}"><img src="/static/img/{{ 'guilherme' if p.slug == 'guilhermesteves' else 'gisele' }}-retrato.jpg" alt="" width="150" height="188">
+<div><h3>{{ p.nome }}</h3><p class="mudo">{{ p.titulo }}{% if p.registro %} · {{ p.registro }}{% endif %}<br>{{ p.publico }}</p><span class="bt peq">Ver horários</span></div></a>{% endfor %}</div>
+{% endblock %}

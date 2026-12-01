@@ -1,0 +1,129 @@
+"""Páginas abertas a qualquer visitante."""
+from __future__ import annotations
+
+import re
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import PlainTextResponse, RedirectResponse, Response
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import config
+from app.conteudo import PROGRAMAS, PROGRAMAS_POR_SLUG
+from app.database import get_db
+from app.models import Artigo, Newsletter, Profissional, Usuario
+from app.security import csrf_confere, ip_do_pedido, limite_formularios
+from app.web import pagina, profissionais, usuario_atual
+
+router = APIRouter()
+
+
+@router.get("/")
+def inicio(request: Request, db: Session = Depends(get_db), usuario: Usuario | None = Depends(usuario_atual)):
+    artigos = db.scalars(select(Artigo).where(Artigo.publicado.is_(True), Artigo.publico.is_(True))
+                         .order_by(Artigo.criado_em.desc()).limit(3)).all()
+    return pagina(request, "publico/inicio.html", {"profissionais": profissionais(db), "artigos": artigos})
+
+
+@router.get("/guilhermesteves")
+@router.get("/giselesteves")
+def perfil(request: Request, db: Session = Depends(get_db), usuario: Usuario | None = Depends(usuario_atual)):
+    slug = request.url.path.strip("/")
+    prof = db.scalar(select(Profissional).where(Profissional.slug == slug))
+    if not prof:
+        raise HTTPException(404)
+    artigos = db.scalars(select(Artigo).where(Artigo.autor_id == prof.id, Artigo.publicado.is_(True),
+                                              Artigo.publico.is_(True)).order_by(Artigo.criado_em.desc()).limit(4)).all()
+    return pagina(request, f"publico/perfil_{slug}.html", {"prof": prof, "artigos": artigos})
+
+
+@router.get("/programas")
+def programas_vitrine(request: Request, usuario: Usuario | None = Depends(usuario_atual)):
+    return pagina(request, "publico/programas.html", {"programas": PROGRAMAS})
+
+
+@router.get("/programas/{slug}")
+def programa_vitrine(slug: str, request: Request, usuario: Usuario | None = Depends(usuario_atual)):
+    prog = PROGRAMAS_POR_SLUG.get(slug)
+    if not prog:
+        raise HTTPException(404)
+    if usuario:
+        return RedirectResponse(f"/app/{slug}", status_code=303)
+    return pagina(request, "publico/programa.html", {"prog": prog})
+
+
+@router.get("/biblioteca")
+def biblioteca(request: Request, tema: str = "", db: Session = Depends(get_db),
+               usuario: Usuario | None = Depends(usuario_atual)):
+    q = select(Artigo).where(Artigo.publicado.is_(True))
+    if not usuario:
+        q = q.where(Artigo.publico.is_(True))
+    if tema:
+        q = q.where(Artigo.tema == tema)
+    artigos = db.scalars(q.order_by(Artigo.criado_em.desc())).all()
+    temas = sorted({a.tema for a in db.scalars(select(Artigo).where(Artigo.publicado.is_(True)))})
+    return pagina(request, "publico/biblioteca.html", {"artigos": artigos, "temas": temas, "tema": tema})
+
+
+@router.get("/biblioteca/{slug}")
+def artigo(slug: str, request: Request, db: Session = Depends(get_db),
+           usuario: Usuario | None = Depends(usuario_atual)):
+    a = db.scalar(select(Artigo).where(Artigo.slug == slug, Artigo.publicado.is_(True)))
+    if not a or (not a.publico and not usuario):
+        raise HTTPException(404)
+    return pagina(request, "publico/artigo.html", {"artigo": a})
+
+
+@router.post("/newsletter")
+async def newsletter(request: Request, db: Session = Depends(get_db),
+                     usuario: Usuario | None = Depends(usuario_atual)):
+    form = await request.form()
+    destino = form.get("voltar") or "/"
+    if not destino.startswith("/"):
+        destino = "/"
+    if form.get("site"):  # campo-isca contra robôs
+        return RedirectResponse(destino, status_code=303)
+    if not csrf_confere(request, form.get("csrf")) or not limite_formularios.permitido("nl:" + ip_do_pedido(request)):
+        return RedirectResponse(destino + "?news=erro#newsletter", status_code=303)
+    email = (form.get("email") or "").strip().lower()
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or not form.get("consentimento"):
+        return RedirectResponse(destino + "?news=invalido#newsletter", status_code=303)
+    existente = db.scalar(select(Newsletter).where(Newsletter.email == email))
+    if existente:
+        existente.descadastrado_em = None
+    else:
+        db.add(Newsletter(email=email, nome=(form.get("nome") or "").strip()[:160], origem=destino[:60]))
+    db.commit()
+    return RedirectResponse(destino + "?news=ok#newsletter", status_code=303)
+
+
+@router.get("/privacidade")
+def privacidade(request: Request, usuario: Usuario | None = Depends(usuario_atual)):
+    return pagina(request, "publico/privacidade.html")
+
+
+@router.get("/termos")
+def termos(request: Request, usuario: Usuario | None = Depends(usuario_atual)):
+    return pagina(request, "publico/termos.html")
+
+
+@router.get("/robots.txt", response_class=PlainTextResponse)
+def robots():
+    return ("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /app\nDisallow: /painel\nDisallow: /conta\n"
+            f"Disallow: /acesso\nSitemap: {config.SITE_URL}/sitemap.xml\n")
+
+
+@router.get("/sitemap.xml")
+def sitemap(db: Session = Depends(get_db)):
+    urls = ["/", "/guilhermesteves", "/giselesteves", "/programas", "/biblioteca", "/privacidade", "/termos"]
+    urls += [f"/programas/{p['slug']}" for p in PROGRAMAS]
+    urls += [f"/biblioteca/{a.slug}" for a in db.scalars(
+        select(Artigo).where(Artigo.publicado.is_(True), Artigo.publico.is_(True)))]
+    corpo = "".join(f"<url><loc>{config.SITE_URL}{u}</loc></url>" for u in urls)
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{corpo}</urlset>'
+    return Response(xml, media_type="application/xml")
+
+
+@router.get("/saude", response_class=PlainTextResponse)
+def saude():
+    return "ok"

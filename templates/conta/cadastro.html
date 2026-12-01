@@ -1,0 +1,29 @@
+{% extends "conta/_caixa.html" %}
+{% block titulo %}Criar conta · Rede Nexo{% endblock %}
+{% block caixa %}
+<h1 style="font-size:30px">Criar conta</h1>
+<p class="mudo">Com a conta você agenda seu horário e usa os programas. Leva menos de um minuto.</p>
+{% if erro %}<p class="aviso erro">{{ erro }}</p>{% endif %}
+<form method="post" action="/cadastro">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input class="isca" type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <div class="campo"><label for="nome">Nome completo</label><input id="nome" type="text" name="nome" value="{{ f.nome or '' }}" autocomplete="name" required></div>
+  <div class="campo"><label for="email">E-mail</label><input id="email" type="email" name="email" value="{{ f.email or '' }}" autocomplete="email" required>
+    <p class="ajuda-campo">É com ele que você entra no site.</p></div>
+  <div class="campo"><label for="whatsapp">WhatsApp com DDD</label><input id="whatsapp" type="tel" name="whatsapp" value="{{ f.whatsapp or '' }}" placeholder="(31) 99999-9999" autocomplete="tel" required>
+    <p class="ajuda-campo">Os lembretes das sessões chegam por aqui.</p></div>
+  <div class="campo"><label for="cpf">CPF <span class="mudo">(pode preencher depois)</span></label><input id="cpf" type="text" name="cpf" value="{{ f.cpf or '' }}" inputmode="numeric" placeholder="000.000.000-00">
+    <p class="ajuda-campo">Usado só para a nota fiscal. É pedido na hora de agendar.</p></div>
+  <div class="campo"><label for="profissional">Com quem você quer ser atendido(a)?</label>
+    <select id="profissional" name="profissional"><option value="">Ainda não sei</option>
+      {% for p in profissionais %}<option value="{{ p.slug }}" {% if f.profissional == p.slug %}selected{% endif %}>{{ p.nome }} · {{ p.publico }}</option>{% endfor %}</select></div>
+  <div class="campo"><label for="senha">Crie uma senha</label><input id="senha" type="password" name="senha" autocomplete="new-password" minlength="8" required>
+    <p class="ajuda-campo">Pelo menos 8 caracteres, com letras e números.</p></div>
+  <div class="campo"><label for="confirmar">Repita a senha</label><input id="confirmar" type="password" name="confirmar" autocomplete="new-password" required></div>
+  <label class="check"><input type="checkbox" name="maior_idade" required> Tenho 18 anos ou mais.</label>
+  <label class="check"><input type="checkbox" name="termos" required> Li e concordo com os <a href="/termos" target="_blank">termos de uso</a> e a <a href="/privacidade" target="_blank">política de privacidade</a>, inclusive sobre o tratamento de dados de saúde nos programas.</label>
+  <label class="check"><input type="checkbox" name="novidades"> Quero receber textos novos por e-mail (opcional).</label>
+  <button class="bt esc" type="submit" style="width:100%">Criar minha conta</button>
+</form>
+<p class="mudo" style="margin-top:14px">Já tem conta? <a href="/entrar">Entrar</a></p>
+{% endblock %}

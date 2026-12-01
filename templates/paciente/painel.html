@@ -1,0 +1,28 @@
+{% extends "area.html" %}
+{% block titulo %}Minha área · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Olá, {{ usuario.primeiro_nome }}!</h1><p>Que bom ter você por aqui.</p></div>
+<a class="bt" href="/app/checkin">Fazer check-in de hoje</a></div>
+{% if request.query_params.get('bemvindo') %}<p class="aviso ok">Conta criada. O próximo passo é escolher o seu horário em <a href="/agendar">Agendar</a>.</p>{% endif %}
+{% if request.query_params.get('senha') %}<p class="aviso ok">Senha criada. Bem-vindo(a)!</p>{% endif %}
+<div class="grade g2">
+  <div class="cartao">
+    <h3>Próximas sessões</h3>
+    {% if proximas %}<ul class="lista-limpa">{% for s in proximas %}
+      <li><b>{{ s.inicio | data('longa') }}, {{ s.inicio | hora }}</b><br><span class="mudo">com {{ s.profissional.nome_curto }}{% if s.link_meet %} · <a href="{{ s.link_meet }}">link da videochamada</a>{% endif %}</span></li>{% endfor %}</ul>
+    {% else %}<p class="mudo">Você ainda não tem sessões marcadas.</p><a class="bt" href="/agendar">Escolher meu horário</a>{% endif %}
+    {% for f, texto in fixos %}<p class="aviso info" style="margin:14px 0 0">Seu horário fixo: <b>{{ texto }}</b></p>{% endfor %}
+  </div>
+  <div class="cartao">
+    <h3>Como você tem se sentido</h3>
+    {% if checkins %}
+      <div class="barras" aria-label="Intensidade das emoções nos últimos registros">{% for c in checkins %}
+        <div style="height:{{ c.intensidade * 20 }}%;background:{{ EMOCOES_POR_SLUG[c.emocao][2] }}" title="{{ EMOCOES_POR_SLUG[c.emocao][1] }}"><span>{{ c.criado_em | data('dia_mes') }}</span></div>{% endfor %}</div>
+      <p class="mudo" style="margin-top:30px">Último registro: {{ EMOCOES_POR_SLUG[checkins[-1].emocao][1] }}.</p>
+    {% else %}<p class="mudo">Faça seu primeiro check-in: leva 30 segundos.</p>{% endif %}
+    <p><a href="/app/checkin">Abrir o check-in</a> · <a href="/app/meescuto">Escrever no diário</a>{% if n_diario %} ({{ n_diario }} registro{{ 's' if n_diario != 1 }}){% endif %}</p>
+  </div>
+</div>
+<h2 style="margin-top:34px">Programas</h2>
+<div class="grade g3">{% for prog in PROGRAMAS %}<a class="cartao" href="/app/{{ prog.slug }}"><div class="icone">{{ icone(prog.icone) }}</div><h3>{{ prog.nome }}</h3><p class="mudo">{{ prog.resumo }}</p></a>{% endfor %}</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env
+*.db
+*.sqlite3
+.pytest_cache/
+/data/
+/dados-pacientes/
+*.zip
+*.csv
+!tests/fixtures/*.csv
+screenshots/

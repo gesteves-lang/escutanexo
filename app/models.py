@@ -1,0 +1,317 @@
+"""Tabelas do banco de dados.
+
+Regras importantes já embutidas aqui:
+- Cada paciente pertence a um(a) profissional responsável. Guilherme vê só os
+  pacientes dele; Gisele vê só os dela.
+- Prontuário clínico NÃO fica no site (decisão de 30/11/2026).
+- O que o paciente escreve nos programas é privado; só aparece para o(a)
+  profissional quando o paciente marca "compartilhar".
+"""
+from __future__ import annotations
+
+from datetime import date, datetime, time, timezone
+
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    Time,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+
+def agora() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Profissional(Base):
+    __tablename__ = "profissionais"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(60), unique=True)
+    nome: Mapped[str] = mapped_column(String(120))
+    nome_curto: Mapped[str] = mapped_column(String(60))
+    titulo: Mapped[str] = mapped_column(String(160))
+    registro: Mapped[str] = mapped_column(String(60), default="")  # ex.: CRP 04/40972
+    whatsapp: Mapped[str] = mapped_column(String(20), default="")
+    email: Mapped[str] = mapped_column(String(255), default="")
+    publico: Mapped[str] = mapped_column(String(160), default="")  # "adultos e casais"
+    cor: Mapped[str] = mapped_column(String(9), default="#0a3d4a")
+    google_agenda_id: Mapped[str] = mapped_column(String(255), default="")
+    ativo: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    disponibilidades: Mapped[list["Disponibilidade"]] = relationship(
+        back_populates="profissional", cascade="all, delete-orphan"
+    )
+
+
+class Disponibilidade(Base):
+    """Janela semanal de atendimento. dia_semana: 0=segunda ... 6=domingo."""
+
+    __tablename__ = "disponibilidades"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profissional_id: Mapped[int] = mapped_column(ForeignKey("profissionais.id"))
+    dia_semana: Mapped[int] = mapped_column(Integer)
+    inicio: Mapped[time] = mapped_column(Time)
+    fim: Mapped[time] = mapped_column(Time)  # horário em que a última sessão precisa terminar
+
+    profissional: Mapped[Profissional] = relationship(back_populates="disponibilidades")
+
+
+class Usuario(Base):
+    __tablename__ = "usuarios"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column(String(160))
+    email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, nullable=True)
+    senha_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    papel: Mapped[str] = mapped_column(String(20), default="paciente")  # paciente | admin
+    # admin: qual profissional ele(a) é. paciente: quem é o(a) profissional responsável.
+    profissional_id: Mapped[int | None] = mapped_column(ForeignKey("profissionais.id"), nullable=True)
+    whatsapp: Mapped[str] = mapped_column(String(20), default="")
+    cpf: Mapped[str] = mapped_column(String(14), default="")
+    nascimento: Mapped[date | None] = mapped_column(Date, nullable=True)
+    situacao: Mapped[str] = mapped_column(String(20), default="ativo")  # ativo | contato_antigo | inativo
+    origem: Mapped[str] = mapped_column(String(20), default="cadastro")  # cadastro | theravus | doctoralia | admin
+    origem_id: Mapped[str] = mapped_column(String(80), default="", index=True)
+    aceitou_termos_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    aceita_novidades: Mapped[bool] = mapped_column(Boolean, default=False)
+    aceita_whatsapp: Mapped[bool] = mapped_column(Boolean, default=True)
+    avaliacao_pedida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    observacao_admin: Mapped[str] = mapped_column(Text, default="")  # só administrativa, nunca clínica
+    ativo: Mapped[bool] = mapped_column(Boolean, default=True)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
+    ultimo_acesso_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    profissional: Mapped[Profissional | None] = relationship()
+
+    @property
+    def eh_admin(self) -> bool:
+        return self.papel == "admin"
+
+    @property
+    def primeiro_nome(self) -> str:
+        return (self.nome or "").split(" ")[0]
+
+
+class TokenAcesso(Base):
+    """Links de uso único: recuperar senha, primeiro acesso e entrar por e-mail."""
+
+    __tablename__ = "tokens_acesso"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
+    token_hash: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    finalidade: Mapped[str] = mapped_column(String(20))  # senha | entrar
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    usado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class HorarioFixo(Base):
+    """Horário fixo semanal ou quinzenal de um paciente."""
+
+    __tablename__ = "horarios_fixos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    paciente_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
+    profissional_id: Mapped[int] = mapped_column(ForeignKey("profissionais.id"))
+    dia_semana: Mapped[int] = mapped_column(Integer)
+    hora: Mapped[time] = mapped_column(Time)
+    frequencia_dias: Mapped[int] = mapped_column(Integer, default=7)  # 7 semanal, 14 quinzenal
+    data_inicio: Mapped[date] = mapped_column(Date)
+    ativo: Mapped[bool] = mapped_column(Boolean, default=True)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
+
+    paciente: Mapped[Usuario] = relationship()
+    profissional: Mapped[Profissional] = relationship()
+
+
+class Sessao(Base):
+    __tablename__ = "sessoes"
+    __table_args__ = (UniqueConstraint("profissional_id", "inicio", "paciente_id", name="uq_sessao"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    paciente_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    profissional_id: Mapped[int] = mapped_column(ForeignKey("profissionais.id"), index=True)
+    horario_fixo_id: Mapped[int | None] = mapped_column(ForeignKey("horarios_fixos.id"), nullable=True)
+    inicio: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    fim: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(20), default="agendada")  # agendada | realizada | falta | desmarcada
+    link_meet: Mapped[str] = mapped_column(String(255), default="")
+    google_evento_id: Mapped[str] = mapped_column(String(255), default="")
+    lembrete_24h_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    lembrete_30min_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    origem: Mapped[str] = mapped_column(String(20), default="site")
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
+
+    paciente: Mapped[Usuario] = relationship()
+    profissional: Mapped[Profissional] = relationship()
+
+
+class Pagamento(Base):
+    """Controle financeiro simples. O site não cobra nada: só registra."""
+
+    __tablename__ = "pagamentos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    paciente_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    profissional_id: Mapped[int] = mapped_column(ForeignKey("profissionais.id"), index=True)
+    data: Mapped[date] = mapped_column(Date)
+    valor: Mapped[float] = mapped_column(Numeric(10, 2))
+    forma: Mapped[str] = mapped_column(String(30), default="pix")
+    referencia: Mapped[str] = mapped_column(String(160), default="")
+    nota_fiscal_emitida: Mapped[bool] = mapped_column(Boolean, default=False)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
+
+    paciente: Mapped[Usuario] = relationship()
+
+
+class Newsletter(Base):
+    __tablename__ = "newsletter"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True)
+    nome: Mapped[str] = mapped_column(String(160), default="")
+    origem: Mapped[str] = mapped_column(String(60), default="site")
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
+    descadastrado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# ---------------------------------------------------------------------------
+# Programas (abas laterais)
+# ---------------------------------------------------------------------------
+
+
+class EntradaDiario(Base):
+    """Diário MeEscuto."""
+
+    __tablename__ = "diario"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    emocao: Mapped[str] = mapped_column(String(40), default="")
+    intensidade: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1 a 5
+    conteudo: Mapped[str] = mapped_column(Text)
+    reflexao_ia: Mapped[str] = mapped_column(Text, default="")
+    compartilhar: Mapped[bool] = mapped_column(Boolean, default=False)
+    alerta_risco: Mapped[bool] = mapped_column(Boolean, default=False)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora, index=True)
+
+
+class CheckIn(Base):
+    """Check-in rápido de emoções."""
+
+    __tablename__ = "checkins"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    emocao: Mapped[str] = mapped_column(String(40))
+    intensidade: Mapped[int] = mapped_column(Integer)
+    energia: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sono: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    nota: Mapped[str] = mapped_column(String(280), default="")
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora, index=True)
+
+
+class Habito(Base):
+    __tablename__ = "habitos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    nome: Mapped[str] = mapped_column(String(80))
+    motivo: Mapped[str] = mapped_column(String(200), default="")
+    ativo: Mapped[bool] = mapped_column(Boolean, default=True)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
+
+    registros: Mapped[list["HabitoRegistro"]] = relationship(cascade="all, delete-orphan")
+
+
+class HabitoRegistro(Base):
+    __tablename__ = "habitos_registros"
+    __table_args__ = (UniqueConstraint("habito_id", "dia", name="uq_habito_dia"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    habito_id: Mapped[int] = mapped_column(ForeignKey("habitos.id"), index=True)
+    dia: Mapped[date] = mapped_column(Date)
+
+
+class DesafioProgresso(Base):
+    __tablename__ = "desafios_progresso"
+    __table_args__ = (UniqueConstraint("usuario_id", "desafio", "dia", name="uq_desafio_dia"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    desafio: Mapped[str] = mapped_column(String(40))
+    dia: Mapped[int] = mapped_column(Integer)
+    anotacao: Mapped[str] = mapped_column(Text, default="")
+    concluido_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
+
+
+class RespostaPrograma(Base):
+    """Respostas livres dos exercícios (habilidades, casais, orientação, mentoria)."""
+
+    __tablename__ = "respostas_programas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    programa: Mapped[str] = mapped_column(String(40), index=True)
+    item: Mapped[str] = mapped_column(String(60))
+    dados: Mapped[str] = mapped_column(Text)  # JSON
+    compartilhar: Mapped[bool] = mapped_column(Boolean, default=False)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora, index=True)
+
+
+class Artigo(Base):
+    """Biblioteca: textos publicados por Guilherme e Gisele."""
+
+    __tablename__ = "artigos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(160), unique=True)
+    titulo: Mapped[str] = mapped_column(String(200))
+    resumo: Mapped[str] = mapped_column(String(300), default="")
+    corpo: Mapped[str] = mapped_column(Text)
+    tema: Mapped[str] = mapped_column(String(40), default="relacionamentos")
+    autor_id: Mapped[int | None] = mapped_column(ForeignKey("profissionais.id"), nullable=True)
+    publico: Mapped[bool] = mapped_column(Boolean, default=True)  # True: aberto a todos; False: só logados
+    publicado: Mapped[bool] = mapped_column(Boolean, default=True)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
+
+    autor: Mapped[Profissional | None] = relationship()
+
+
+class RegistroAcesso(Base):
+    """Quem viu ou mudou dados de pacientes (exigência de boa prática LGPD)."""
+
+    __tablename__ = "registro_acessos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
+    acao: Mapped[str] = mapped_column(String(60))
+    alvo: Mapped[str] = mapped_column(String(120), default="")
+    ip: Mapped[str] = mapped_column(String(64), default="")
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora, index=True)
+
+
+class MensagemEnviada(Base):
+    """Histórico de lembretes e mensagens automáticas (WhatsApp/e-mail)."""
+
+    __tablename__ = "mensagens_enviadas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
+    canal: Mapped[str] = mapped_column(String(20))
+    tipo: Mapped[str] = mapped_column(String(40))
+    destino: Mapped[str] = mapped_column(String(255))
+    sucesso: Mapped[bool] = mapped_column(Boolean, default=False)
+    detalhe: Mapped[str] = mapped_column(String(500), default="")
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)

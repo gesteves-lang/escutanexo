@@ -1,0 +1,26 @@
+{% extends "area.html" %}
+{% block titulo %}Área interna · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Olá, {{ usuario.primeiro_nome }}</h1><p>{{ hoje_lista|length }} sessão{{ 'ões' if hoje_lista|length != 1 }} hoje.</p></div>
+<a class="bt" href="/admin/pacientes/novo">Novo paciente</a></div>
+{% if alertas %}<div class="aviso risco"><b>Alertas de risco nos últimos 14 dias</b>
+<ul style="margin:.4em 0 0">{% for a in alertas %}{% set pac = a.usuario_id %}<li><a href="/admin/pacientes/{{ a.usuario_id }}">Ver paciente</a> · {{ a.criado_em | data }} às {{ a.criado_em | hora }}{% if a.compartilhar %} (registro compartilhado){% else %} (texto não compartilhado){% endif %}</li>{% endfor %}</ul></div>{% endif %}
+<div class="kpis">
+  <div class="cartao"><div class="numero">{{ ativos }}</div><div class="rotulo">pacientes ativos</div></div>
+  <div class="cartao"><div class="numero">{{ semana|length }}</div><div class="rotulo">sessões nos próximos 7 dias</div></div>
+  <div class="cartao"><div class="numero" style="font-size:26px">{{ recebido_mes | moeda }}</div><div class="rotulo">recebido neste mês</div></div>
+  <div class="cartao"><div class="numero">{{ newsletter }}</div><div class="rotulo">inscritos na newsletter</div></div>
+</div>
+<div class="grade g2" style="align-items:start">
+<div class="cartao"><h3>Hoje</h3>
+{% for s in hoje_lista %}<div class="sess {{ s.status }}"><b>{{ s.inicio | hora }} · <a href="/admin/pacientes/{{ s.paciente_id }}">{{ s.paciente.nome }}</a></b>
+  <form method="post" action="/admin/sessoes/{{ s.id }}" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="voltar" value="/admin">
+  {% if s.link_meet %}<a class="bt peq" href="{{ s.link_meet }}">Abrir Meet</a>{% endif %}
+  <button class="bt linha peq" name="acao" value="realizada">Realizada</button><button class="bt linha peq" name="acao" value="falta">Falta</button></form></div>
+{% else %}<p class="mudo">Nenhuma sessão hoje.</p>{% endfor %}
+<p><a href="/admin/agenda">Ver a semana →</a></p></div>
+<div class="cartao"><h3>Registros compartilhados recentes</h3>
+{% for e in compartilhados %}<div class="entrada"><div class="meta">{{ e.criado_em | data }} · <a href="/admin/pacientes/{{ e.usuario_id }}">ver paciente</a></div>{{ e.conteudo[:160] }}{% if e.conteudo|length > 160 %}…{% endif %}</div>
+{% else %}<p class="mudo">Quando um paciente compartilhar um registro do diário, ele aparece aqui.</p>{% endfor %}</div>
+</div>
+{% endblock %}

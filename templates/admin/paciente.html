@@ -1,0 +1,75 @@
+{% extends "area.html" %}
+{% block titulo %}{{ p.nome }} · Pacientes{% endblock %}
+{% block area %}
+<p><a href="/admin/pacientes">← Pacientes</a></p>
+<div class="cab"><div><h1 style="font-size:30px">{{ p.nome }}</h1><p>{{ p.whatsapp | whats }}{% if p.email %} · {{ p.email }}{% endif %} · <span class="selo">{{ p.situacao.replace('_',' ') }}</span></p></div>
+{% if p.whatsapp %}<a class="bt linha" href="https://wa.me/{{ p.whatsapp }}">WhatsApp</a>{% endif %}</div>
+{% set ok = request.query_params.get('ok') %}{% if ok %}<p class="aviso ok">Salvo.</p>{% endif %}
+{% if request.query_params.get('novo') %}<p class="aviso ok">Paciente cadastrado. Agora marque o horário fixo e, se quiser, gere o link de primeiro acesso.</p>{% endif %}
+{% if alertas %}<div class="aviso risco"><b>Alerta de risco</b> em registro não compartilhado: {% for a in alertas %}{{ a.criado_em | data }} às {{ a.criado_em | hora }}{{ ', ' if not loop.last }}{% endfor %}. O texto é privado do paciente; vale entrar em contato.</div>{% endif %}
+
+<div class="grade g2" style="align-items:start">
+<div>
+  <div class="cartao"><h3>Horário fixo</h3>
+    {% for f, texto in fixos %}<p><b>{{ texto }}</b> <span class="mudo">desde {{ f.data_inicio | data }}</span></p>
+      <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="encerrar_fixo"><input type="hidden" name="fixo_id" value="{{ f.id }}"><button class="bt linha peq" type="submit" onclick="return confirm('Encerrar este horário fixo e desmarcar as próximas sessões?')">Encerrar horário fixo</button></form>
+    {% else %}<p class="mudo">Sem horário fixo.</p>{% endfor %}
+    <details style="margin-top:12px"><summary><b>{{ 'Mudar' if fixos else 'Marcar' }} horário fixo</b></summary>
+    <form method="post" class="grade g3" style="margin-top:10px;align-items:end"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="fixo">
+      <div><label for="data_inicio">Primeira sessão</label><input id="data_inicio" type="date" name="data_inicio" min="{{ hoje.isoformat() }}" required></div>
+      <div><label for="hora">Hora</label><input id="hora" type="time" name="hora" step="3600" required></div>
+      <div><label for="frequencia">Frequência</label><select id="frequencia" name="frequencia"><option value="7">Semanal</option><option value="14">Quinzenal</option></select></div>
+      <label class="check" style="grid-column:1/-1"><input type="checkbox" name="forcar"> Marcar mesmo assim se conflitar (ex.: casal no mesmo horário)</label>
+      <div><button class="bt esc peq" type="submit">Salvar horário</button></div></form></details>
+    <details style="margin-top:8px"><summary><b>Marcar sessão avulsa</b></summary>
+    <form method="post" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="avulsa">
+      <input type="datetime-local" name="quando" step="3600" required style="max-width:260px"> <button class="bt esc peq" type="submit">Marcar</button></form></details>
+  </div>
+
+  <div class="cartao" style="margin-top:18px"><h3>Sessões</h3>
+    <div class="tabela" style="border:0;box-shadow:none"><table><tbody>
+    {% for s in futuras %}<tr><td>{{ s.inicio | data }}</td><td>{{ s.inicio | hora }}</td><td><span class="selo agendada">agendada</span></td></tr>{% endfor %}
+    {% for s in passadas %}<tr><td>{{ s.inicio | data }}</td><td>{{ s.inicio | hora }}</td><td><span class="selo {{ s.status }}">{{ s.status }}</span></td></tr>{% endfor %}
+    {% if not futuras and not passadas %}<tr><td class="mudo">Nenhuma sessão.</td></tr>{% endif %}</tbody></table></div>
+  </div>
+
+  <div class="cartao" style="margin-top:18px"><h3>Pagamentos</h3>
+    <form method="post" class="grade g4" style="align-items:end"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="pagamento">
+      <div><label for="data">Data</label><input id="data" type="date" name="data" value="{{ hoje.isoformat() }}" required></div>
+      <div><label for="valor">Valor (R$)</label><input id="valor" type="text" name="valor" inputmode="decimal" placeholder="200,00" required></div>
+      <div><label for="forma">Forma</label><select id="forma" name="forma"><option>pix</option><option>transferência</option><option>cartão</option><option>dinheiro</option></select></div>
+      <div><label class="check" style="margin:0"><input type="checkbox" name="nf"> NF emitida</label><button class="bt esc peq" type="submit">Registrar</button></div>
+      <input type="hidden" name="referencia" value=""></form>
+    <ul class="lista-limpa" style="margin-top:10px">{% for pg in pagamentos %}<li>{{ pg.data | data }} · {{ pg.valor | moeda }} · {{ pg.forma }} {% if pg.nota_fiscal_emitida %}<span class="selo realizada">NF</span>{% else %}<span class="selo falta">sem NF</span>{% endif %}</li>{% else %}<li class="mudo">Nenhum pagamento registrado.</li>{% endfor %}</ul>
+  </div>
+</div>
+
+<div>
+  <form class="cartao" method="post"><h3>Dados</h3><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="dados">
+    <div class="campo"><label for="nome">Nome</label><input id="nome" type="text" name="nome" value="{{ p.nome }}"></div>
+    <div class="campo"><label for="email">E-mail</label><input id="email" type="email" name="email" value="{{ p.email or '' }}"></div>
+    <div class="grade g2"><div class="campo"><label for="whatsapp">WhatsApp</label><input id="whatsapp" type="tel" name="whatsapp" value="{{ p.whatsapp | whats }}"></div>
+    <div class="campo"><label for="cpf">CPF</label><input id="cpf" type="text" name="cpf" value="{{ p.cpf }}"></div></div>
+    <div class="campo"><label for="situacao">Situação</label><select id="situacao" name="situacao">{% for v, n in [('ativo','Ativo'),('contato_antigo','Contato antigo'),('inativo','Inativo')] %}<option value="{{ v }}" {{ 'selected' if p.situacao == v }}>{{ n }}</option>{% endfor %}</select></div>
+    <div class="campo"><label for="obs">Observação administrativa</label><textarea id="obs" name="observacao_admin" style="min-height:70px" placeholder="Ex.: valor combinado, plano. Nada clínico aqui.">{{ p.observacao_admin }}</textarea></div>
+    <label class="check"><input type="checkbox" name="aceita_whatsapp" {{ 'checked' if p.aceita_whatsapp }}> Recebe lembretes no WhatsApp</label>
+    <button class="bt esc peq" type="submit">Salvar dados</button></form>
+
+  <div class="cartao" id="acesso" style="margin-top:18px"><h3>Acesso ao site</h3>
+    {% if link %}<p class="aviso ok">Link de primeiro acesso (vale 3 dias):<br><input type="text" value="{{ link }}" readonly onclick="this.select()"></p>
+      {% if p.whatsapp %}<a class="bt peq" href="https://wa.me/{{ p.whatsapp }}?text={{ ('Olá, ' ~ p.primeiro_nome ~ '! Este é o seu link para criar a senha na área do paciente da Rede Nexo: ' ~ link) | urlencode }}">Enviar pelo WhatsApp</a>{% endif %}
+    {% else %}<p class="mudo">{{ 'O paciente já tem senha.' if p.senha_hash else 'O paciente ainda não criou senha.' }}</p>{% endif %}
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="link"><button class="bt linha peq" type="submit">Gerar link de {{ 'nova senha' if p.senha_hash else 'primeiro acesso' }}</button></form></div>
+
+  <div class="cartao" style="margin-top:18px"><h3>Compartilhado pelo paciente</h3>
+    {% for e in diario %}<div class="entrada"><div class="meta">Diário · {{ e.criado_em | data }}{% if e.emocao %} · {{ EMOCOES_POR_SLUG[e.emocao][1] }}{% endif %}</div>{{ e.conteudo }}</div>{% endfor %}
+    {% for r, dados in respostas %}<div class="entrada"><div class="meta">{{ r.programa }} · {{ r.item }} · {{ r.criado_em | data }}</div>
+      {% if r.programa == 'carreira' %}<p style="margin:.2em 0;font-size:14.5px"><b>Interesses mais fortes:</b> {% for a, pts in (dados.pontos.items() | sort(attribute='1', reverse=True))[:3] %}{{ AREAS_INTERESSE[a][0] if a in AREAS_INTERESSE else a }} ({{ pts }}){{ ', ' if not loop.last }}{% endfor %}</p>{% if dados.valores %}<p style="margin:.2em 0;font-size:14.5px"><b>Valores:</b> {{ dados.valores | join(', ') }}</p>{% endif %}
+      {% elif r.item == 'metas' %}{% for m in dados.metas %}<p style="margin:.2em 0;font-size:14.5px"><b>{{ m.meta }}</b>{% if m.passo %} · primeiro passo: {{ m.passo }}{% endif %}</p>{% endfor %}
+      {% elif r.item == 'roda' %}<p style="margin:.2em 0;font-size:14.5px">{% for a, n in AREAS_RODA %}{% if dados[a] is defined %}{{ n }}: <b>{{ dados[a] }}</b>{{ ' · ' if not loop.last }}{% endif %}{% endfor %}</p>
+      {% else %}{% for k, v in dados.items() %}{% if v %}<p style="margin:.2em 0;font-size:14.5px"><b>{{ k }}</b> {{ v if v is string else v | tojson }}</p>{% endif %}{% endfor %}{% endif %}</div>{% endfor %}
+    {% if not diario and not respostas %}<p class="mudo">Nada compartilhado. O que o paciente escreve é privado, a não ser que ele escolha compartilhar.</p>{% endif %}
+  </div>
+</div>
+</div>
+{% endblock %}

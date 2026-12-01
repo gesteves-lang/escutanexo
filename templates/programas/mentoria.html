@@ -1,0 +1,44 @@
+{% extends "area.html" %}
+{% block titulo %}Mentoria de vida · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Mentoria de vida</h1><p>Olhe para as áreas da sua vida, escolha metas pequenas e revise toda semana.</p></div></div>
+{% set salvo = request.query_params.get('salvo') %}{% if salvo %}<p class="aviso ok">Guardado.</p>{% endif %}
+<div class="grade g2" style="align-items:start">
+  <div class="cartao">
+    <h3>Roda da vida</h3>
+    {% if roda %}
+    {% set n = areas|length %}
+    <svg class="roda" viewBox="-130 -130 260 260" role="img" aria-label="Roda da vida">
+      {% for r in [20,40,60,80,100] %}<circle r="{{ r }}" fill="none" stroke="#dde5e5"/>{% endfor %}
+      {% for slug, nome in areas %}{% set ang = (loop.index0 / n) * 6.2832 - 1.5708 %}
+        <line x1="0" y1="0" x2="{{ (100 * ang|cos)|round(1) }}" y2="{{ (100 * ang|sin)|round(1) }}" stroke="#dde5e5"/>
+        <text x="{{ (118 * ang|cos)|round(1) }}" y="{{ (118 * ang|sin)|round(1) }}" font-size="9" text-anchor="middle" dominant-baseline="middle" fill="#4c6268">{{ nome.split(' ')[0] }}</text>{% endfor %}
+      {% if roda_anterior %}<polygon fill="none" stroke="#a9b8bb" stroke-dasharray="3 3" points="{% for slug, nome in areas %}{% set ang = (loop.index0 / n) * 6.2832 - 1.5708 %}{{ ((roda_anterior.get(slug,0) * 10) * ang|cos)|round(1) }},{{ ((roda_anterior.get(slug,0) * 10) * ang|sin)|round(1) }} {% endfor %}"/>{% endif %}
+      <polygon fill="rgba(60,196,207,.25)" stroke="#1f9aa5" stroke-width="2" points="{% for slug, nome in areas %}{% set ang = (loop.index0 / n) * 6.2832 - 1.5708 %}{{ ((roda.get(slug,0) * 10) * ang|cos)|round(1) }},{{ ((roda.get(slug,0) * 10) * ang|sin)|round(1) }} {% endfor %}"/>
+    </svg>
+    {% if roda_anterior %}<p class="mudo" style="font-size:13.5px;text-align:center">Linha tracejada: avaliação anterior.</p>{% endif %}
+    {% endif %}
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="roda">
+      <p class="mudo">De 0 a 10, quanto você está satisfeito(a) com cada área hoje?</p>
+      {% for slug, nome in areas %}<div class="questao"><label for="{{ slug }}" style="margin:0">{{ nome }}</label><input id="{{ slug }}" type="number" name="{{ slug }}" min="0" max="10" value="{{ roda.get(slug, 5) if roda else 5 }}" style="width:90px"></div>{% endfor %}
+      <div style="margin-top:12px">{% include "programas/_privado.html" %}</div>
+      <button class="bt esc" type="submit">Guardar avaliação</button></form>
+  </div>
+  <div>
+    <form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="metas">
+      <h3>Metas para os próximos 90 dias</h3><p class="mudo">Até 3 metas, cada uma com um primeiro passo concreto.</p>
+      {% for i in range(3) %}{% set m = metas.metas[i] if metas and metas.metas|length > i else {} %}
+      <div class="grade g2" style="margin-bottom:10px"><div><label for="meta{{ i }}">Meta {{ i + 1 }}</label><input id="meta{{ i }}" type="text" name="meta{{ i }}" value="{{ m.meta or '' }}" maxlength="200"></div>
+      <div><label for="passo{{ i }}">Primeiro passo</label><input id="passo{{ i }}" type="text" name="passo{{ i }}" value="{{ m.passo or '' }}" maxlength="200"></div></div>{% endfor %}
+      {% include "programas/_privado.html" %}
+      <button class="bt esc" type="submit">Guardar metas</button></form>
+    <form class="cartao" method="post" style="margin-top:18px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="revisao">
+      <h3>Revisão da semana</h3>
+      {% for p in perguntas_revisao %}<div class="campo"><label for="rv{{ loop.index0 }}">{{ p }}</label><textarea id="rv{{ loop.index0 }}" name="r{{ loop.index0 }}" style="min-height:70px"></textarea></div>{% endfor %}
+      {% include "programas/_privado.html" %}
+      <button class="bt esc" type="submit">Guardar revisão</button>
+      {% for r, dados in revisoes %}<div class="entrada"><div class="meta">{{ r.criado_em | data }}</div>{% for p, v in dados.items() %}{% if v %}<p style="margin:.2em 0;font-size:14.5px"><b>{{ p }}</b> {{ v }}</p>{% endif %}{% endfor %}</div>{% endfor %}
+    </form>
+  </div>
+</div>
+{% endblock %}

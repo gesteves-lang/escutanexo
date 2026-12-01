@@ -1,0 +1,158 @@
+"""Lembretes por WhatsApp (24 horas e 30 minutos antes) e e-mails do site.
+
+WhatsApp: usa o WAHA (WhatsApp Web) rodando no próprio servidor, com um número
+separado. Sem custo, mas o WhatsApp pode bloquear o número (risco aceito).
+"""
+from __future__ import annotations
+
+import logging
+import re
+import smtplib
+from datetime import timedelta
+from email.message import EmailMessage
+
+import httpx
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import config
+from app.agenda import agora_utc, local, utc
+from app.models import MensagemEnviada, Sessao, Usuario
+
+log = logging.getLogger(__name__)
+
+DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+
+
+def normalizar_whatsapp(numero: str) -> str:
+    """Devolve só dígitos, com 55 na frente. Ex.: (31) 99800-8712 -> 5531998008712."""
+    digitos = re.sub(r"\D", "", numero or "")
+    if not digitos:
+        return ""
+    if len(digitos) in (10, 11):
+        digitos = "55" + digitos
+    return digitos
+
+
+def _registrar(db: Session, usuario_id, canal, tipo, destino, sucesso, detalhe="") -> None:
+    db.add(MensagemEnviada(usuario_id=usuario_id, canal=canal, tipo=tipo, destino=destino,
+                           sucesso=sucesso, detalhe=detalhe[:500]))
+
+
+def enviar_whatsapp(numero: str, texto: str) -> tuple[bool, str]:
+    destino = normalizar_whatsapp(numero)
+    if not destino:
+        return False, "sem número"
+    if not config.WHATSAPP_API_URL:
+        log.info("WhatsApp desligado; mensagem para %s não enviada.", destino[-4:])
+        return False, "whatsapp não configurado"
+    headers = {"X-Api-Key": config.WHATSAPP_API_KEY} if config.WHATSAPP_API_KEY else {}
+    try:
+        r = httpx.post(
+            f"{config.WHATSAPP_API_URL.rstrip('/')}/api/sendText",
+            json={"session": config.WHATSAPP_SESSAO, "chatId": f"{destino}@c.us", "text": texto},
+            headers=headers,
+            timeout=20,
+        )
+        return r.status_code < 300, f"http {r.status_code}"
+    except httpx.HTTPError as erro:
+        return False, erro.__class__.__name__
+
+
+def enviar_email(para: str, assunto: str, texto: str) -> tuple[bool, str]:
+    if not (config.SMTP_USUARIO and config.SMTP_SENHA):
+        log.info("E-mail desligado; mensagem '%s' não enviada.", assunto)
+        return False, "email não configurado"
+    msg = EmailMessage()
+    msg["From"] = config.EMAIL_REMETENTE
+    msg["To"] = para
+    msg["Subject"] = assunto
+    msg.set_content(texto)
+    try:
+        with smtplib.SMTP(config.SMTP_HOST, config.SMTP_PORTA, timeout=20) as s:
+            s.starttls()
+            s.login(config.SMTP_USUARIO, config.SMTP_SENHA)
+            s.send_message(msg)
+        return True, "ok"
+    except (smtplib.SMTPException, OSError) as erro:
+        return False, erro.__class__.__name__
+
+
+def texto_lembrete(sessao: Sessao, tipo: str) -> str:
+    inicio = local(sessao.inicio)
+    nome = sessao.paciente.primeiro_nome
+    prof = sessao.profissional.nome_curto
+    quando = f"{DIAS[inicio.weekday()]}, {inicio.strftime('%d/%m')}, às {inicio.strftime('%H:%M')}"
+    link = sessao.link_meet or f"{config.SITE_URL}/minhas-sessoes"
+    if tipo == "24h":
+        return (f"Olá, {nome}! Lembrete da sua sessão com {prof} amanhã, {quando}.\n"
+                f"Link da videochamada: {link}\n"
+                "Escolha um lugar reservado, onde possa falar à vontade.\n"
+                "Rede Nexo · escutanexo.com")
+    return (f"{nome}, sua sessão com {prof} começa em 30 minutos ({inicio.strftime('%H:%M')}).\n"
+            f"Entre pelo link: {link}\nRede Nexo")
+
+
+def enviar_lembretes(db: Session) -> int:
+    """Roda a cada minuto. Envia o lembrete de 24h e o de 30min uma única vez."""
+    agora = agora_utc()
+    enviados = 0
+    candidatas = db.scalars(
+        select(Sessao).where(
+            Sessao.status == "agendada",
+            Sessao.inicio > agora,
+            Sessao.inicio <= agora + timedelta(hours=24, minutes=5),
+        )
+    ).all()
+    for s in candidatas:
+        falta = utc(s.inicio) - agora
+        paciente: Usuario = s.paciente
+        if not paciente.aceita_whatsapp or not paciente.whatsapp:
+            continue
+        for tipo, campo, janela in (("24h", "lembrete_24h_em", timedelta(hours=24)),
+                                    ("30min", "lembrete_30min_em", timedelta(minutes=30))):
+            if getattr(s, campo) is not None or falta > janela:
+                continue
+            if tipo == "24h" and falta <= timedelta(hours=2):
+                setattr(s, campo, agora)  # tarde demais para o de 24h: não manda
+                continue
+            ok, detalhe = enviar_whatsapp(paciente.whatsapp, texto_lembrete(s, tipo))
+            _registrar(db, paciente.id, "whatsapp", f"lembrete_{tipo}", normalizar_whatsapp(paciente.whatsapp), ok, detalhe)
+            if ok or detalhe == "whatsapp não configurado":
+                setattr(s, campo, agora)
+            enviados += int(ok)
+    db.commit()
+    return enviados
+
+
+def pedir_avaliacao_google(db: Session) -> int:
+    """Pede avaliação no Google UMA ÚNICA VEZ por paciente, depois de algumas sessões."""
+    if not config.LINK_AVALIACAO_GOOGLE:
+        return 0
+    from sqlalchemy import func
+
+    contagem = dict(
+        db.execute(
+            select(Sessao.paciente_id, func.count(Sessao.id))
+            .where(Sessao.status == "realizada")
+            .group_by(Sessao.paciente_id)
+        ).all()
+    )
+    enviados = 0
+    for paciente_id, n in contagem.items():
+        if n < config.SESSOES_ANTES_DE_PEDIR_AVALIACAO:
+            continue
+        p = db.get(Usuario, paciente_id)
+        if not p or p.avaliacao_pedida_em or not p.whatsapp or not p.aceita_whatsapp:
+            continue
+        prof = p.profissional.nome_curto if p.profissional else "a Rede Nexo"
+        texto = (f"Olá, {p.primeiro_nome}! Se fizer sentido para você, sua avaliação sobre o atendimento com {prof} "
+                 f"ajuda outras pessoas a encontrarem terapia. Leva 1 minuto. Fica pública com o nome da sua conta Google, "
+                 f"então escreva só o que quiser mostrar (não precisa contar nada sobre o seu processo):\n"
+                 f"{config.LINK_AVALIACAO_GOOGLE}\nEsta é a única vez que enviamos este pedido. Obrigado!")
+        ok, detalhe = enviar_whatsapp(p.whatsapp, texto)
+        _registrar(db, p.id, "whatsapp", "pedido_avaliacao", normalizar_whatsapp(p.whatsapp), ok, detalhe)
+        p.avaliacao_pedida_em = agora_utc()  # mesmo se falhar, não insiste
+        enviados += int(ok)
+    db.commit()
+    return enviados

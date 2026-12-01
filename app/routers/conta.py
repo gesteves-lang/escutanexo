@@ -1,0 +1,279 @@
+"""Cadastro, entrar, sair, recuperar senha, entrar por link e 'Minha conta'."""
+from __future__ import annotations
+
+import re
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import RedirectResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import config
+from app.database import get_db
+from app.models import TokenAcesso, Usuario
+from app.notificacoes import enviar_email, normalizar_whatsapp
+from app.security import (
+    csrf_confere,
+    encerrar_sessao,
+    expira_em,
+    hash_senha,
+    hash_token,
+    iniciar_sessao,
+    ip_do_pedido,
+    limite_formularios,
+    limite_login,
+    novo_token,
+    senha_fraca,
+    verificar_senha,
+)
+from app.web import exigir_login, pagina, profissionais, usuario_atual
+
+router = APIRouter()
+EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+
+
+def _destino_seguro(proximo: str | None, usuario: Usuario) -> str:
+    if proximo and proximo.startswith("/") and not proximo.startswith("//"):
+        return proximo
+    return "/admin" if usuario.eh_admin else "/painel"
+
+
+def cpf_valido(cpf: str) -> bool:
+    d = re.sub(r"\D", "", cpf)
+    if len(d) != 11 or d == d[0] * 11:
+        return False
+    for i in (9, 10):
+        soma = sum(int(d[n]) * ((i + 1) - n) for n in range(i))
+        digito = (soma * 10) % 11 % 10
+        if digito != int(d[i]):
+            return False
+    return True
+
+
+def criar_link_acesso(db: Session, usuario: Usuario, finalidade: str, horas: int = 24) -> str:
+    token, h = novo_token()
+    db.add(TokenAcesso(usuario_id=usuario.id, token_hash=h, finalidade=finalidade, expira_em=expira_em(horas)))
+    db.commit()
+    return f"{config.SITE_URL}/acesso/{token}"
+
+
+# --- Cadastro ----------------------------------------------------------------
+
+@router.get("/cadastro")
+def cadastro_form(request: Request, para: str = "", db: Session = Depends(get_db),
+                  usuario: Usuario | None = Depends(usuario_atual)):
+    if usuario:
+        return RedirectResponse("/painel", status_code=303)
+    return pagina(request, "conta/cadastro.html", {"profissionais": profissionais(db), "f": {"profissional": para}})
+
+
+@router.post("/cadastro")
+async def cadastro_enviar(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    f = {k: (form.get(k) or "").strip() for k in ("nome", "email", "whatsapp", "cpf", "profissional")}
+    f["email"] = f["email"].lower()
+    erro = None
+    if form.get("site"):
+        erro = "Não foi possível concluir o cadastro."
+    elif not csrf_confere(request, form.get("csrf")):
+        erro = "O formulário expirou. Tente de novo."
+    elif not limite_formularios.permitido("cad:" + ip_do_pedido(request)):
+        erro = "Muitas tentativas. Tente de novo mais tarde."
+    elif len(f["nome"]) < 3:
+        erro = "Escreva seu nome completo."
+    elif not EMAIL_RE.fullmatch(f["email"]):
+        erro = "Confira o e-mail."
+    elif len(re.sub(r"\D", "", f["whatsapp"])) < 10:
+        erro = "Informe o WhatsApp com DDD."
+    elif f["cpf"] and not cpf_valido(f["cpf"]):
+        erro = "O CPF não parece válido. Confira os números."
+    elif (fraca := senha_fraca(form.get("senha") or "")):
+        erro = fraca
+    elif form.get("senha") != form.get("confirmar"):
+        erro = "As duas senhas não são iguais."
+    elif not form.get("maior_idade"):
+        erro = "O atendimento da Rede Nexo é para maiores de 18 anos."
+    elif not form.get("termos"):
+        erro = "Para criar a conta, é preciso concordar com os termos e a política de privacidade."
+    elif db.scalar(select(Usuario).where(Usuario.email == f["email"])):
+        erro = "Já existe uma conta com este e-mail. Use 'Entrar' ou 'Esqueci minha senha'."
+    if erro:
+        return pagina(request, "conta/cadastro.html", {"erro": erro, "f": f, "profissionais": profissionais(db)},
+                      status_code=400)
+
+    prof_id = next((p.id for p in profissionais(db) if p.slug == f["profissional"]), None)
+    u = Usuario(nome=f["nome"], email=f["email"], senha_hash=hash_senha(form["senha"]), papel="paciente",
+                whatsapp=normalizar_whatsapp(f["whatsapp"]), cpf=re.sub(r"\D", "", f["cpf"]),
+                profissional_id=prof_id, aceitou_termos_em=datetime.now(timezone.utc),
+                aceita_novidades=bool(form.get("novidades")), origem="cadastro")
+    db.add(u)
+    db.commit()
+    resposta = RedirectResponse("/painel?bemvindo=1", status_code=303)
+    iniciar_sessao(resposta, u)
+    return resposta
+
+
+# --- Entrar / sair -------------------------------------------------------------
+
+@router.get("/entrar")
+def entrar_form(request: Request, proximo: str = "", usuario: Usuario | None = Depends(usuario_atual)):
+    if usuario:
+        return RedirectResponse(_destino_seguro(proximo, usuario), status_code=303)
+    return pagina(request, "conta/entrar.html", {"proximo": proximo})
+
+
+@router.post("/entrar")
+async def entrar_enviar(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    email = (form.get("email") or "").strip().lower()
+    proximo = form.get("proximo") or ""
+    erro = None
+    if not csrf_confere(request, form.get("csrf")):
+        erro = "O formulário expirou. Tente de novo."
+    elif not limite_login.permitido(ip_do_pedido(request)) or not limite_login.permitido("e:" + email):
+        erro = "Muitas tentativas seguidas. Espere 15 minutos ou use 'Esqueci minha senha'."
+    else:
+        u = db.scalar(select(Usuario).where(Usuario.email == email, Usuario.ativo.is_(True)))
+        if not u or not verificar_senha(form.get("senha") or "", u.senha_hash):
+            erro = "E-mail ou senha incorretos."
+    if erro:
+        return pagina(request, "conta/entrar.html", {"erro": erro, "email": email, "proximo": proximo},
+                      status_code=400)
+    u.ultimo_acesso_em = datetime.now(timezone.utc)
+    db.commit()
+    resposta = RedirectResponse(_destino_seguro(proximo, u), status_code=303)
+    iniciar_sessao(resposta, u)
+    return resposta
+
+
+@router.post("/sair")
+async def sair(request: Request):
+    resposta = RedirectResponse("/", status_code=303)
+    encerrar_sessao(resposta)
+    return resposta
+
+
+# --- Esqueci a senha / entrar por link no e-mail ----------------------------
+
+@router.get("/esqueci-senha")
+def esqueci_form(request: Request, usuario: Usuario | None = Depends(usuario_atual)):
+    return pagina(request, "conta/esqueci.html")
+
+
+@router.post("/esqueci-senha")
+async def esqueci_enviar(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    email = (form.get("email") or "").strip().lower()
+    finalidade = "entrar" if form.get("modo") == "link" else "senha"
+    if csrf_confere(request, form.get("csrf")) and limite_formularios.permitido("esq:" + ip_do_pedido(request)):
+        u = db.scalar(select(Usuario).where(Usuario.email == email, Usuario.ativo.is_(True)))
+        if u:
+            link = criar_link_acesso(db, u, finalidade, horas=2 if finalidade == "entrar" else 24)
+            if finalidade == "entrar":
+                assunto, texto = "Seu link para entrar na Rede Nexo", (
+                    f"Olá, {u.primeiro_nome}!\n\nUse este link para entrar (vale por 2 horas e só funciona uma vez):\n{link}\n\n"
+                    "Se não foi você que pediu, ignore este e-mail.\n\nRede Nexo · escutanexo.com")
+            else:
+                assunto, texto = "Crie uma nova senha na Rede Nexo", (
+                    f"Olá, {u.primeiro_nome}!\n\nPara criar uma nova senha, abra este link (vale por 24 horas):\n{link}\n\n"
+                    "Se não foi você que pediu, ignore este e-mail.\n\nRede Nexo · escutanexo.com")
+            enviar_email(u.email, assunto, texto)
+    # A mesma resposta para quem tem e quem não tem conta (não revela e-mails cadastrados)
+    return pagina(request, "conta/esqueci.html", {"enviado": True})
+
+
+@router.get("/acesso/{token}")
+def acesso_form(token: str, request: Request, db: Session = Depends(get_db)):
+    t = _token_valido(db, token)
+    if not t:
+        return pagina(request, "conta/acesso.html", {"invalido": True}, status_code=400)
+    u = db.get(Usuario, t.usuario_id)
+    if t.finalidade == "entrar":
+        t.usado_em = datetime.now(timezone.utc)
+        u.ultimo_acesso_em = t.usado_em
+        db.commit()
+        resposta = RedirectResponse(_destino_seguro(None, u), status_code=303)
+        iniciar_sessao(resposta, u)
+        return resposta
+    return pagina(request, "conta/acesso.html", {"token": token, "nome": u.primeiro_nome, "sem_email": not u.email})
+
+
+@router.post("/acesso/{token}")
+async def acesso_enviar(token: str, request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    t = _token_valido(db, token)
+    if not t or not csrf_confere(request, form.get("csrf")):
+        return pagina(request, "conta/acesso.html", {"invalido": True}, status_code=400)
+    u = db.get(Usuario, t.usuario_id)
+    erro = senha_fraca(form.get("senha") or "")
+    if not erro and form.get("senha") != form.get("confirmar"):
+        erro = "As duas senhas não são iguais."
+    email = (form.get("email") or "").strip().lower()
+    if not erro and not u.email:
+        if not EMAIL_RE.fullmatch(email):
+            erro = "Informe um e-mail válido para entrar no site."
+        elif db.scalar(select(Usuario).where(Usuario.email == email)):
+            erro = "Este e-mail já está em uso em outra conta."
+    if not erro and not u.aceitou_termos_em and not form.get("termos"):
+        erro = "Para continuar, é preciso concordar com os termos e a política de privacidade."
+    if erro:
+        return pagina(request, "conta/acesso.html",
+                      {"token": token, "nome": u.primeiro_nome, "sem_email": not u.email, "erro": erro}, status_code=400)
+    if not u.email:
+        u.email = email
+    u.senha_hash = hash_senha(form["senha"])
+    u.aceitou_termos_em = u.aceitou_termos_em or datetime.now(timezone.utc)
+    t.usado_em = datetime.now(timezone.utc)
+    db.commit()
+    resposta = RedirectResponse(_destino_seguro(None, u) + "?senha=ok", status_code=303)
+    iniciar_sessao(resposta, u)
+    return resposta
+
+
+def _token_valido(db: Session, token: str) -> TokenAcesso | None:
+    t = db.scalar(select(TokenAcesso).where(TokenAcesso.token_hash == hash_token(token)))
+    if not t or t.usado_em:
+        return None
+    expira = t.expira_em if t.expira_em.tzinfo else t.expira_em.replace(tzinfo=timezone.utc)
+    return t if expira > datetime.now(timezone.utc) else None
+
+
+# --- Minha conta -------------------------------------------------------------
+
+@router.get("/conta")
+def conta(request: Request, usuario: Usuario = Depends(exigir_login)):
+    return pagina(request, "conta/minha_conta.html")
+
+
+@router.post("/conta")
+async def conta_salvar(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
+    form = await request.form()
+    if not csrf_confere(request, form.get("csrf")):
+        return pagina(request, "conta/minha_conta.html", {"erro": "O formulário expirou."}, status_code=400)
+    acao = form.get("acao")
+    if acao == "senha":
+        if not verificar_senha(form.get("atual") or "", usuario.senha_hash):
+            return pagina(request, "conta/minha_conta.html", {"erro": "A senha atual não confere."}, status_code=400)
+        erro = senha_fraca(form.get("nova") or "") or (
+            "As duas senhas não são iguais." if form.get("nova") != form.get("confirmar") else None)
+        if erro:
+            return pagina(request, "conta/minha_conta.html", {"erro": erro}, status_code=400)
+        usuario.senha_hash = hash_senha(form["nova"])
+        db.commit()
+        resposta = RedirectResponse("/conta?ok=senha", status_code=303)
+        iniciar_sessao(resposta, usuario)
+        return resposta
+    whatsapp = form.get("whatsapp") or ""
+    cpf = form.get("cpf") or ""
+    if cpf and not cpf_valido(cpf):
+        return pagina(request, "conta/minha_conta.html", {"erro": "O CPF não parece válido."}, status_code=400)
+    if len(re.sub(r"\D", "", whatsapp)) < 10:
+        return pagina(request, "conta/minha_conta.html", {"erro": "Informe o WhatsApp com DDD."}, status_code=400)
+    usuario.nome = (form.get("nome") or usuario.nome).strip()[:160]
+    usuario.whatsapp = normalizar_whatsapp(whatsapp)
+    usuario.cpf = re.sub(r"\D", "", cpf)
+    usuario.aceita_novidades = bool(form.get("novidades"))
+    usuario.aceita_whatsapp = bool(form.get("lembretes"))
+    db.commit()
+    return RedirectResponse("/conta?ok=dados", status_code=303)

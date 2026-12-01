@@ -1,0 +1,14 @@
+{% extends "area.html" %}
+{% block titulo %}Pacientes · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Meus pacientes</h1><p>Só os seus. {{ contagem.get('ativo',0) }} ativos · {{ contagem.get('contato_antigo',0) }} contatos antigos · {{ contagem.get('inativo',0) }} inativos</p></div>
+<a class="bt" href="/admin/pacientes/novo">Novo paciente</a></div>
+<form class="acoes" method="get" style="margin-bottom:16px">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nome, e-mail ou telefone" style="max-width:360px">
+  <select name="situacao" style="max-width:200px"><option value="ativo" {{ 'selected' if situacao=='ativo' }}>Ativos</option><option value="contato_antigo" {{ 'selected' if situacao=='contato_antigo' }}>Contatos antigos</option><option value="inativo" {{ 'selected' if situacao=='inativo' }}>Inativos</option><option value="todos" {{ 'selected' if situacao=='todos' }}>Todos</option></select>
+  <button class="bt esc peq" type="submit">Filtrar</button></form>
+<div class="tabela"><table><thead><tr><th>Nome</th><th>Horário fixo</th><th>WhatsApp</th><th>Conta no site</th></tr></thead><tbody>
+{% for p in lista %}<tr><td><a href="/admin/pacientes/{{ p.id }}"><b>{{ p.nome }}</b></a><br><span class="mudo" style="font-size:13px">origem: {{ p.origem }}</span></td><td>{{ fixos.get(p.id, '—') }}</td><td>{{ p.whatsapp | whats }}</td>
+<td>{% if p.senha_hash %}<span class="selo realizada">ativa</span>{% elif p.email %}<span class="selo">sem senha</span>{% else %}<span class="selo desmarcada">sem e-mail</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4">Nenhum paciente encontrado.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

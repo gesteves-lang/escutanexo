@@ -1,0 +1,90 @@
+{% from "_icones.html" import icone %}<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block titulo %}Rede Nexo · Terapia online para adultos e casais{% endblock %}</title>
+<meta name="description" content="{% block descricao %}Terapia online para adultos e casais com Guilherme Esteves Sacramento (psicólogo e psicanalista, CRP 04/40972) e Gisele Miranda Esteves (psicanalista). Psicologia, Psicanálise e Tecnologia.{% endblock %}">
+<link rel="canonical" href="{{ SITE_URL }}{{ request.url.path }}">
+<link rel="icon" href="/static/img/favicon.png">
+<meta property="og:site_name" content="Rede Nexo">
+<meta property="og:title" content="{{ self.titulo() }}">
+<meta property="og:description" content="{{ self.descricao() }}">
+<meta property="og:image" content="{{ SITE_URL }}/static/img/casal-poltronas.jpg">
+<meta property="og:locale" content="pt_BR">
+{% if GOOGLE_SITE_VERIFICATION %}<meta name="google-site-verification" content="{{ GOOGLE_SITE_VERIFICATION }}">{% endif %}
+{% block robos %}{% endblock %}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/app.css?v=2">
+{% block cabeca %}{% endblock %}
+</head>
+<body>
+<a class="pular" href="#principal">Pular para o conteúdo</a>
+<div class="ajuda" role="note">Este site não é serviço de emergência. Em crise, ligue <a href="tel:188">188 (CVV, 24h, gratuito)</a> · SAMU <a href="tel:192">192</a> · Mulher <a href="tel:180">180</a></div>
+<header class="topo">
+  <div class="in">
+    <a class="marca" href="/"><img src="/static/img/logo-nexo.png" alt="" width="40" height="40"><span><b>Rede Nexo</b><small>Psicologia, Psicanálise e Tecnologia</small></span></a>
+    <nav class="menu" aria-label="Principal">
+      {% set caminho = request.url.path %}
+      <a href="/" {% if caminho == '/' %}aria-current="page"{% endif %}>Início</a>
+      <a href="/guilhermesteves" {% if caminho == '/guilhermesteves' %}aria-current="page"{% endif %}>Guilherme</a>
+      <a href="/giselesteves" {% if caminho == '/giselesteves' %}aria-current="page"{% endif %}>Gisele</a>
+      <a href="/programas" {% if caminho.startswith('/programas') %}aria-current="page"{% endif %}>Programas</a>
+      <a href="/biblioteca" {% if caminho.startswith('/biblioteca') %}aria-current="page"{% endif %}>Biblioteca</a>
+      {% if usuario %}
+        <a class="bt peq" href="{{ '/admin' if usuario.eh_admin else '/painel' }}">Minha área</a>
+      {% else %}
+        <a href="/entrar">Entrar</a><a class="bt peq" href="/cadastro">Criar conta</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+<main id="principal">{% block corpo %}{% endblock %}</main>
+{% block rodape %}
+<footer class="rodape">
+  <div class="in">
+    <div class="grade">
+      <div><h4>Rede Nexo</h4><p>Terapia online para adultos e casais, de qualquer lugar do Brasil, com base em Belo Horizonte.</p>
+        <p>Responsável técnico: Guilherme Esteves Sacramento · Psicólogo · CRP 04/40972</p></div>
+      <div><h4>Contato</h4><p>Guilherme: <a href="https://wa.me/5531998008712">(31) 99800-8712</a><br>Gisele: <a href="https://wa.me/5531971967177">(31) 97196-7177</a><br>
+        Instagram: <a href="https://www.instagram.com/gepsicologo">@gepsicologo</a> · <a href="https://www.instagram.com/gisele.mesteves">@gisele.mesteves</a></p></div>
+      <div id="newsletter"><h4>Receba textos novos</h4>
+        {% set news = request.query_params.get('news') %}
+        {% if news == 'ok' %}<p class="aviso ok">Pronto! Você vai receber os próximos textos.</p>{% elif news == 'invalido' %}<p class="aviso erro">Confira o e-mail e marque a autorização.</p>{% endif %}
+        <form method="post" action="/newsletter" class="news">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="voltar" value="{{ request.url.path }}">
+          <input class="isca" type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <label class="visually-hidden" for="nl-email">Seu e-mail</label>
+          <input id="nl-email" type="email" name="email" placeholder="seu@email.com" required>
+          <button class="bt" type="submit">Quero receber</button>
+          <label class="check" style="flex-basis:100%"><input type="checkbox" name="consentimento" required> Autorizo receber e-mails da Rede Nexo. Posso sair quando quiser.</label>
+        </form></div>
+    </div>
+    <div class="fim">© {{ ANO() }} Rede Nexo · <a href="/privacidade">Privacidade</a> · <a href="/termos">Termos de uso</a> · Este site não substitui atendimento de emergência.</div>
+  </div>
+</footer>
+{% endblock %}
+{% set area_privada = request.url.path.startswith(("/app","/admin","/painel","/conta","/agendar","/minhas-sessoes","/acesso","/entrar","/cadastro","/esqueci")) %}
+<div class="cookies" id="cookies" hidden>
+  <p style="margin:0"><b>Cookies.</b> Usamos cookies essenciais para o site funcionar. Com sua autorização, também usamos cookies de medição (Google e Meta) para entender as visitas. <a href="/privacidade">Saiba mais</a>.</p>
+  <div class="acoes"><button class="bt peq" type="button" data-consent="sim">Aceitar todos</button><button class="bt linha peq" type="button" data-consent="nao">Só os essenciais</button></div>
+</div>
+<script>
+(function(){
+  var chave="nexo_consentimento", painel=document.getElementById("cookies"), escolha=null;
+  try{escolha=localStorage.getItem(chave)}catch(e){}
+  function carregar(){
+    {% if not area_privada %}
+    {% if GTM_ID %}(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','{{ GTM_ID }}');{% endif %}
+    {% if GA4_ID %}var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id={{ GA4_ID }}';document.head.appendChild(g);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config','{{ GA4_ID }}',{anonymize_ip:true});{% endif %}
+    {% if META_PIXEL_ID %}!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','{{ META_PIXEL_ID }}');fbq('track','PageView');{% endif %}
+    {% endif %}
+  }
+  if(escolha==="sim"){carregar()}else if(!escolha{% if area_privada %}&&false{% endif %}){painel.hidden=false}
+  painel.addEventListener("click",function(ev){var v=ev.target.getAttribute("data-consent");if(!v)return;try{localStorage.setItem(chave,v)}catch(e){}painel.hidden=true;if(v==="sim")carregar();});
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

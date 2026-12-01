@@ -1,0 +1,39 @@
+{% extends "area.html" %}
+{% block titulo %}Hábitos e desafios · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Hábitos e desafios</h1><p>Pequenas práticas, sem cobrança. Marque o que fez nos últimos 7 dias.</p></div></div>
+<div class="cartao habitos">
+  <h3>Meus hábitos</h3>
+  {% if habitos %}
+  <div class="tabela" style="border:0;box-shadow:none"><table><thead><tr><th>Hábito</th>{% for d in semana %}<th style="text-align:center">{{ ['seg','ter','qua','qui','sex','sáb','dom'][d.weekday()] }}<br>{{ d.day }}</th>{% endfor %}<th></th></tr></thead><tbody>
+  {% for h in habitos %}<tr><td><b>{{ h.nome }}</b>{% if h.motivo %}<br><span class="mudo" style="font-size:13.5px">{{ h.motivo }}</span>{% endif %}</td>
+    {% for d in semana %}<td class="marca-dia"><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="marcar"><input type="hidden" name="habito_id" value="{{ h.id }}"><input type="hidden" name="dia" value="{{ d.isoformat() }}">
+      <button class="dia {{ 'feito' if (h.id, d) in feitos }}" type="submit" aria-label="{{ h.nome }} em {{ d | data }}">{{ '✓' if (h.id, d) in feitos else '' }}</button></form></td>{% endfor %}
+    <td><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="remover"><input type="hidden" name="habito_id" value="{{ h.id }}"><button class="bt linha peq" type="submit">Tirar</button></form></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<p class="mudo">Escolha até 8 hábitos simples para acompanhar.</p>{% endif %}
+  <form method="post" class="grade g3" style="margin-top:16px;align-items:end">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="novo">
+    <div><label for="nome">Novo hábito</label><input id="nome" type="text" name="nome" list="sugestoes" maxlength="80" required><datalist id="sugestoes">{% for s in sugeridos %}<option value="{{ s }}">{% endfor %}</datalist></div>
+    <div><label for="motivo">Por que ele importa? (opcional)</label><input id="motivo" type="text" name="motivo" maxlength="200"></div>
+    <div><button class="bt esc" type="submit">Adicionar</button></div>
+  </form>
+</div>
+<h2 id="desafios" style="margin-top:34px">Desafios</h2>
+<div class="grade g3">
+{% for chave, d in desafios.items() %}
+  {% set feitos_d = progresso.get(chave, set()) %}{% set proximo = (range(1, d.dias|length + 1) | reject('in', feitos_d) | list | first) %}
+  <div class="cartao">
+    <h3>{{ d.nome }}</h3><p class="mudo">{{ d.descricao }}</p>
+    <div class="progresso" aria-label="{{ feitos_d|length }} de {{ d.dias|length }} dias"><i style="width:{{ (feitos_d|length / d.dias|length * 100) | round }}%"></i></div>
+    <p class="mudo" style="font-size:13.5px;margin-top:6px">{{ feitos_d|length }} de {{ d.dias|length }} dias</p>
+    {% if proximo %}
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="desafio"><input type="hidden" name="desafio" value="{{ chave }}"><input type="hidden" name="dia" value="{{ proximo }}">
+      <p><b>Dia {{ proximo }}:</b> {{ d.dias[proximo - 1] }}</p>
+      <textarea name="anotacao" style="min-height:80px" placeholder="Anotação (opcional)"></textarea>
+      <button class="bt peq" type="submit" style="margin-top:8px">Concluir o dia {{ proximo }}</button></form>
+    {% else %}<p class="aviso ok">Desafio concluído!</p>{% endif %}
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

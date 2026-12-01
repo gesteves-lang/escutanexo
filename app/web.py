@@ -1,0 +1,144 @@
+"""Peças comuns das páginas: usuário logado, permissões, modelo de página."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import Depends, HTTPException, Request
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import config
+from app.agenda import local
+from app.conteudo import AREAS_INTERESSE, AREAS_RODA, EMOCOES_POR_SLUG, PROGRAMAS
+from app.database import get_db
+from app.models import Profissional, RegistroAcesso, Usuario
+from app.security import csrf_confere, ip_do_pedido, ler_sessao, obter_csrf, sessao_valida_para
+
+BASE = Path(__file__).resolve().parent.parent
+templates = Jinja2Templates(directory=str(BASE / "templates"))
+
+MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
+         "setembro", "outubro", "novembro", "dezembro"]
+DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+
+
+def _f_data(dt, formato="curta"):
+    if dt is None:
+        return ""
+    if isinstance(dt, datetime):
+        dt = local(dt)
+    if formato == "longa":
+        return f"{DIAS[dt.weekday()]}, {dt.day} de {MESES[dt.month - 1]}"
+    if formato == "dia_mes":
+        return f"{dt.day:02d}/{dt.month:02d}"
+    return dt.strftime("%d/%m/%Y")
+
+
+def _f_hora(dt):
+    return local(dt).strftime("%H:%M") if dt else ""
+
+
+def _f_moeda(v):
+    try:
+        return f"R$ {float(v):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    except (TypeError, ValueError):
+        return "R$ 0,00"
+
+
+def _f_whats(numero: str) -> str:
+    d = "".join(c for c in (numero or "") if c.isdigit())
+    if d.startswith("55") and len(d) in (12, 13):
+        d = d[2:]
+    if len(d) == 11:
+        return f"({d[:2]}) {d[2:7]}-{d[7:]}"
+    if len(d) == 10:
+        return f"({d[:2]}) {d[2:6]}-{d[6:]}"
+    return numero or ""
+
+
+import math
+
+templates.env.filters["cos"] = math.cos
+templates.env.filters["sin"] = math.sin
+templates.env.filters["data"] = _f_data
+templates.env.filters["hora"] = _f_hora
+templates.env.filters["moeda"] = _f_moeda
+templates.env.filters["whats"] = _f_whats
+templates.env.globals.update(
+    PROGRAMAS=PROGRAMAS,
+    EMOCOES_POR_SLUG=EMOCOES_POR_SLUG,
+    SITE_URL=config.SITE_URL,
+    GTM_ID=config.GTM_ID,
+    GA4_ID=config.GA4_ID,
+    META_PIXEL_ID=config.META_PIXEL_ID,
+    GOOGLE_SITE_VERIFICATION=config.GOOGLE_SITE_VERIFICATION,
+    set=set,
+    AREAS_INTERESSE=AREAS_INTERESSE,
+    AREAS_RODA=AREAS_RODA,
+    ANO=lambda: datetime.now(timezone.utc).year,
+)
+
+
+class PrecisaEntrar(Exception):
+    def __init__(self, destino: str):
+        self.destino = destino
+
+
+def usuario_atual(request: Request, db: Session = Depends(get_db)) -> Usuario | None:
+    dados = ler_sessao(request)
+    if not dados:
+        return None
+    u = db.get(Usuario, dados.get("u"))
+    if not u or not u.ativo or not sessao_valida_para(dados, u):
+        return None
+    request.state.usuario = u
+    return u
+
+
+def exigir_login(request: Request, usuario: Usuario | None = Depends(usuario_atual)) -> Usuario:
+    if usuario is None:
+        raise PrecisaEntrar(request.url.path)
+    return usuario
+
+
+def exigir_admin(usuario: Usuario = Depends(exigir_login)) -> Usuario:
+    if not usuario.eh_admin:
+        raise HTTPException(status_code=403, detail="Área restrita a Guilherme e Gisele.")
+    return usuario
+
+
+async def conferir_csrf(request: Request) -> None:
+    if request.method != "POST":
+        return
+    form = await request.form()
+    if not csrf_confere(request, form.get("csrf")):
+        raise HTTPException(status_code=400, detail="O formulário expirou. Volte, recarregue a página e tente de novo.")
+
+
+def pagina(request: Request, modelo: str, contexto: dict | None = None, status_code: int = 200):
+    ctx = {"request": request, "usuario": getattr(request.state, "usuario", None), "csrf": obter_csrf(request)}
+    ctx.update(contexto or {})
+    resposta = templates.TemplateResponse(request, modelo, ctx, status_code=status_code)
+    from app.security import gravar_csrf_se_novo
+
+    gravar_csrf_se_novo(request, resposta)
+    return resposta
+
+
+def profissionais(db: Session) -> list[Profissional]:
+    return list(db.scalars(select(Profissional).where(Profissional.ativo.is_(True)).order_by(Profissional.id)))
+
+
+def registrar_acesso(db: Session, request: Request, usuario: Usuario | None, acao: str, alvo: str = "") -> None:
+    db.add(RegistroAcesso(usuario_id=usuario.id if usuario else None, acao=acao, alvo=alvo,
+                          ip=ip_do_pedido(request)[:64]))
+
+
+def paciente_do_admin(db: Session, admin: Usuario, paciente_id: int) -> Usuario:
+    """Garante a regra: cada profissional só vê os próprios pacientes."""
+    p = db.get(Usuario, paciente_id)
+    if not p or p.papel != "paciente" or p.profissional_id != admin.profissional_id:
+        raise HTTPException(status_code=404, detail="Paciente não encontrado.")
+    return p

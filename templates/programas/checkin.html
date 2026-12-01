@@ -1,0 +1,26 @@
+{% extends "area.html" %}
+{% block titulo %}Check-in de emoções · Rede Nexo{% endblock %}
+{% block area %}
+<div class="cab"><div><h1 style="font-size:32px">Check-in de emoções</h1><p>30 segundos para registrar como você está agora.</p></div></div>
+{% if request.query_params.get('ok') %}<p class="aviso ok">Registrado. Obrigado por cuidar de você.</p>{% endif %}
+<div class="grade g2" style="align-items:start">
+<form class="cartao" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="campo"><label>Emoção principal</label><div class="emocoes">{% for slug, nome, cor in emocoes %}
+    <label><input type="radio" name="emocao" value="{{ slug }}" required><span><i style="background:{{ cor }}"></i>{{ nome }}</span></label>{% endfor %}</div></div>
+  {% for campo, rotulo in [('intensidade','Intensidade da emoção'),('energia','Energia hoje'),('sono','Qualidade do sono')] %}
+  <div class="campo"><label>{{ rotulo }}</label><div class="escala">{% for n in range(1,6) %}<label><input type="radio" name="{{ campo }}" value="{{ n }}" {% if campo == 'intensidade' %}required{% endif %}><span>{{ n }}</span></label>{% endfor %}</div></div>
+  {% endfor %}
+  <div class="campo"><label for="nota">Uma frase sobre o momento (opcional)</label><input id="nota" type="text" name="nota" maxlength="280"></div>
+  <button class="bt esc" type="submit">Registrar</button>
+</form>
+<div class="cartao">
+  <h3>Últimas duas semanas</h3>
+  {% if serie %}
+  <div class="barras">{% for c in serie %}<div style="height:{{ c.intensidade * 20 }}%;background:{{ EMOCOES_POR_SLUG[c.emocao][2] }}" title="{{ EMOCOES_POR_SLUG[c.emocao][1] }} · {{ c.criado_em | data }}"><span>{{ c.criado_em | data('dia_mes') }}</span></div>{% endfor %}</div>
+  <h4 style="margin-top:36px">O que mais apareceu</h4>
+  <ul class="lista-limpa">{% for emo, n in contagem %}<li><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:{{ EMOCOES_POR_SLUG[emo][2] }}"></i> {{ EMOCOES_POR_SLUG[emo][1] }}: {{ n }} vez{{ 'es' if n != 1 }}</li>{% endfor %}</ul>
+  {% else %}<p class="mudo">Seus registros aparecem aqui em forma de gráfico.</p>{% endif %}
+</div>
+</div>
+{% endblock %}

@@ -109,15 +109,13 @@ def test_biblioteca_admin_cria_texto(client, db):
     assert pagina.status_code == 200 and "Parágrafo dois." in pagina.text
 
 
-def test_texto_exclusivo_so_para_quem_tem_conta(client, db):
+def test_todo_texto_novo_e_publico(client, db):
     entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
     token = csrf_de(client, "/admin/biblioteca/novo")
-    client.post("/admin/biblioteca/novo", data={"csrf": token, "titulo": "Exclusivo", "corpo": "Só para pacientes.",
+    client.post("/admin/biblioteca/novo", data={"csrf": token, "titulo": "Aberto", "corpo": "Para todos.",
                                                 "tema": "geral", "publicado": "1"})
     sair(client)
-    assert client.get("/biblioteca/exclusivo").status_code == 404
-    cadastrar(client)
-    assert client.get("/biblioteca/exclusivo").status_code == 200
+    assert client.get("/biblioteca/aberto").status_code == 200
 
 
 def test_newsletter_exporta_csv(client):

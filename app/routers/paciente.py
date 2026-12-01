@@ -66,7 +66,7 @@ def agendar_horarios(slug: str, request: Request, db: Session = Depends(get_db),
         return RedirectResponse("/agendar", status_code=303)
     fixo = db.scalar(select(HorarioFixo).where(HorarioFixo.paciente_id.in_(_ids(usuario)), HorarioFixo.ativo.is_(True)))
     pendente = primeira_sessao_pendente(db, usuario, prof)
-    dias = horarios_livres(db, prof, dias=21) if not fixo and not pendente and config.AGENDA_ABERTA else []
+    dias = horarios_livres(db, prof, dias=config.DIAS_PARA_ESCOLHER) if not fixo and not pendente and config.AGENDA_ABERTA else []
     return pagina(request, "paciente/agendar.html", {
         "prof": prof, "dias": dias, "fixo": fixo, "fixo_texto": descrever_fixo(fixo) if fixo else "",
         "nova": eh_pessoa_nova(db, usuario, prof), "pendente": pendente,
@@ -86,7 +86,7 @@ async def agendar_reservar(slug: str, request: Request, db: Session = Depends(ge
         raise HTTPException(403, "O agendamento pelo site abre em breve. Por enquanto, fale pelo WhatsApp.")
 
     def erro(msg: str):
-        dias = horarios_livres(db, prof, dias=21)
+        dias = horarios_livres(db, prof, dias=config.DIAS_PARA_ESCOLHER)
         return pagina(request, "paciente/agendar.html", {
             "prof": prof, "dias": dias, "fixo": None, "erro": msg, "aba": "agendar",
             "nova": eh_pessoa_nova(db, usuario, prof), "pendente": None,

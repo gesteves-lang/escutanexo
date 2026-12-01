@@ -9,7 +9,6 @@
   <div class="campo"><label for="tema">Tema</label><input id="tema" type="text" name="tema" value="{{ a.tema if a else 'relacionamentos' }}"></div>
   <div class="campo"><label for="corpo">Texto (deixe uma linha em branco entre parágrafos)</label><textarea id="corpo" name="corpo" style="min-height:320px" required>{{ a.corpo if a else '' }}</textarea></div>
   <label class="check"><input type="checkbox" name="publicado" {{ 'checked' if not a or a.publicado }}> Publicado</label>
-  <label class="check"><input type="checkbox" name="publico" {{ 'checked' if not a or a.publico }}> Aberto a todos (desmarque para deixar só para quem tem conta)</label>
   <p class="ajuda-campo">Lembrete das regras do CFP: sem promessa de resultado, sem depoimentos, sem diagnóstico.</p>
   <div class="acoes"><button class="bt esc" type="submit">Salvar</button>{% if a %}<button class="bt linha" name="acao" value="excluir" type="submit" onclick="return confirm('Excluir este texto?')">Excluir</button>{% endif %}</div>
 </form>

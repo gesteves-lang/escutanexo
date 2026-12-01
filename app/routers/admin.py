@@ -440,7 +440,7 @@ async def biblioteca_salvar(artigo_id: str, request: Request, db: Session = Depe
     a.resumo = (form.get("resumo") or "").strip()[:300]
     a.corpo = (form.get("corpo") or "").strip()
     a.tema = _slugificar(form.get("tema") or "geral")[:40]
-    a.publico = bool(form.get("publico"))
+    a.publico = True  # decisão: todos os textos são públicos
     a.publicado = bool(form.get("publicado"))
     if not a.titulo or not a.corpo:
         raise HTTPException(400, "Título e texto são obrigatórios.")

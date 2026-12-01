@@ -14,7 +14,7 @@
 {% elif agenda_aberta is defined and not agenda_aberta %}
   <div class="cartao"><h3>O agendamento pelo site abre em breve</h3><p class="mudo">Estamos passando a agenda para cá. Enquanto isso, combine seu horário com {{ prof.nome_curto }} pelo WhatsApp.</p><a class="bt" href="https://wa.me/{{ prof.whatsapp }}">Chamar no WhatsApp</a></div>
 {% elif not dias %}
-  <div class="cartao"><h3>Sem horários livres nas próximas 3 semanas</h3><p class="mudo">Fale com {{ prof.nome_curto }} pelo WhatsApp para entrar na lista de espera.</p><a class="bt" href="https://wa.me/{{ prof.whatsapp }}">Chamar no WhatsApp</a></div>
+  <div class="cartao"><h3>Sem horários livres nas próximas 2 semanas</h3><p class="mudo">Fale com {{ prof.nome_curto }} pelo WhatsApp para entrar na lista de espera.</p><a class="bt" href="https://wa.me/{{ prof.whatsapp }}">Chamar no WhatsApp</a></div>
 {% else %}
 <form method="post">
   <input type="hidden" name="csrf" value="{{ csrf }}">

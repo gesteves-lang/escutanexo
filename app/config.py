@@ -60,7 +60,7 @@ GOOGLE_SITE_VERIFICATION = _env("GOOGLE_SITE_VERIFICATION")
 DURACAO_SESSAO_MIN = 50
 INTERVALO_MIN = 10
 SEMANAS_GERADAS = 16  # horários fixos: quantas semanas à frente ficam marcadas
-ANTECEDENCIA_MINIMA_HORAS = 12
+ANTECEDENCIA_MINIMA_HORAS = 2
 SESSOES_ANTES_DE_PEDIR_AVALIACAO = 1  # WhatsApp depois da primeira sessão
 # Depois do WhatsApp, até 4 e-mails, com estes intervalos (dias desde o pedido no WhatsApp).
 DIAS_EMAILS_AVALIACAO = (7, 30, 60, 90)
@@ -79,3 +79,4 @@ AGENDA_ABERTA = _env("AGENDA_ABERTA", "1") == "1"
 
 if PRODUCAO and (SECRET_KEY.startswith("dev-") or len(SECRET_KEY) < 32):
     raise RuntimeError("Defina SECRET_KEY (32+ caracteres aleatórios) antes de rodar em produção.")
+DIAS_PARA_ESCOLHER = 14  # quanto à frente a pessoa vê horários para marcar

@@ -5,4 +5,7 @@
 <div class="grade g2">{% for p in profissionais %}
 <a class="cartao prof" href="/agendar/{{ p.slug }}"><img src="/static/img/{{ 'guilherme' if p.slug == 'guilhermesteves' else 'gisele' }}-retrato-300.webp" alt="" width="150" height="188">
 <div><h3>{{ p.nome }}</h3><p class="mudo">{{ p.titulo }}{% if p.registro %} · {{ p.registro }}{% endif %}<br>{{ p.publico }}</p><span class="bt peq">Ver horários</span></div></a>{% endfor %}</div>
+<div class="cartao" style="margin-top:18px;background:var(--painel)"><h3>Não sabe com quem marcar?</h3>
+<p>Os dois atendem adultos e casais, por videochamada. O Guilherme é psicólogo e psicanalista; a Gisele é psicanalista, com um foco especial no atendimento de mulheres. Se ficar em dúvida, mande uma mensagem que a gente ajuda a escolher.</p>
+<a class="bt linha" href="https://wa.me/5531998008712?text={{ 'Olá! Quero começar terapia e não sei com quem marcar.' | urlencode }}" data-evento="whatsapp">Pedir ajuda pelo WhatsApp</a></div>
 {% endblock %}

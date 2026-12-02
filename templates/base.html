@@ -21,7 +21,7 @@
 {% block robos %}{% endblock %}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/app.css?v=16">
+<link rel="stylesheet" href="/static/css/app.css?v=17">
 {% block cabeca %}{% endblock %}
 </head>
 <body>
@@ -73,6 +73,12 @@
     <div class="fim">© {{ ANO() }} Rede Nexo · <a href="/privacidade">Privacidade</a> · <a href="#" onclick="window.nexoCookies&&window.nexoCookies();return false">Cookies</a> · <a href="/termos">Termos de uso</a> · <a href="/instalar">Instalar no celular</a></div>
   </div>
 </footer>
+{% if request.url.path not in ('/agendar', '/entrar', '/cadastro') and not request.url.path.startswith('/agendar/') %}
+<div class="barra-agendar" role="region" aria-label="Agendar">
+  <a class="bt" href="/agendar" data-evento="agendar">Ver horários livres</a>
+  <a class="bt claro" href="https://wa.me/5531998008712" data-evento="whatsapp" aria-label="Conversar pelo WhatsApp">WhatsApp</a>
+</div>
+{% endif %}
 {% endblock %}
 {% set area_privada = request.url.path.startswith(("/app","/admin","/painel","/conta","/agendar","/minhas-sessoes","/acesso","/entrar","/cadastro","/esqueci")) %}
 <div class="cookies" id="cookies" hidden role="dialog" aria-label="Preferências de cookies">

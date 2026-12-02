@@ -263,3 +263,12 @@ details.responsavel[open] summary{margin-bottom:10px}
 @media(max-width:900px){.so-celular-txt{display:inline}}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ebook-baixar{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin:22px 0;padding:20px;border-radius:var(--raio);background:var(--painel);border:1px solid var(--linha)}.ebook-baixar img{width:160px;height:auto;border-radius:8px;box-shadow:var(--sombra)}.ebook-baixar>div{flex:1;min-width:220px}
+
+/* Barra fixa de agendar no celular (só nas páginas públicas) */
+.barra-agendar{display:none}
+@media (max-width:700px){
+  .barra-agendar{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:15;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--petrol);box-shadow:0 -6px 18px rgba(0,0,0,.18)}
+  .barra-agendar .bt{flex:1;justify-content:center;padding-block:12px}
+  .barra-agendar .bt.claro{flex:0 0 auto}
+  body:has(.barra-agendar) .rodape{padding-bottom:96px}
+}

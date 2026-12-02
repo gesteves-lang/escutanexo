@@ -135,7 +135,8 @@ def pendentes(request: Request, db: Session = Depends(get_db)):
                     (Sessao.status == "desmarcada") & (Sessao.google_evento_id != ""))).limit(40))]
     emails = [{"id": e.id, "para": e.para, "assunto": e.assunto, "texto": e.texto}
               for e in db.scalars(select(EmailFila).where(EmailFila.enviado_em.is_(None)).order_by(EmailFila.id).limit(30))]
-    return {"criar": criar, "cancelar": cancelar, "emails": emails}
+    salas = {slug: config.sala_meet(slug) for slug in config.SALAS_MEET_PADRAO}
+    return {"criar": criar, "cancelar": cancelar, "emails": emails, "salas_fixas": salas}
 
 
 @router.get("/copia")
@@ -290,6 +291,58 @@ function testeMeetGisele() {
   Logger.log('Link do teste: ' + ev.hangoutLink);
 }
 
+/* Quem entra na sala do Meet (precisa do projeto do Google Cloud com a "Google Meet API" ligada).
+   Gisele: sala ABERTA (ela não é dona da sala, então ninguém pode ficar esperando aceitação).
+   Guilherme: sala CONFIÁVEL (entra direto só quem foi convidado e está com a conta Google desse e-mail;
+   os demais pedem para participar e ele aceita ou recusa). */
+var ACESSO = {giselesteves: 'OPEN'};
+function acessoDe(slug) { return ACESSO[slug] || 'TRUSTED'; }
+function meet(metodo, caminho, corpo) {
+  var op = {method: metodo, headers: {Authorization: 'Bearer ' + ScriptApp.getOAuthToken()}, muteHttpExceptions: true, contentType: 'application/json'};
+  if (corpo) op.payload = JSON.stringify(corpo);
+  var r = UrlFetchApp.fetch('https://meet.googleapis.com/v2/' + caminho, op);
+  if (r.getResponseCode() >= 300) throw new Error('Meet ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
+  return JSON.parse(r.getContentText() || '{}');
+}
+function ajustarSala(link, tipo) {
+  var codigo = String(link).split('?')[0].split('/').pop();
+  var sala = meet('get', 'spaces/' + codigo);
+  if (sala.config && sala.config.accessType === tipo) return false;
+  meet('patch', sala.name + '?updateMask=config.accessType', {config: {accessType: tipo}});
+  return true;
+}
+/* Rode UMA vez: acerta as salas de todas as sessões já marcadas (6 meses) e as salas fixas. */
+function ajustarSalas() {
+  var n = 0, erros = [];
+  ['guilhermesteves', 'giselesteves'].forEach(function (slug) {
+    var agenda = agendaDe(slug), agora = new Date(), fim = new Date(agora.getTime() + 180 * 864e5), token = '';
+    do {
+      var params = {timeMin: agora.toISOString(), timeMax: fim.toISOString(), singleEvents: 'true', maxResults: '250', q: 'Rede Nexo'};
+      if (token) params.pageToken = token;
+      var lista = google('get', '/calendars/' + encodeURIComponent(agenda) + '/events', null, params);
+      (lista.items || []).forEach(function (ev) {
+        if (!ev.hangoutLink) return;
+        try { if (ajustarSala(ev.hangoutLink, acessoDe(slug))) n++; } catch (e) { erros.push(slug + ' ' + ev.id + ': ' + e.message); }
+        Utilities.sleep(150);
+      });
+      token = lista.nextPageToken || '';
+    } while (token);
+  });
+  var p = site('/api/ponte/pendentes') || {};
+  Object.keys(p.salas_fixas || {}).forEach(function (slug) {
+    try { if (ajustarSala(p.salas_fixas[slug], acessoDe(slug))) n++; } catch (e) { erros.push('sala fixa ' + slug + ': ' + e.message); }
+  });
+  Logger.log('Salas acertadas: ' + n + (erros.length ? ' | erros (' + erros.length + '): ' + erros.slice(0, 3).join(' / ') : ''));
+}
+/* Teste rápido: mostra o tipo de acesso das salas fixas. */
+function verSalas() {
+  var p = site('/api/ponte/pendentes') || {};
+  Object.keys(p.salas_fixas || {}).forEach(function (slug) {
+    var codigo = String(p.salas_fixas[slug]).split('/').pop();
+    try { Logger.log(slug + ' ' + codigo + ': ' + JSON.stringify(meet('get', 'spaces/' + codigo).config)); } catch (e) { Logger.log(slug + ': ' + e.message); }
+  });
+}
+
 /* Cópia do banco no Drive (trancada). Rode instalarCopia() UMA vez: ela agenda copiarBanco() todo dia às 4h. */
 var PASTA_COPIAS = 'Rede Nexo · Cópias do banco (trancadas)';
 function instalarCopia() {
@@ -338,6 +391,9 @@ function sincronizar() {
       };
       var criado = google('post', '/calendars/' + encodeURIComponent(agendaDe(s.prof)) + '/events', ev,
         {conferenceDataVersion: 1, sendUpdates: s.convidados.length ? 'all' : 'none'});
+      if (criado.hangoutLink) {
+        try { ajustarSala(criado.hangoutLink, acessoDe(s.prof)); } catch (e) { res.erros.push('sala ' + s.id + ': ' + e.message); }
+      }
       res.criados.push({id: s.id, evento: criado.id, meet: criado.hangoutLink || ''});
     } catch (e) { res.erros.push('agenda ' + s.id + ': ' + e.message); }
   });

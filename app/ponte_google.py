@@ -288,7 +288,9 @@ function testeMeetGisele() {
     attendees: [{email: EMAIL_GISELE}],
     conferenceData: {createRequest: {requestId: 'nexo-teste-' + Date.now(), conferenceSolutionKey: {type: 'hangoutsMeet'}}}
   }, {conferenceDataVersion: 1, sendUpdates: 'all'});
-  Logger.log('Link do teste: ' + ev.hangoutLink);
+  ajustarSala(ev.hangoutLink, 'OPEN');
+  var codigo = ev.hangoutLink.split('/').pop();
+  Logger.log('Link do teste: ' + ev.hangoutLink + ' | acesso: ' + JSON.stringify(meet('get', 'spaces/' + codigo).config));
 }
 
 /* Quem entra na sala do Meet (precisa do projeto do Google Cloud com a "Google Meet API" ligada).

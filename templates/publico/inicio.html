@@ -28,7 +28,7 @@
     <div class="grade g2">
       {% for prof in profissionais %}
       <div class="cartao prof">
-        <img src="/static/img/{{ 'guilherme' if prof.slug == 'guilhermesteves' else 'gisele' }}-retrato.jpg" alt="{{ prof.nome }}" width="150" height="188" loading="lazy">
+        <img src="/static/img/{{ 'guilherme' if prof.slug == 'guilhermesteves' else 'gisele' }}-retrato-300.webp" alt="{{ prof.nome }}" width="150" height="188" loading="lazy">
         <div>
           <h3>{{ prof.nome }}</h3>
           <p class="mudo">{{ prof.titulo }}{% if prof.registro %} · {{ prof.registro }}{% endif %}<br>{{ prof.publico }} · online</p>
@@ -60,7 +60,7 @@
         <li><div><b>Entre na sessão</b><br>De um lugar reservado, pelo celular ou computador. Sessões de 50 minutos.</div></li>
       </ol>
     </div>
-    <img class="foto-faixa" src="/static/img/casal-poltronas.jpg" alt="Guilherme e Gisele no consultório" width="1400" height="900" loading="lazy">
+    <img class="foto-faixa" src="/static/img/casal-poltronas.webp" srcset="/static/img/casal-poltronas-800.webp 800w, /static/img/casal-poltronas.webp 1400w" sizes="(max-width: 900px) 100vw, 1100px" alt="Guilherme e Gisele no consultório" width="1400" height="900" loading="lazy">
   </div>
 </section>
 

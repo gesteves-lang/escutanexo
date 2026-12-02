@@ -43,7 +43,7 @@
   <div class="titulo"><h2>Quem atende</h2><p>Atendimento 100% online, por videochamada, para adultos de qualquer lugar do Brasil e brasileiros no exterior.</p></div>
   <div class="grade g2">{% for prof in profs %}
     <div class="cartao prof">
-      <img src="/static/img/{{ 'guilherme' if prof.slug == 'guilhermesteves' else 'gisele' }}-retrato.jpg" alt="{{ prof.nome }}" width="150" height="188" loading="lazy">
+      <img src="/static/img/{{ 'guilherme' if prof.slug == 'guilhermesteves' else 'gisele' }}-retrato-300.webp" alt="{{ prof.nome }}" width="150" height="188" loading="lazy">
       <div><h3>{{ prof.nome }}</h3><p class="mudo">{{ prof.titulo }}{% if prof.registro %} · {{ prof.registro }}{% endif %}<br>{{ prof.publico }} · online</p>
       <div class="acoes"><a class="bt peq" href="/agendar/{{ prof.slug }}" data-evento="agendar_tema">Ver horários</a><a class="bt linha peq" href="https://wa.me/{{ prof.whatsapp }}" data-evento="whatsapp">WhatsApp</a></div></div>
     </div>{% endfor %}</div>

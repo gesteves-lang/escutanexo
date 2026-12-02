@@ -84,7 +84,8 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(60,196,207,.35);b
 .hero .fotos.recorte img:first-child{height:min(382px,60vw);margin-right:-34px;position:relative;z-index:1}
 .hero .fotos.recorte img:last-child{margin-top:0}
 .foto-faixa{width:100%;height:auto;aspect-ratio:14/9;object-fit:cover;border-radius:18px;display:block}
-.etiqueta{display:inline-block;background:rgba(60,196,207,.15);color:var(--turq);font-weight:700;font-size:13px;border-radius:999px;padding:5px 12px;margin-bottom:16px}
+.etiqueta{display:inline-block;background:rgba(60,196,207,.15);color:#13777f;font-weight:700;font-size:13px;border-radius:999px;padding:5px 12px;margin-bottom:16px}
+.hero .etiqueta,.faixa .etiqueta,.perfil-topo .etiqueta{color:var(--turq)}
 .acoes{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
 @media(max-width:860px){.hero .in{grid-template-columns:1fr;gap:28px;padding-block:36px 44px}.hero .fotos img:last-child{margin-top:24px}
   .hero .fotos.recorte{margin-bottom:-44px}.hero .fotos.recorte img:last-child{margin-top:0}}

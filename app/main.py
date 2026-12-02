@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request
 from starlette.exceptions import HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 
 from app import config
 from app.database import SessionLocal, init_db
@@ -36,7 +37,18 @@ async def ciclo_de_vida(app: FastAPI):
 
 
 app = FastAPI(title="Rede Nexo", lifespan=ciclo_de_vida, docs_url=None, redoc_url=None, openapi_url=None)
-app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
+class _Estaticos(StaticFiles):
+    """Arquivos fixos (fotos, CSS, ícones) ficam guardados no navegador por 7 dias: o site abre mais rápido."""
+
+    async def get_response(self, path, scope):
+        r = await super().get_response(path, scope)
+        if r.status_code == 200:
+            r.headers["Cache-Control"] = "public, max-age=604800"
+        return r
+
+
+app.mount("/static", _Estaticos(directory=str(BASE / "static")), name="static")
+app.add_middleware(GZipMiddleware, minimum_size=800)
 
 for r in (publico.router, conta.router, paciente.router, programas.router, admin.router, ponte_google.router, medicao.router):
     app.include_router(r)

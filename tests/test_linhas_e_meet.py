@@ -4,7 +4,7 @@ from app import config
 from app.models import Sessao, Usuario
 
 
-def test_lembrete_sempre_com_link_do_meet(db):
+def test_lembrete_24h_sem_link_e_30min_com_link(db):
     from app.notificacoes import texto_lembrete
     gui = db.query(Usuario).filter_by(email="gesteves@escutanexo.com").one()
     pac = Usuario(nome="Ana Teste", papel="paciente", profissional_id=gui.profissional_id)
@@ -13,9 +13,11 @@ def test_lembrete_sempre_com_link_do_meet(db):
     s = Sessao(paciente_id=pac.id, profissional_id=gui.profissional_id, inicio=ini, fim=ini + timedelta(minutes=50))
     db.add(s); db.commit(); db.refresh(s)
     t = texto_lembrete(s, "24h")
-    assert "meet.google.com" in t and "minhas-sessoes" not in t
+    assert "meet.google.com" not in t and "30 minutos antes" in t and "-feira" in t or "sábado" in t or "domingo" in t
+    assert "*às " in t
     s.link_meet = "https://meet.google.com/abc-defg-hij"
-    assert "abc-defg-hij" in texto_lembrete(s, "30min")
+    t30 = texto_lembrete(s, "30min")
+    assert "Link: https://meet.google.com/abc-defg-hij" in t30 and "Ana, sua sessão começa em 30 minutos" in t30
 
 
 def test_whatsapp_da_gisele_cai_no_principal_se_desconectado(monkeypatch):

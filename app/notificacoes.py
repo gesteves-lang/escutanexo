@@ -217,15 +217,21 @@ def texto_lembrete(sessao: Sessao, tipo: str, para: Usuario | None = None) -> st
     inicio = local(sessao.inicio)
     nome = (para or sessao.paciente).primeiro_nome
     prof = sessao.profissional.nome_curto
-    quando = f"{DIAS[inicio.weekday()]}, {inicio.strftime('%d/%m')}, às {inicio.strftime('%H:%M')}"
-    link = link_da_sessao(sessao)
+    hora = inicio.strftime("%H:%M")
     if tipo == "24h":
-        return (f"Olá, {nome}! Lembrete da sua sessão com {prof} amanhã, {quando}.\n"
-                f"Link da videochamada: {link}\n"
-                "Escolha um lugar reservado, onde possa falar à vontade.\n"
+        # Sem link: o link chega no lembrete de 30 minutos. Ênfase na data e na hora.
+        dias = (inicio.date() - local(agora_utc()).date()).days
+        quando = "Hoje" if dias <= 0 else "Amanhã" if dias == 1 else "Em breve"
+        dia = DIAS[inicio.weekday()] + ("-feira" if inicio.weekday() < 5 else "")
+        return (f"Olá, {nome}!\n\n"
+                f"Lembrete da sua próxima sessão com {prof}:\n\n"
+                f"*{quando}, {dia}, {inicio.strftime('%d/%m')}*\n"
+                f"*às {hora}*\n\n"
+                "O link da chamada chega 30 minutos antes.\n\n"
                 "Rede Nexo · escutanexo.com")
-    return (f"{nome}, sua sessão com {prof} começa em 30 minutos ({inicio.strftime('%H:%M')}).\n"
-            f"Entre pelo link: {link}\nRede Nexo")
+    return (f"{nome}, sua sessão começa em 30 minutos ({hora}).\n\n"
+            f"Link: {link_da_sessao(sessao)}\n\n"
+            "Rede Nexo")
 
 
 def enviar_lembretes(db: Session) -> int:

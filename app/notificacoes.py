@@ -357,7 +357,6 @@ def pedir_avaliacao_google(db: Session) -> int:
         if not link:
             continue
         conta = "conta Google" if plataforma == "google" else "conta no Doctoralia (você pode usar só as iniciais)"
-        prof = p.profissional.nome_curto if p.profissional else "a Rede Nexo"
         onde = "perfil do Google" if plataforma == "google" else "perfil no Doctoralia"
         assinatura = (" ".join(p.profissional.nome.split()[:2]) if p.profissional and p.profissional.nome
                       else "Rede Nexo")

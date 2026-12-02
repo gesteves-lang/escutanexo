@@ -16,9 +16,9 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app import ajustes, config
-from app.agenda import agora_utc, local, utc
+from app.agenda import agora_utc, local
 from app.database import get_db
-from app.models import EmailFila, Sessao, Usuario
+from app.models import EmailFila, Sessao
 from app.security import hash_token, novo_token
 
 router = APIRouter(prefix="/api/ponte")

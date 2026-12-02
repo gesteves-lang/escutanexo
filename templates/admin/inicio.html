@@ -1,7 +1,7 @@
 {% extends "area.html" %}
 {% block titulo %}Área interna · Rede Nexo{% endblock %}
 {% block area %}
-<div class="cab"><div><h1 style="font-size:32px">Olá, {{ usuario.primeiro_nome }}</h1><p>{{ hoje_lista|length }} sessão{{ 'ões' if hoje_lista|length != 1 }} hoje.</p></div>
+<div class="cab"><div><h1 style="font-size:32px">Olá, {{ usuario.primeiro_nome }}</h1><p>{{ hoje_lista|length }} {{ 'sessão' if hoje_lista|length == 1 else 'sessões' }} hoje.</p></div>
 <a class="bt" href="/admin/pacientes/novo">Novo paciente</a></div>
 {% if alertas %}<div class="aviso risco"><b>Alertas de risco nos últimos 14 dias</b>
 <ul style="margin:.4em 0 0">{% for a in alertas %}{% set pac = a.usuario_id %}<li><a href="/admin/pacientes/{{ a.usuario_id }}">Ver paciente</a> · {{ a.criado_em | data }} às {{ a.criado_em | hora }}{% if a.compartilhar %} (registro compartilhado){% else %} (texto não compartilhado){% endif %}</li>{% endfor %}</ul></div>{% endif %}

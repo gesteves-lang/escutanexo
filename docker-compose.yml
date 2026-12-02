@@ -17,6 +17,7 @@ services:
       SITE_URL: https://escutanexo.com
       DATABASE_URL: postgresql://nexo:${DB_SENHA}@db:5432/nexo
       SECRET_KEY: ${SECRET_KEY}
+      BACKUP_CHAVE: ${BACKUP_CHAVE:-}
       AGENDA_ABERTA: ${AGENDA_ABERTA:-0}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       WHATSAPP_API_URL: http://waha:3000
@@ -35,6 +36,7 @@ services:
     volumes:
       - dados:/data
       - codigo:/srv
+      - backups:/backups:ro
     labels:
       - traefik.enable=true
       - traefik.http.routers.nexoapp.rule=Host(`escutanexo.com`) || Host(`www.escutanexo.com`)

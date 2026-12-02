@@ -138,6 +138,21 @@ def pendentes(request: Request, db: Session = Depends(get_db)):
     return {"criar": criar, "cancelar": cancelar, "emails": emails}
 
 
+@router.get("/copia")
+def copia(request: Request):
+    """Entrega à ponte a cópia mais recente do banco, trancada com a chave BACKUP_CHAVE."""
+    from fastapi.responses import Response
+
+    from app import copia_seguranca
+
+    _conferir(request)
+    c = copia_seguranca.trancada()
+    if not c:
+        raise HTTPException(404, "Sem cópia ou sem chave.")
+    nome, dados = c
+    return Response(content=dados, media_type="application/octet-stream", headers={"X-Arquivo": nome})
+
+
 @router.post("/confirmar")
 async def confirmar(request: Request, db: Session = Depends(get_db)):
     _conferir(request)
@@ -273,6 +288,28 @@ function testeMeetGisele() {
     conferenceData: {createRequest: {requestId: 'nexo-teste-' + Date.now(), conferenceSolutionKey: {type: 'hangoutsMeet'}}}
   }, {conferenceDataVersion: 1, sendUpdates: 'all'});
   Logger.log('Link do teste: ' + ev.hangoutLink);
+}
+
+/* Cópia do banco no Drive (trancada). Rode instalarCopia() UMA vez: ela agenda copiarBanco() todo dia às 4h. */
+var PASTA_COPIAS = 'Rede Nexo · Cópias do banco (trancadas)';
+function instalarCopia() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'copiarBanco') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('copiarBanco').timeBased().atHour(4).everyDays(1).inTimezone('America/Sao_Paulo').create();
+  copiarBanco();
+}
+function copiarBanco() {
+  var r = UrlFetchApp.fetch(SITE + '/api/ponte/copia', {headers: {'X-Ponte': chave()}, muteHttpExceptions: true});
+  if (r.getResponseCode() !== 200) { Logger.log('Sem cópia nova: ' + r.getResponseCode()); return; }
+  var h = r.getAllHeaders(), nome = h['x-arquivo'] || h['X-Arquivo'] || ('nexo-' + new Date().toISOString().slice(0, 10) + '.trancado');
+  var pastas = DriveApp.getFoldersByName(PASTA_COPIAS);
+  var pasta = pastas.hasNext() ? pastas.next() : DriveApp.createFolder(PASTA_COPIAS);
+  if (pasta.getFilesByName(nome).hasNext()) { Logger.log('Já guardada: ' + nome); return; }
+  pasta.createFile(r.getBlob().setName(nome));
+  var todos = [], it = pasta.getFiles();
+  while (it.hasNext()) todos.push(it.next());
+  todos.sort(function (a, b) { return b.getName() < a.getName() ? -1 : 1; });
+  todos.slice(30).forEach(function (f) { f.setTrashed(true); });
+  Logger.log('Cópia guardada no Drive: ' + nome);
 }
 
 function site(caminho, corpo) {

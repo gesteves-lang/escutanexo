@@ -260,3 +260,14 @@ def test_botao_mais_na_agenda_marca_sessao(client, db):
     assert db.query(Sessao).filter_by(paciente_id=pid, origem="admin").count() == 1
     r = client.post("/admin/agenda/nova", data={"csrf": token, "data": dia, "hora": "21:30", "paciente_id": pid}, follow_redirects=False)
     assert "erro=ocupado" in r.headers["location"]
+
+
+def test_visitante_ve_horarios_e_cria_conta_para_confirmar(client, db):
+    from app.models import Profissional
+    from sqlalchemy import select
+    prof = db.scalar(select(Profissional).where(Profissional.ativo.is_(True)))
+    r = client.get(f"/agendar/{prof.slug}", follow_redirects=False)
+    assert r.status_code == 200 and "Continuar: criar minha conta" in r.text
+    r = client.post(f"/agendar/{prof.slug}", data={"horario": "2030-01-07T10:00:00-03:00"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("/cadastro?proximo=%2Fagendar%2F")
+    assert "horario%3D2030-01-07T10" in r.headers["location"]

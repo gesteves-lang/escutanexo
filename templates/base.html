@@ -21,7 +21,7 @@
 {% block robos %}{% endblock %}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/app.css?v=15">
+<link rel="stylesheet" href="/static/css/app.css?v=16">
 {% block cabeca %}{% endblock %}
 </head>
 <body>
@@ -53,11 +53,11 @@
 <footer class="rodape">
   <div class="in">
     <div class="grade">
-      <div><h4>Rede Nexo</h4><p>Terapia online para adultos e casais, de qualquer lugar do Brasil, com base em Belo Horizonte.</p>
+      <div><h2>Rede Nexo</h2><p>Terapia online para adultos e casais, de qualquer lugar do Brasil, com base em Belo Horizonte.</p>
         <p>Responsável técnico: Guilherme Esteves Sacramento · Psicólogo · CRP 04/40972</p></div>
-      <div><h4>Contato</h4><p>Guilherme: <a href="https://wa.me/5531998008712">(31) 99800-8712</a><br>Gisele: <a href="https://wa.me/5531971967177">(31) 97196-7177</a><br>
+      <div><h2>Contato</h2><p>Guilherme: <a href="https://wa.me/5531998008712">(31) 99800-8712</a><br>Gisele: <a href="https://wa.me/5531971967177">(31) 97196-7177</a><br>
         Instagram: <a href="https://www.instagram.com/gepsicologo">@gepsicologo</a> · <a href="https://www.instagram.com/gisele.mesteves">@gisele.mesteves</a></p></div>
-      <div id="newsletter"><h4>Receba textos novos</h4>
+      <div id="newsletter"><h2>Receba textos novos</h2>
         {% set news = request.query_params.get('news') %}
         {% if news == 'ok' %}<p class="aviso ok">Pronto! Você vai receber os próximos textos.</p>{% elif news == 'invalido' %}<p class="aviso erro">Confira o e-mail e marque a autorização.</p>{% endif %}
         <form method="post" action="/newsletter" class="news">

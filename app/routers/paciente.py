@@ -19,7 +19,9 @@ from app.models import CheckIn, EntradaDiario, HorarioFixo, Profissional, Sessao
 from app.notificacoes import avisar_profissional, normalizar_whatsapp
 from app.routers.conta import cpf_valido
 from app.security import csrf_confere
-from app.web import exigir_login, pagina, profissionais
+from urllib.parse import quote
+
+from app.web import exigir_login, pagina, profissionais, usuario_atual
 
 router = APIRouter()
 
@@ -49,19 +51,25 @@ def painel(request: Request, db: Session = Depends(get_db), usuario: Usuario = D
 
 
 @router.get("/agendar")
-def agendar_escolher(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_login)):
-    if usuario.profissional_id:
+def agendar_escolher(request: Request, db: Session = Depends(get_db), usuario: Usuario | None = Depends(usuario_atual)):
+    """Qualquer pessoa vê os profissionais e os horários livres; a conta só é pedida na hora de confirmar."""
+    if usuario and usuario.profissional_id:
         prof = db.get(Profissional, usuario.profissional_id)
         return RedirectResponse(f"/agendar/{prof.slug}", status_code=303)
     return pagina(request, "paciente/agendar_escolher.html", {"profissionais": profissionais(db), "aba": "agendar"})
 
 
 @router.get("/agendar/{slug}")
-def agendar_horarios(slug: str, request: Request, db: Session = Depends(get_db),
-                     usuario: Usuario = Depends(exigir_login)):
+def agendar_horarios(slug: str, request: Request, horario: str = "", db: Session = Depends(get_db),
+                     usuario: Usuario | None = Depends(usuario_atual)):
     prof = db.scalar(select(Profissional).where(Profissional.slug == slug, Profissional.ativo.is_(True)))
     if not prof:
         raise HTTPException(404)
+    if usuario is None:
+        dias = horarios_livres(db, prof, dias=config.DIAS_PARA_ESCOLHER) if config.AGENDA_ABERTA else []
+        return pagina(request, "paciente/agendar.html", {
+            "prof": prof, "dias": dias, "fixo": None, "fixo_texto": "", "nova": True, "pendente": None,
+            "aba": "agendar", "precisa_dados": False, "agenda_aberta": config.AGENDA_ABERTA, "visitante": True})
     if usuario.profissional_id and usuario.profissional_id != prof.id:
         return RedirectResponse("/agendar", status_code=303)
     fixo = db.scalar(select(HorarioFixo).where(HorarioFixo.paciente_id.in_(_ids(usuario)), HorarioFixo.ativo.is_(True)))
@@ -71,15 +79,26 @@ def agendar_horarios(slug: str, request: Request, db: Session = Depends(get_db),
         "prof": prof, "dias": dias, "fixo": fixo, "fixo_texto": descrever_fixo(fixo) if fixo else "",
         "nova": eh_pessoa_nova(db, usuario, prof), "pendente": pendente,
         "aba": "agendar", "precisa_dados": not (usuario.cpf and usuario.whatsapp),
-        "agenda_aberta": config.AGENDA_ABERTA,
+        "agenda_aberta": config.AGENDA_ABERTA, "escolhido": horario,
     })
 
 
 @router.post("/agendar/{slug}")
 async def agendar_reservar(slug: str, request: Request, db: Session = Depends(get_db),
-                           usuario: Usuario = Depends(exigir_login)):
+                           usuario: Usuario | None = Depends(usuario_atual)):
     form = await request.form()
     prof = db.scalar(select(Profissional).where(Profissional.slug == slug, Profissional.ativo.is_(True)))
+    if usuario is None:
+        # Visitante escolheu o horário: cria a conta (ou entra) e volta com o horário já marcado para confirmar.
+        if not prof:
+            raise HTTPException(404)
+        horario = form.get("horario") or ""
+        try:
+            datetime.fromisoformat(horario)
+        except ValueError:
+            horario = ""
+        volta = f"/agendar/{prof.slug}" + (f"?horario={quote(horario)}" if horario else "")
+        return RedirectResponse(f"/cadastro?proximo={quote(volta, safe='')}", status_code=303)
     if not prof or usuario.eh_admin:
         raise HTTPException(404)
     if not config.AGENDA_ABERTA:

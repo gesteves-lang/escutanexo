@@ -17,9 +17,11 @@ def test_visitante_usa_programas_sem_conta(client):
         assert r.status_code == 200, url
         assert "Você está usando sem conta" in r.text, url
     # o que é pessoal continua exigindo conta
-    for url in ["/painel", "/agendar", "/minhas-sessoes", "/conta", "/app/meescuto/1"]:
+    for url in ["/painel", "/minhas-sessoes", "/conta", "/app/meescuto/1"]:
         r = client.get(url, follow_redirects=False)
         assert r.status_code == 303 and r.headers["location"].startswith("/entrar"), url
+    # agendar: o visitante vê os profissionais sem conta; a conta só é pedida ao confirmar o horário
+    assert client.get("/agendar", follow_redirects=False).status_code == 200
 
 
 def test_visitante_escreve_cria_conta_e_guarda(client, db):

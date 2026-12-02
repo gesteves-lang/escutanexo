@@ -3,6 +3,7 @@
 {% block area %}
 <div class="cab"><div><h1 style="font-size:32px">Horários com {{ prof.nome_curto }}</h1><p>Sessões de 50 minutos, por videochamada.{% if nova %} Primeiro você marca uma sessão para vocês se conhecerem; o horário fixo é combinado depois dela.{% else %} O horário escolhido vira o seu horário fixo.{% endif %}</p></div></div>
 {% if erro %}<p class="aviso erro">{{ erro }}</p>{% endif %}
+{% if escolhido %}<p class="aviso ok">O horário que você escolheu já está marcado abaixo: é só conferir e confirmar.</p>{% endif %}
 {% if fixo %}
   <div class="cartao"><h3>Você já tem um horário fixo</h3><p><b>{{ fixo_texto }}</b></p>
   <p class="mudo">Para mudar de horário, fale com {{ prof.nome_curto }} pelo WhatsApp.</p>
@@ -21,7 +22,7 @@
   <h3>1. {% if nova %}Escolha o dia e horário da primeira sessão{% else %}Escolha o primeiro dia e horário{% endif %}</h3>
   <div class="horarios">{% for d in dias %}
     <fieldset class="dia" style="margin:0"><legend><b>{{ d.dia | data('longa') | capitalize }}</b></legend>
-      <div class="opcoes">{% for h in d.horarios %}<label><input type="radio" name="horario" value="{{ h.isoformat() }}" required><span>{{ h.strftime('%H:%M') }}</span></label>{% endfor %}</div>
+      <div class="opcoes">{% for h in d.horarios %}<label><input type="radio" name="horario" value="{{ h.isoformat() }}" required{% if escolhido == h.isoformat() %} checked{% endif %}><span>{{ h.strftime('%H:%M') }}</span></label>{% endfor %}</div>
     </fieldset>{% endfor %}</div>
   {% if not nova %}
   <h3 style="margin-top:24px">2. Com que frequência?</h3>
@@ -34,6 +35,16 @@
   <div class="grade g2"><div class="campo"><label for="cpf">CPF</label><input id="cpf" type="text" name="cpf" value="{{ usuario.cpf }}" inputmode="numeric" required></div>
   <div class="campo"><label for="whatsapp">WhatsApp com DDD</label><input id="whatsapp" type="tel" name="whatsapp" value="{{ usuario.whatsapp | whats }}" required></div></div>
   {% endif %}
+  {% if visitante %}
+  <div class="cartao" style="margin-top:22px;background:var(--painel)">
+    <h3>Como funciona a primeira sessão</h3>
+    <ul><li>É uma sessão para vocês se conhecerem. Depois dela, vocês combinam o horário fixo.</li>
+    <li>Os lembretes chegam no WhatsApp 1 dia antes e 30 minutos antes, com o link da videochamada.</li>
+    <li>Valores e pagamento são combinados direto com {{ prof.nome_curto }}. O site não cobra nada.</li></ul>
+    <button class="bt esc" type="submit">Continuar: criar minha conta</button>
+    <p class="mudo" style="margin-top:10px">Leva menos de um minuto. Já tem conta? <a href="/entrar?proximo={{ ('/agendar/' ~ prof.slug) | urlencode }}">Entrar</a>.</p>
+  </div>
+  {% else %}
   <div class="cartao" style="margin-top:22px;background:var(--painel)">
     <h3>{% if nova %}Como funciona a primeira sessão{% else %}Como funciona o horário fixo{% endif %}</h3>
     <ul>{% if nova %}<li>É uma sessão para vocês se conhecerem. Depois dela, vocês combinam o horário fixo.</li>{% else %}<li>O horário fica reservado para você toda semana (ou a cada 15 dias).</li>{% endif %}
@@ -43,6 +54,7 @@
     <label class="check"><input type="checkbox" name="ciente" required> Entendi como funciona.</label>
     <button class="bt esc" type="submit">{% if nova %}Marcar minha primeira sessão{% else %}Confirmar meu horário{% endif %}</button>
   </div>
+  {% endif %}
 </form>
 {% endif %}
 {% endblock %}

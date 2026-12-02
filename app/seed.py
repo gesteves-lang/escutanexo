@@ -22,7 +22,7 @@ PROFISSIONAIS = [
          email="gesteves@escutanexo.com", publico="Adultos e casais", cor="#0a3d4a"),
     dict(slug="giselesteves", nome="Gisele Miranda Esteves", nome_curto="Gisele",
          titulo="Psicanalista", registro="", whatsapp="5531971967177",
-         email="giselesteves@escutanexo.com", publico="Mulheres", cor="#8a4f7d"),
+         email="giselesteves@escutanexo.com", publico="Adultos e casais, com foco em mulheres", cor="#8a4f7d"),
 ]
 
 ARTIGOS = [
@@ -97,6 +97,8 @@ def semear(db: Session) -> None:
             prof = Profissional(**dados)
             criar_disponibilidade_padrao(prof)
             db.add(prof)
+        elif prof.publico == "Mulheres":  # a Gisele também atende adultos e casais (foco em mulheres)
+            prof.publico = dados["publico"]
     db.flush()
     _criar_admins(db)
     if db.scalar(select(Artigo.id).limit(1)) is None:

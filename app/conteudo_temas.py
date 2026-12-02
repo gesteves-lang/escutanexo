@@ -230,7 +230,7 @@ TEMAS: list[dict] = [
     {
         "slug": "terapia-de-casal", "nome": "Terapia de casal", "grupo": "Relacionamentos",
         "h1": "Terapia de casal online",
-        "title": "Terapia de casal online · Guilherme Esteves, psicólogo",
+        "title": "Terapia de casal online · Rede Nexo",
         "descricao": "Brigas que se repetem, distância, falta de diálogo, crise de confiança. Terapia de casal online por videochamada, com psicólogo e psicanalista.",
         "intro": [
             "Muitos casais chegam à terapia dizendo que \"a mesma briga volta sempre\". O assunto muda, mas a cena é parecida: um cobra, o outro se fecha; um fala alto, o outro some.",
@@ -252,10 +252,9 @@ TEMAS: list[dict] = [
         "faq": [
             ("Os dois precisam estar no mesmo lugar?", "Não. Cada um pode entrar de um lugar diferente, desde que esteja num ambiente reservado."),
             ("E se só um de nós quiser fazer?", "É comum que um chegue primeiro. Vale conversar: às vezes a terapia individual é o melhor começo."),
-            ("Quem atende casais?", "A terapia de casal é conduzida pelo Guilherme Esteves, psicólogo e psicanalista (CRP 04/40972)."),
+            ("Quem atende casais?", "Os dois atendem casais: Guilherme Esteves, psicólogo e psicanalista (CRP 04/40972), e Gisele Miranda Esteves, psicanalista."),
         ],
         "relacionados": ["ciume-e-inseguranca", "traicao", "fim-de-relacionamento", "conflitos-familiares"],
-        "quem": ["guilhermesteves"],
     },
     {
         "slug": "ciume-e-inseguranca", "nome": "Ciúme e insegurança", "grupo": "Relacionamentos",
@@ -328,7 +327,7 @@ TEMAS: list[dict] = [
         "urgente": "Se você sente medo da pessoa com quem se relaciona, ou sofre ameaças ou agressões, procure ajuda: 180 (Central de Atendimento à Mulher) ou 190 em perigo imediato.",
         "faq": [
             ("Dependência emocional tem cura?", "Não usamos essa palavra na terapia. O trabalho costuma ampliar a liberdade de escolha, no ritmo de cada pessoa."),
-            ("A Gisele atende esse tema?", "Sim. A Gisele atende mulheres, inclusive em questões de limites, autoestima e relações. O Guilherme atende adultos e casais."),
+            ("A Gisele atende esse tema?", "Sim. A Gisele atende adultos e casais, com foco em mulheres, inclusive em questões de limites, autoestima e relações. O Guilherme também atende adultos e casais."),
         ],
         "relacionados": ["relacoes-que-machucam", "autoestima", "dificuldade-em-dizer-nao", "fim-de-relacionamento"],
     },
@@ -379,7 +378,7 @@ TEMAS: list[dict] = [
         "urgente": None,
         "faq": [
             ("Terapia aumenta a autoestima?", "A terapia não promete resultados, mas é um lugar para entender a própria cobrança e construir uma relação mais gentil consigo."),
-            ("A Gisele atende autoestima?", "Sim, a Gisele atende mulheres com foco em autoestima, limites e escolhas. O Guilherme atende adultos e casais."),
+            ("A Gisele atende autoestima?", "Sim. A Gisele atende adultos e casais, com foco em mulheres, e trabalha muito com autoestima, limites e escolhas. O Guilherme também atende adultos e casais."),
         ],
         "relacionados": ["dificuldade-em-dizer-nao", "ansiedade", "timidez-e-ansiedade-social"],
     },
@@ -711,7 +710,7 @@ GUIAS: list[dict] = [
         "descricao": "Psicólogo e psicanalista em Belo Horizonte com atendimento 100% online para adultos e casais de BH, de Minas e de todo o Brasil.",
         "secoes": [
             ("De BH para onde você estiver", ["A Rede Nexo é de Belo Horizonte e atende 100% online, por videochamada. Você pode estar em BH, na região metropolitana, em outra cidade ou fora do Brasil."]),
-            ("Quem atende", ["Guilherme Esteves Sacramento, psicólogo e psicanalista (CRP 04/40972), atende adultos e casais. Gisele Miranda Esteves, psicanalista, atende mulheres."]),
+            ("Quem atende", ["Guilherme Esteves Sacramento, psicólogo e psicanalista (CRP 04/40972), atende adultos e casais. Gisele Miranda Esteves, psicanalista, atende adultos e casais, com foco em mulheres."]),
             ("Horários", ["Segunda a sexta, das 9h às 19h, e sábado, das 9h às 17h (horário de Brasília). Sessões de 50 minutos."]),
         ],
         "faq": [

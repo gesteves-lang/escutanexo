@@ -98,3 +98,24 @@ def test_paciente_sem_convite_da_agenda_nao_e_convidado():
     assert "p@exemplo.com" not in ponte_google._convidados(s)
     p.convite_agenda = True
     assert "p@exemplo.com" in ponte_google._convidados(s)
+
+
+def test_quem_tem_email_recebe_lembrete_por_whatsapp_e_email(db, monkeypatch):
+    from app import notificacoes
+    from app.models import Profissional
+    whats, emails = [], []
+    monkeypatch.setattr(notificacoes, "enviar_whatsapp", lambda n, t, *a: (whats.append(n), (True, "ok"))[1])
+    monkeypatch.setattr(notificacoes, "enviar_email", lambda para, assunto, texto, *a, **k: (emails.append(para), (True, "ok"))[1])
+    prof = db.query(Profissional).filter_by(slug="guilhermesteves").one()
+    com = Usuario(nome="Ana", papel="paciente", profissional_id=prof.id, whatsapp="5531977770001", email="ana@exemplo.com")
+    sem = Usuario(nome="Bia", papel="paciente", profissional_id=prof.id, whatsapp="5531977770002")
+    db.add_all([com, sem]); db.commit()
+    ini = datetime.now(timezone.utc) + timedelta(minutes=25)
+    for u in (com, sem):
+        db.add(Sessao(paciente_id=u.id, profissional_id=prof.id, inicio=ini, fim=ini + timedelta(minutes=50)))
+    db.commit()
+    notificacoes.enviar_lembretes(db)
+    assert "5531977770001" in whats and "5531977770002" in whats
+    assert emails == ["ana@exemplo.com"]
+    notificacoes.enviar_lembretes(db)
+    assert emails == ["ana@exemplo.com"]  # não repete

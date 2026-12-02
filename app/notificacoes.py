@@ -260,8 +260,8 @@ def enviar_lembretes(db: Session) -> int:
                     ok, detalhe = enviar_whatsapp(u.whatsapp, texto_lembrete(s, tipo, u), linha)
                     _registrar(db, u.id, "whatsapp", f"lembrete_{tipo}", normalizar_whatsapp(u.whatsapp), ok, detalhe)
                 definitivo = detalhe in ("sem número", "número sem WhatsApp", "sem WhatsApp", "whatsapp não configurado")
-                if not ok and definitivo and u.email and tipo == "24h":
-                    # Número sem WhatsApp: o lembrete vai por e-mail, uma vez só.
+                if u.email:
+                    # Quem tem e-mail recebe o lembrete também por e-mail (além do WhatsApp), uma vez só.
                     ok_e, det_e = enviar_email(u.email, "Lembrete da sua sessão na Rede Nexo", texto_lembrete(s, tipo, u))
                     _registrar(db, u.id, "email", f"lembrete_{tipo}", u.email, ok_e, det_e)
                     ok = ok or ok_e

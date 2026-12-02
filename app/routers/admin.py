@@ -339,6 +339,7 @@ async def paciente_acao(paciente_id: int, request: Request, db: Session = Depend
         p.situacao = form.get("situacao") if form.get("situacao") in ("ativo", "contato_antigo", "inativo") else p.situacao
         p.observacao_admin = (form.get("observacao_admin") or "")[:1000]
         p.aceita_whatsapp = bool(form.get("aceita_whatsapp"))
+        p.convite_agenda = bool(form.get("convite_agenda"))
         resp_cpf = re.sub(r"\D", "", form.get("resp_cpf") or "")
         if resp_cpf and not cpf_valido(resp_cpf):
             raise HTTPException(400, "CPF do responsável financeiro inválido.")

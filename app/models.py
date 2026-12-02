@@ -87,6 +87,7 @@ class Usuario(Base):
     aceita_novidades: Mapped[bool] = mapped_column(Boolean, default=False)
     como_conheceu: Mapped[str] = mapped_column(String(40), default="")
     aceita_whatsapp: Mapped[bool] = mapped_column(Boolean, default=True)
+    convite_agenda: Mapped[bool] = mapped_column(Boolean, default=True)  # recebe convite do Google Agenda com o Meet
     avaliacao_pedida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     avaliacao_emails: Mapped[int] = mapped_column(Integer, default=0)
     avaliacao_parar: Mapped[bool] = mapped_column(Boolean, default=False)

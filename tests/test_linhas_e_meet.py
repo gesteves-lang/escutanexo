@@ -86,3 +86,15 @@ def test_login_de_paciente_importado_sem_senha_orienta_primeiro_acesso(client, d
     token = csrf_de(client, "/entrar")
     r = client.post("/entrar", data={"csrf": token, "email": "Lia@Exemplo.com ", "senha": "qualquer1"})
     assert "ainda não criou uma senha" in r.text
+
+
+def test_paciente_sem_convite_da_agenda_nao_e_convidado():
+    from types import SimpleNamespace
+
+    from app import ponte_google
+    prof = SimpleNamespace(slug="guilhermesteves")
+    p = SimpleNamespace(email="p@exemplo.com", convite_agenda=False, casal_com=None)
+    s = SimpleNamespace(paciente=p, profissional=prof)
+    assert "p@exemplo.com" not in ponte_google._convidados(s)
+    p.convite_agenda = True
+    assert "p@exemplo.com" in ponte_google._convidados(s)

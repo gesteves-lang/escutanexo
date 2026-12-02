@@ -65,6 +65,7 @@
     <div class="campo"><label for="situacao">Situação</label><select id="situacao" name="situacao">{% for v, n in [('ativo','Ativo'),('contato_antigo','Contato antigo'),('inativo','Inativo')] %}<option value="{{ v }}" {{ 'selected' if p.situacao == v }}>{{ n }}</option>{% endfor %}</select></div>
     <div class="campo"><label for="obs">Observação administrativa</label><textarea id="obs" name="observacao_admin" style="min-height:70px" placeholder="Ex.: valor combinado, plano. Nada clínico aqui.">{{ p.observacao_admin }}</textarea></div>
     <label class="check"><input type="checkbox" name="aceita_whatsapp" {{ 'checked' if p.aceita_whatsapp }}> Recebe lembretes no WhatsApp</label>
+    <label class="check"><input type="checkbox" name="convite_agenda" {{ 'checked' if p.convite_agenda != False }}> Recebe convite do Google Agenda (com o link do Meet) no e-mail</label>
     <details {{ 'open' if p.resp_nome }} style="margin:12px 0"><summary><b>Responsável financeiro</b> <span class="mudo">(quando quem paga é outra pessoa)</span></summary>
       <div class="grade g2" style="margin-top:10px"><div class="campo"><label for="resp_nome">Nome de quem paga</label><input id="resp_nome" type="text" name="resp_nome" value="{{ p.resp_nome }}"></div>
       <div class="campo"><label for="resp_parentesco">Relação</label><input id="resp_parentesco" type="text" name="resp_parentesco" value="{{ p.resp_parentesco }}" placeholder="Ex.: mãe, pai"></div></div>

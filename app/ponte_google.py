@@ -71,7 +71,7 @@ def email_agenda_profissional(slug: str) -> str:
 def _convidados(s: Sessao) -> list[str]:
     emails = []
     for u in (s.paciente, s.paciente.casal_com):
-        if u and u.email and u.email not in emails:
+        if u and u.email and u.convite_agenda is not False and u.email not in emails:
             emails.append(u.email)
     prof = email_agenda_profissional(s.profissional.slug) if s.profissional else ""
     if prof and prof not in emails:

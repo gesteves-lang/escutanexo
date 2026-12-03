@@ -222,3 +222,11 @@ def test_visitante_em_risco_ve_contatos_na_hora(client):
     token = csrf_de(client, "/app/meescuto")
     r = client.post("/app/meescuto", data={"csrf": token, "conteudo": "não aguento mais viver"}, follow_redirects=False)
     assert r.status_code == 200 and "188" in r.text and "192" in r.text and "Isso pode esperar" in r.text
+
+
+def test_pagina_publica_do_programa_tem_detalhes_e_biblioteca_redireciona(client):
+    r = client.get("/programas/casais")
+    assert r.status_code == 200 and "Para quem é" in r.text and "/terapia-online/terapia-de-casal" in r.text
+    r = client.get("/programas/biblioteca", follow_redirects=False)
+    assert r.status_code == 301 and r.headers["location"] == "/biblioteca"
+    assert "/programas/biblioteca<" not in client.get("/sitemap.xml").text

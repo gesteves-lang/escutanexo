@@ -15,7 +15,7 @@ TEMAS: list[dict] = [
         "slug": "ansiedade", "nome": "Ansiedade", "grupo": "Emoções e sintomas",
         "h1": "Terapia online para ansiedade",
         "title": "Terapia online para ansiedade · Psicólogo e psicanalista",
-        "descricao": "Preocupação que não desliga, aperto no peito, mente acelerada. Terapia online para ansiedade com psicólogo e psicanalista, por videochamada, de qualquer lugar do Brasil.",
+        "descricao": "Preocupação que não desliga, aperto no peito, mente acelerada. Terapia online para ansiedade com psicólogo e psicanalista, de qualquer lugar do Brasil.",
         "intro": [
             "A ansiedade costuma chegar antes de qualquer explicação: o coração acelera, o pensamento corre para o pior cenário, o corpo não relaxa nem na hora de dormir. Muita gente passa anos tentando \"controlar\" isso sozinha, com força de vontade, e se culpa quando não consegue.",
             "Na terapia, a ansiedade não é tratada como um defeito a ser eliminado a qualquer custo, mas como um sinal que vale escutar. Ela costuma falar de alguma coisa: uma cobrança antiga, um medo que não ganhou palavras, um lugar difícil numa relação ou no trabalho.",
@@ -44,7 +44,7 @@ TEMAS: list[dict] = [
         "slug": "crise-de-ansiedade-e-panico", "nome": "Crises de ansiedade e pânico", "grupo": "Emoções e sintomas",
         "h1": "Crises de ansiedade e síndrome do pânico: terapia online",
         "title": "Crise de ansiedade e pânico · Terapia online",
-        "descricao": "Crises de pânico, medo de ter outra crise, evitar lugares. Entenda como a terapia online ajuda a lidar com crises de ansiedade, com escuta cuidadosa e sem julgamento.",
+        "descricao": "Crises de pânico, medo de ter outra crise, evitar lugares. Entenda como a terapia online ajuda a lidar com crises de ansiedade, sem julgamento.",
         "intro": [
             "Uma crise de pânico costuma vir de repente: coração disparado, sensação de desmaio, medo de morrer ou de enlouquecer. Depois que passa, fica o medo de que volte, e a vida começa a encolher: evitar o ônibus, o shopping, ficar sozinho(a).",
             "Na terapia, olhamos para as crises sem pressa e sem julgamento. Elas não aparecem do nada para sempre: costumam ter uma história, momentos em que ficam mais fortes, situações que as anunciam.",

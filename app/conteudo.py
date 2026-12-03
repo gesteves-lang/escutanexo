@@ -19,11 +19,57 @@ PROGRAMAS = [
     {"slug": "carreira", "nome": "Orientação profissional", "icone": "bussola",
      "resumo": "Um questionário de interesses e valores para pensar caminhos de trabalho e estudo."},
     {"slug": "mentoria", "nome": "Mentoria de vida", "icone": "roda",
-     "resumo": "Roda da vida, metas de 90 dias e revisão semanal, no seu ritmo."},
+     "resumo": "Roda da vida, metas de 90 dias e revisão semanal, no seu ritmo, para escolher onde colocar sua energia."},
     {"slug": "biblioteca", "nome": "Biblioteca", "icone": "livro",
      "resumo": "Textos de Guilherme e Gisele sobre relacionamentos, ansiedade, limites e escolhas."},
 ]
 PROGRAMAS_POR_SLUG = {p["slug"]: p for p in PROGRAMAS}
+
+# Detalhes mostrados na página pública de cada programa (/programas/<slug>).
+DETALHES_PROGRAMAS = {
+    "meescuto": {
+        "para": "Para quem quer colocar em palavras o que viveu entre uma sessão e outra, sem esquecer o que pareceu importante.",
+        "como": ["Abra o diário e responda: como você se sentiu?",
+                 "Escreva do seu jeito, com a história que quiser contar.",
+                 "Se fizer sentido, leve o registro para a próxima sessão."],
+        "temas": ["ansiedade", "autoconhecimento", "autoestima"]},
+    "checkin": {
+        "para": "Para quem quer perceber como as emoções, a energia e o sono mudam ao longo da semana.",
+        "como": ["Escolha a emoção que mais aparece agora.",
+                 "Marque a intensidade, a energia e como dormiu.",
+                 "Veja a semana desenhada e repare no que se repete."],
+        "temas": ["ansiedade", "insonia", "depressao"]},
+    "habitos": {
+        "para": "Para quem quer criar pequenas rotinas de cuidado, sem cobrança e sem pontuação.",
+        "como": ["Escolha um hábito simples ou um desafio de 7 a 21 dias.",
+                 "Faça uma anotação curta por dia.",
+                 "Observe o que ajudou e o que atrapalhou, e leve para a sessão se quiser."],
+        "temas": ["procrastinacao-e-foco", "compulsoes-e-habitos", "burnout"]},
+    "habilidades": {
+        "para": "Para quem quer treinar, aos poucos, jeitos de lidar com conversas difíceis e emoções intensas.",
+        "como": ["Escolha uma trilha: resiliência, empatia, conversas difíceis ou regulação das emoções.",
+                 "Faça um passo curto por vez, no seu ritmo.",
+                 "Se preferir, use o modo de linguagem direta, mais objetivo."],
+        "temas": ["dificuldade-em-dizer-nao", "timidez-e-ansiedade-social", "conflitos-familiares"]},
+    "casais": {
+        "para": "Para casais que querem conversar melhor e entender por que as brigas sempre terminam do mesmo jeito.",
+        "como": ["Monte o mapa das brigas: onde começam e como terminam.",
+                 "Descubra as necessidades por trás das cobranças.",
+                 "Anote acordos possíveis para levar para a conversa ou para a terapia de casal."],
+        "temas": ["terapia-de-casal", "ciume-e-inseguranca", "traicao"]},
+    "carreira": {
+        "para": "Para quem está em dúvida sobre trabalho, estudo ou uma mudança de rumo.",
+        "como": ["Responda a um questionário de interesses e valores.",
+                 "Veja os caminhos que combinam mais com você.",
+                 "Use o resultado como ponto de partida para pensar, sozinho ou na sessão."],
+        "temas": ["trabalho-e-carreira", "mudancas-e-decisoes", "burnout"]},
+    "mentoria": {
+        "para": "Para quem quer olhar a vida como um todo e escolher onde colocar energia nos próximos meses.",
+        "como": ["Preencha a roda da vida e veja as áreas que pedem atenção.",
+                 "Escolha metas para os próximos 90 dias.",
+                 "Faça uma revisão rápida a cada semana."],
+        "temas": ["mudancas-e-decisoes", "autoconhecimento", "procrastinacao-e-foco"]},
+}
 
 EMOCOES = [
     ("alegria", "Alegria", "#e9b949"),

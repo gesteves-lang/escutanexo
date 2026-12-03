@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import config
-from app.conteudo import PROGRAMAS, PROGRAMAS_POR_SLUG
+from app.conteudo import DETALHES_PROGRAMAS, PROGRAMAS, PROGRAMAS_POR_SLUG
 from app.database import get_db
 from app.models import Artigo, Newsletter, Profissional, Usuario
 from app.security import csrf_confere, ip_do_pedido, limite_formularios
@@ -47,12 +47,17 @@ def programas_vitrine(request: Request, usuario: Usuario | None = Depends(usuari
 
 @router.get("/programas/{slug}")
 def programa_vitrine(slug: str, request: Request, usuario: Usuario | None = Depends(usuario_atual)):
+    if slug == "biblioteca":  # a biblioteca pública já tem endereço próprio
+        return RedirectResponse("/biblioteca", status_code=301)
     prog = PROGRAMAS_POR_SLUG.get(slug)
     if not prog:
         raise HTTPException(404)
     if usuario:
         return RedirectResponse(f"/app/{slug}", status_code=303)
-    return pagina(request, "publico/programa.html", {"prog": prog})
+    from app.conteudo_temas import TEMAS_POR_SLUG
+    det = DETALHES_PROGRAMAS.get(slug, {})
+    temas = [TEMAS_POR_SLUG[t] for t in det.get("temas", []) if t in TEMAS_POR_SLUG]
+    return pagina(request, "publico/programa.html", {"prog": prog, "det": det, "temas": temas})
 
 
 @router.get("/biblioteca")
@@ -190,7 +195,7 @@ def sitemap(db: Session = Depends(get_db)):
     urls = ["/", "/guilhermesteves", "/giselesteves", "/terapia-online", "/programas", "/biblioteca", "/instalar",
             "/privacidade", "/termos"]
     urls += [f"/terapia-online/{t['slug']}" for t in TEMAS] + [f"/guia/{g['slug']}" for g in GUIAS]
-    urls += [f"/programas/{p['slug']}" for p in PROGRAMAS]
+    urls += [f"/programas/{p['slug']}" for p in PROGRAMAS if p["slug"] != "biblioteca"]
     # lastmod real: data fixa da última revisão do conteúdo (Google ignora datas que mudam todo dia)
     datas = {u: SITEMAP_REVISADO for u in urls}
     for a in db.scalars(select(Artigo).where(Artigo.publicado.is_(True), Artigo.publico.is_(True))):

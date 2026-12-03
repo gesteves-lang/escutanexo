@@ -272,3 +272,7 @@ details.responsavel[open] summary{margin-bottom:10px}
   .barra-agendar .bt.claro{flex:0 0 auto}
   body:has(.barra-agendar) .rodape{padding-bottom:96px}
 }
+
+/* Início no celular: só os 10 temas mais procurados; o resto fica na página de temas */
+.so-cel{display:none}
+@media (max-width:640px){.temas-home .chip.extra{display:none}.so-cel{display:inline}.so-pc{display:none}}

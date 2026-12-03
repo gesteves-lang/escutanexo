@@ -44,8 +44,8 @@
 <section class="secao creme temas-home">
   <div class="in">
     <div class="titulo"><h2>O que traz as pessoas à terapia</h2><p>O Guilherme e a Gisele atendem adultos e casais; a Gisele tem um olhar especial para as mulheres. Estes são alguns dos motivos mais comuns; toque para saber mais.</p></div>
-    <div class="chips">{% for t in temas %}<a class="chip" href="/terapia-online/{{ t.slug }}">{{ t.nome }}</a>{% endfor %}</div>
-    <p style="margin-top:18px"><a href="/terapia-online">Ver todos os temas</a> · <a href="/guia/como-saber-se-preciso-de-terapia">Como saber se preciso de terapia?</a></p>
+    <div class="chips">{% for t in temas %}<a class="chip{% if loop.index > 10 %} extra{% endif %}" href="/terapia-online/{{ t.slug }}">{{ t.nome }}</a>{% endfor %}</div>
+    <p style="margin-top:18px"><a href="/terapia-online"><span class="so-cel">Ver os {{ temas | length }} temas</span><span class="so-pc">Ver todos os temas</span></a> · <a href="/guia/como-saber-se-preciso-de-terapia">Como saber se preciso de terapia?</a></p>
   </div>
 </section>
 
@@ -56,7 +56,7 @@
       <ol class="passos">
         <li><div><b>Crie sua conta</b><br>Com seu e-mail, em menos de um minuto.</div></li>
         <li><div><b>Marque a primeira sessão</b><br>Uma sessão para nos conhecermos. Depois dela, combinamos o seu horário fixo, semanal ou quinzenal.</div></li>
-        <li><div><b>Receba o link</b><br>O lembrete chega no WhatsApp e no e-mail um dia antes e 30 minutos antes, com o link da videochamada.</div></li>
+        <li><div><b>Receba os lembretes</b><br>Um dia antes, um lembrete com a data e a hora. Trinta minutos antes, o link da videochamada. Pelo WhatsApp e pelo e-mail.</div></li>
         <li><div><b>Entre na sessão</b><br>De um lugar reservado, pelo celular ou computador. Sessões de 50 minutos.</div></li>
       </ol>
     </div>

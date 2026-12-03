@@ -1,5 +1,6 @@
 {% extends "area.html" %}
 {% block titulo %}Horários com {{ prof.nome_curto }} · Rede Nexo{% endblock %}
+{% block descricao %}Veja os horários livres de {{ prof.nome }} e marque sua sessão de terapia online, de 50 minutos, por videochamada.{% endblock %}
 {% block area %}
 <div class="cab"><div><h1 style="font-size:32px">Horários com {{ prof.nome_curto }}</h1><p>Sessões de 50 minutos, por videochamada.{% if nova %} Primeiro você marca uma sessão para vocês se conhecerem; o horário fixo é combinado depois dela.{% else %} O horário escolhido vira o seu horário fixo.{% endif %}</p></div></div>
 {% if erro %}<p class="aviso erro">{{ erro }}</p>{% endif %}
@@ -39,7 +40,7 @@
   <div class="cartao" style="margin-top:22px;background:var(--painel)">
     <h3>Como funciona a primeira sessão</h3>
     <ul><li>É uma sessão para vocês se conhecerem. Depois dela, vocês combinam o horário fixo.</li>
-    <li>Os lembretes chegam no WhatsApp (e no e-mail, se você tiver cadastrado) 1 dia antes e 30 minutos antes, com o link da videochamada.</li>
+    <li>Um dia antes chega um lembrete com a data e a hora; 30 minutos antes, o link da videochamada. Pelo WhatsApp e, se você tiver cadastrado, pelo e-mail.</li>
     <li>Valores e pagamento são combinados direto com {{ prof.nome_curto }}. O site não cobra nada.</li></ul>
     <button class="bt esc" type="submit">Continuar: criar minha conta</button>
     <p class="mudo" style="margin-top:10px">Leva menos de um minuto. Já tem conta? <a href="/entrar?proximo={{ ('/agendar/' ~ prof.slug) | urlencode }}">Entrar</a>.</p>
@@ -48,7 +49,7 @@
   <div class="cartao" style="margin-top:22px;background:var(--painel)">
     <h3>{% if nova %}Como funciona a primeira sessão{% else %}Como funciona o horário fixo{% endif %}</h3>
     <ul>{% if nova %}<li>É uma sessão para vocês se conhecerem. Depois dela, vocês combinam o horário fixo.</li>{% else %}<li>O horário fica reservado para você toda semana (ou a cada 15 dias).</li>{% endif %}
-    <li>Os lembretes chegam no WhatsApp (e no e-mail, se você tiver cadastrado) 1 dia antes e 30 minutos antes, com o link da videochamada.</li>
+    <li>Um dia antes chega um lembrete com a data e a hora; 30 minutos antes, o link da videochamada. Pelo WhatsApp e, se você tiver cadastrado, pelo e-mail.</li>
     <li>Não é possível desmarcar pelo site. Para mudar ou faltar, avise {{ prof.nome_curto }} pelo WhatsApp.</li>
     <li>Valores e pagamento são combinados direto com {{ prof.nome_curto }}. O site não cobra nada.</li></ul>
     <label class="check"><input type="checkbox" name="ciente" required> Entendi como funciona.</label>

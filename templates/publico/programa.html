@@ -6,9 +6,18 @@
   <div><span class="etiqueta">Programa da Rede Nexo</span><h1>{{ prog.nome }}</h1><p class="lead">{{ prog.resumo }}</p>
   <div class="acoes"><a class="bt" href="/app/{{ prog.slug }}">Experimentar agora</a><a class="bt claro" href="/entrar?proximo=/app/{{ prog.slug }}">Entrar</a></div></div>
 </div></section>
-<section class="secao branca"><div class="in grade g3">
+{% if det %}
+<section class="secao branca"><div class="in grade g2">
+  <div><h2>Para quem é</h2><p class="lead" style="color:inherit">{{ det.para }}</p>
+    {% if temas %}<p class="mudo">Combina com estes temas:</p><p class="chips">{% for t in temas %}<a class="chip" href="/terapia-online/{{ t.slug }}">{{ t.nome }}</a> {% endfor %}</p>{% endif %}</div>
+  <div><h2>Como funciona</h2><ol class="passos">{% for c in det.como %}<li><div>{{ c }}</div></li>{% endfor %}</ol></div>
+</div></section>
+{% endif %}
+<section class="secao"><div class="in grade g3">
   <div class="cartao"><h3>Privado</h3><p class="mudo">O que você escreve fica só com você. Você decide, registro por registro, se quer compartilhar com seu/sua profissional.</p></div>
   <div class="cartao"><h3>No seu ritmo</h3><p class="mudo">Sem metas obrigatórias, sem pontuação. Use quando fizer sentido.</p></div>
   <div class="cartao"><h3>Junto com a terapia</h3><p class="mudo">Os programas ajudam a levar temas para a sessão. Não substituem o atendimento.</p></div>
 </div></section>
+<section class="faixa"><div class="in"><div><h2 style="margin:0">Quer conversar com alguém sobre isso?</h2><p>Os programas são um apoio entre as sessões. A terapia online com Guilherme ou Gisele é o lugar para aprofundar.</p></div>
+<div class="acoes"><a class="bt" href="/agendar">Ver horários livres</a><a class="bt claro" href="/app/{{ prog.slug }}">Experimentar o programa</a></div></div></section>
 {% endblock %}

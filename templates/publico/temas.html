@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block titulo %}Terapia online para adultos: ansiedade, depressão, relacionamentos e mais · Rede Nexo{% endblock %}
-{% block descricao %}Terapia online com psicólogo e psicanalista para todas as demandas de adultos: ansiedade, depressão, burnout, luto, relacionamentos, terapia de casal, autoestima e mais.{% endblock %}
+{% block titulo %}Terapia online: ansiedade, depressão, relacionamentos e mais{% endblock %}
+{% block descricao %}Terapia online com psicólogo e psicanalista para adultos: ansiedade, depressão, burnout, luto, relacionamentos, terapia de casal e autoestima.{% endblock %}
 {% block cabeca %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Terapia online: temas que atendemos", "url": SITE_URL ~ "/terapia-online", "hasPart": temas | map("tema_ld") | list} | tojson }}</script>{% endblock %}
 {% block corpo %}
 <section class="hero hero-tema"><div class="in" style="grid-template-columns:1fr"><div>

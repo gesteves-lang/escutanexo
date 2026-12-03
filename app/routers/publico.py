@@ -181,6 +181,9 @@ def guia(slug: str, request: Request, db: Session = Depends(get_db)):
                                                  "profs": profissionais(db), "atualizado": ATUALIZADO})
 
 
+SITEMAP_REVISADO = "2026-12-03"  # atualize quando revisar textos das páginas fixas
+
+
 @router.get("/sitemap.xml")
 def sitemap(db: Session = Depends(get_db)):
     from app.conteudo_temas import GUIAS, TEMAS
@@ -188,11 +191,11 @@ def sitemap(db: Session = Depends(get_db)):
             "/privacidade", "/termos"]
     urls += [f"/terapia-online/{t['slug']}" for t in TEMAS] + [f"/guia/{g['slug']}" for g in GUIAS]
     urls += [f"/programas/{p['slug']}" for p in PROGRAMAS]
-    urls += [f"/biblioteca/{a.slug}" for a in db.scalars(
-        select(Artigo).where(Artigo.publicado.is_(True), Artigo.publico.is_(True)))]
-    from datetime import date
-    hoje = date.today().isoformat()
-    corpo = "".join(f"<url><loc>{config.SITE_URL}{u}</loc><lastmod>{hoje}</lastmod></url>" for u in urls)
+    # lastmod real: data fixa da última revisão do conteúdo (Google ignora datas que mudam todo dia)
+    datas = {u: SITEMAP_REVISADO for u in urls}
+    for a in db.scalars(select(Artigo).where(Artigo.publicado.is_(True), Artigo.publico.is_(True))):
+        datas[f"/biblioteca/{a.slug}"] = a.criado_em.date().isoformat()
+    corpo = "".join(f"<url><loc>{config.SITE_URL}{u}</loc><lastmod>{d}</lastmod></url>" for u, d in datas.items())
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{corpo}</urlset>'
     return Response(xml, media_type="application/xml")
 

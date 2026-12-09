@@ -10,6 +10,7 @@
       <a href="/admin/pacientes" class="{{ 'ativa' if aba == 'pacientes' }}">{{ icone('pessoas') }} Pacientes</a>
       <a href="/admin/pagamentos" class="{{ 'ativa' if aba == 'pagamentos' }}">{{ icone('dinheiro') }} Pagamentos</a>
       <h4>Site e programas</h4>
+      <a href="/admin/textos" class="{{ 'ativa' if aba == 'textos' }}">{{ icone('livro') }} Textos e fotos do site</a>
       <a href="/admin/biblioteca" class="{{ 'ativa' if aba == 'biblioteca' }}">{{ icone('livro') }} Biblioteca</a>
       <a href="/admin/visitas" class="{{ 'ativa' if aba == 'visitas' }}">{{ icone('grafico') }} Visitas e buscas</a>
       <a href="/admin/newsletter" class="{{ 'ativa' if aba == 'newsletter' }}">{{ icone('carta') }} Newsletter</a>
@@ -40,7 +41,7 @@
     {% endif %}
   </nav>
   <div class="conteudo">
-    {% if not usuario and request.url.path.startswith("/agendar") %}<p class="aviso info">Veja os horários livres à vontade. Para confirmar, você cria sua conta em menos de um minuto, na hora de marcar.</p>{% elif not usuario %}<p class="aviso info">Você está usando sem conta: pode experimentar à vontade. Para <b>guardar</b> o que escrever, ou para <b>agendar</b>, é só <a href="/cadastro?proximo={{ request.url.path | urlencode }}">criar a sua conta</a> na hora.</p>{% endif %}
+    {% if not usuario and request.url.path.startswith("/agendar") %}<p class="aviso info">{{ T("agenda.aviso") }}</p>{% elif not usuario %}<p class="aviso info">Você está usando sem conta: pode experimentar à vontade. Para <b>guardar</b> o que escrever, ou para <b>agendar</b>, é só <a href="/cadastro?proximo={{ request.url.path | urlencode }}">criar a sua conta</a> na hora.</p>{% endif %}
     {% block area %}{% endblock %}
     {% if not usuario or not usuario.eh_admin %}<p class="ajuda-rodape area-sos" role="note">Em crise, ligue <a href="tel:188">188 (CVV, 24h)</a> · SAMU <a href="tel:192">192</a> · Mulher <a href="tel:180">180</a></p>{% endif %}</div>
 </div>

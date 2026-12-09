@@ -1,17 +1,15 @@
 {% extends "publico/_perfil.html" %}
-{% set foto = "guilherme-foto-2026.webp" %}{% set chamada = "Terapia online para adultos e casais, por videochamada, de qualquer lugar do Brasil." %}
+{% set foto = "guilherme" %}{% set chamada = T("gui.chamada") %}
 {% block titulo %}Guilherme Esteves Sacramento · Psicólogo e psicanalista online{% endblock %}
 {% block descricao %}Guilherme Esteves Sacramento, psicólogo e psicanalista (CRP 04/40972). Terapia online para adultos e casais, supervisão clínica e ensino de psicanálise.{% endblock %}
 {% block cabeca %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Guilherme Esteves Sacramento","jobTitle":"Psicólogo e psicanalista","identifier":"CRP 04/40972","url":"{{ SITE_URL }}/guilhermesteves","image":"{{ SITE_URL }}/static/img/guilherme-foto-2026.jpg","alumniOf":"PUC Minas","address":{"@type":"PostalAddress","addressLocality":"Belo Horizonte","addressRegion":"MG","addressCountry":"BR"},"sameAs":["https://www.instagram.com/gepsicologo","https://www.doctoralia.com.br/perfil/guilherme-esteves"]}</script>{% endblock %}
 {% block sobre %}<h2>Sobre o meu trabalho</h2>
-<p>A terapia é um espaço para falar do que se repete nas relações, dos conflitos de casal, da ansiedade, do luto e das escolhas, a partir das suas próprias palavras e no seu tempo.</p>
-<p>Meu trabalho tem orientação psicanalítica lacaniana, com atenção especial à linguagem: à palavra que cada pessoa escolhe e ao sentido que ela tem na sua história.</p>
-<p>Atendo desde 2020, com base em Belo Horizonte. Também ofereço supervisão clínica e ensino de psicanálise.</p>{% endblock %}
+<p>{{ T("gui.sobre1") }}</p>
+<p>{{ T("gui.sobre2") }}</p>
+<p>{{ T("gui.sobre3") }}</p>
+{% endblock %}
 {% block formacao %}<li>Psicologia pela PUC Minas</li><li>Pós-graduação em Psicanálise</li><li>Pós-graduação em Neuropsicanálise</li><li>Pós-graduação em Linguística e Neurolinguística</li><li>Coautor do livro "Ansiedade: Problema ou Solução?"</li>{% endblock %}
-{% block atendimentos %}
-<div class="cartao"><h3>Terapia individual</h3><p class="mudo">Para adultos que querem falar do que pesa, do que se repete ou de uma decisão difícil.</p></div>
-<div class="cartao"><h3>Terapia de casal</h3><p class="mudo">Para casais que sentem que as conversas viraram cobrança ou que as mesmas discussões voltam. As duas versões são escutadas.</p></div>
-<div class="cartao"><h3>Supervisão clínica</h3><p class="mudo">Para profissionais que querem discutir casos e a condução da própria clínica.</p></div>
-<div class="cartao"><h3>Ensino de psicanálise</h3><p class="mudo">Aulas e grupos de estudo para aprofundar a teoria e a prática.</p></div>
+{% block atendimentos %}{% for n in range(1, 5) %}
+<div class="cartao"><h3>{{ T("gui.at" ~ n ~ "t") }}</h3><p class="mudo">{{ T("gui.at" ~ n) }}</p></div>{% endfor %}
 {% endblock %}
 {% block redes %}Instagram: <a href="https://www.instagram.com/gepsicologo">@gepsicologo</a><br><a href="https://www.doctoralia.com.br/perfil/guilherme-esteves">Perfil no Doctoralia</a>{% endblock %}

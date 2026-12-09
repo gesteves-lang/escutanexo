@@ -17,7 +17,7 @@
 <meta property="og:description" content="{{ self.descricao() }}">
 <meta property="og:image" content="{{ SITE_URL }}/static/img/casal-2026.jpg">
 <meta property="og:locale" content="pt_BR">
-{% set T = TAGS() %}{% if T.google_verif %}<meta name="google-site-verification" content="{{ T.google_verif }}">{% endif %}{% if T.meta_verif %}<meta name="facebook-domain-verification" content="{{ T.meta_verif }}">{% endif %}
+{% set TG = TAGS() %}{% if TG.google_verif %}<meta name="google-site-verification" content="{{ TG.google_verif }}">{% endif %}{% if TG.meta_verif %}<meta name="facebook-domain-verification" content="{{ TG.meta_verif }}">{% endif %}
 {% block robos %}{% endblock %}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -54,7 +54,7 @@
 <footer class="rodape">
   <div class="in">
     <div class="grade">
-      <div><h2>Grupo Nexo</h2><p>Terapia online para adultos e casais, de qualquer lugar do Brasil, com base em Belo Horizonte.</p>
+      <div><h2>Grupo Nexo</h2><p>{{ T("rodape.texto") }}</p>
         <p>Responsável técnico: Guilherme Esteves Sacramento · Psicólogo · CRP 04/40972</p></div>
       <div><h2>Contato</h2><p>Guilherme: <a href="https://wa.me/5531998008712">(31) 99800-8712</a><br>Gisele: <a href="https://wa.me/5531971967177">(31) 97196-7177</a><br>
         Instagram: <a href="https://www.instagram.com/gepsicologo">@gepsicologo</a> · <a href="https://www.instagram.com/gisele.mesteves">@gisele.mesteves</a></p></div>
@@ -103,12 +103,12 @@
     gtag('consent','update',{analytics_storage:c.analise?'granted':'denied',ad_storage:c.marketing?'granted':'denied',ad_user_data:c.marketing?'granted':'denied',ad_personalization:c.marketing?'granted':'denied'});
     if(carregado||!(c.analise||c.marketing))return;carregado=true;
     {% if not area_privada %}
-    {% if T.gtm %}(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','{{ T.gtm }}');{% endif %}
-    {% if T.ga4 or T.ads %}var gid={% if T.ga4 %}c.analise?'{{ T.ga4 }}':{% endif %}{% if T.ads %}(c.marketing?'{{ T.ads }}':''){% else %}''{% endif %};
+    {% if TG.gtm %}(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','{{ TG.gtm }}');{% endif %}
+    {% if TG.ga4 or TG.ads %}var gid={% if TG.ga4 %}c.analise?'{{ TG.ga4 }}':{% endif %}{% if TG.ads %}(c.marketing?'{{ TG.ads }}':''){% else %}''{% endif %};
     if(gid){var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+gid;document.head.appendChild(g);gtag('js',new Date());
-      {% if T.ga4 %}if(c.analise)gtag('config','{{ T.ga4 }}',{allow_google_signals:false});{% endif %}
-      {% if T.ads %}if(c.marketing){gtag('config','{{ T.ads }}');window.nexoAds={whatsapp:'{{ T.ads_whatsapp }}',agendar:'{{ T.ads_agendar }}'};}{% endif %}}{% endif %}
-    {% if T.meta %}if(c.marketing){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','{{ T.meta }}');fbq('track','PageView');}{% endif %}
+      {% if TG.ga4 %}if(c.analise)gtag('config','{{ TG.ga4 }}',{allow_google_signals:false});{% endif %}
+      {% if TG.ads %}if(c.marketing){gtag('config','{{ TG.ads }}');window.nexoAds={whatsapp:'{{ TG.ads_whatsapp }}',agendar:'{{ TG.ads_agendar }}'};}{% endif %}}{% endif %}
+    {% if TG.meta %}if(c.marketing){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','{{ TG.meta }}');fbq('track','PageView');}{% endif %}
     {% endif %}
   }
   function guardar(c){try{localStorage.setItem(chave,JSON.stringify(c))}catch(e){}painel.hidden=true;aplicar(c);}
@@ -124,7 +124,7 @@
   function enviar(dados){try{var b=new Blob([JSON.stringify(dados)],{type:'application/json'});if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/v',b)))fetch('/api/v',{method:'POST',body:JSON.stringify(dados),headers:{'Content-Type':'application/json'},keepalive:true});}catch(e){}}
   var q=new URLSearchParams(location.search);
   enviar({t:'visita',p:location.pathname,r:document.referrer,us:q.get('utm_source')||'',um:q.get('utm_medium')||'',uc:q.get('utm_campaign')||'',w:window.innerWidth});
-  document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a,button');if(!a)return;var nome=a.getAttribute('data-evento')||(/wa\.me\//.test(a.href||'')?'whatsapp':(/^\/agendar/.test(a.getAttribute('href')||'')?'agendar':(/^tel:/.test(a.href||'')?'telefone':'')));if(nome){enviar({t:'evento',e:nome,p:location.pathname});if(window.gtag)gtag('event',nome);var ads=window.nexoAds;var rot=ads&&(nome==='whatsapp'||nome==='telefone'?ads.whatsapp:(nome.indexOf('agendar')===0?ads.agendar:''));if(rot)gtag('event','conversion',{send_to:'{{ T.ads }}/'+rot});if(window.fbq&&nome==='whatsapp')fbq('track','Contact');}},true);
+  document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a,button');if(!a)return;var nome=a.getAttribute('data-evento')||(/wa\.me\//.test(a.href||'')?'whatsapp':(/^\/agendar/.test(a.getAttribute('href')||'')?'agendar':(/^tel:/.test(a.href||'')?'telefone':'')));if(nome){enviar({t:'evento',e:nome,p:location.pathname});if(window.gtag)gtag('event',nome);var ads=window.nexoAds;var rot=ads&&(nome==='whatsapp'||nome==='telefone'?ads.whatsapp:(nome.indexOf('agendar')===0?ads.agendar:''));if(rot)gtag('event','conversion',{send_to:'{{ TG.ads }}/'+rot});if(window.fbq&&nome==='whatsapp')fbq('track','Contact');}},true);
   {% endif %}
 })();
 </script>

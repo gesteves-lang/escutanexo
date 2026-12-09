@@ -727,6 +727,68 @@ def visitas(request: Request, dias: int = 30, db: Session = Depends(get_db), adm
     })
 
 
+# --- Textos e fotos do site -------------------------------------------------
+
+@router.get("/textos")
+def textos_ver(request: Request, admin: Usuario = Depends(exigir_admin)):
+    from app import textos as tx
+    alterados = tx._alterados()
+    grupos: dict[str, list] = {}
+    for t in tx.TEXTOS:
+        grupos.setdefault(t.pagina, []).append((t, alterados.get("texto." + t.chave) or t.padrao,
+                                                bool(alterados.get("texto." + t.chave))))
+    fotos = [(f, tx.FOTO(f.chave), bool(alterados.get("foto." + f.chave))) for f in tx.FOTOS]
+    return pagina(request, "admin/textos.html", {"grupos": grupos, "fotos": fotos, "aba": "textos",
+                                                 "ok": request.query_params.get("ok")})
+
+
+@router.post("/textos")
+async def textos_salvar(request: Request, db: Session = Depends(get_db), admin: Usuario = Depends(exigir_admin)):
+    from app import ajustes
+    from app import textos as tx
+    form = await _form(request)
+    acao = form.get("acao")
+    if acao == "textos":
+        mudou = 0
+        for t in tx.TEXTOS:
+            if f"t.{t.chave}" not in form:
+                continue
+            novo = str(form.get(f"t.{t.chave}") or "").replace("\r\n", "\n").strip()[:4000]
+            if not t.longo:
+                novo = " ".join(novo.split())
+            valor = "" if (not novo or novo == t.padrao) else novo
+            if valor != (tx._alterados().get("texto." + t.chave) or ""):
+                ajustes.gravar(db, "texto." + t.chave, valor)
+                mudou += 1
+        tx.limpar_cache()
+        registrar_acesso(db, request, admin, "textos_site", f"{mudou} texto(s)")
+        db.commit()
+        return RedirectResponse(f"/admin/textos?ok=textos#{form.get('ancora') or ''}", status_code=303)
+    chave = form.get("foto")
+    if chave not in tx.FOTOS_POR_CHAVE:
+        raise HTTPException(400)
+    if acao == "foto_original":
+        ajustes.gravar(db, "foto." + chave, "")
+    elif acao == "foto":
+        arquivo: UploadFile | None = form.get("arquivo")
+        dados = await arquivo.read() if arquivo and getattr(arquivo, "filename", "") else b""
+        if not dados:
+            raise HTTPException(400, "Escolha a foto.")
+        if len(dados) > 15 * 1024 * 1024:
+            raise HTTPException(400, "Foto maior que 15 MB.")
+        try:
+            nome = tx.salvar_foto(chave, dados)
+        except Exception:
+            raise HTTPException(400, "Não consegui abrir essa imagem. Envie uma foto JPG, PNG ou WEBP.")
+        ajustes.gravar(db, "foto." + chave, nome)
+    else:
+        raise HTTPException(400)
+    tx.limpar_cache()
+    registrar_acesso(db, request, admin, "foto_site", f"{acao} {chave}")
+    db.commit()
+    return RedirectResponse("/admin/textos?ok=foto#fotos", status_code=303)
+
+
 # --- Ajustes (chave da devolutiva, link de avaliação) -------------------------
 
 @router.get("/ajustes")

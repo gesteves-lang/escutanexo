@@ -13,22 +13,22 @@
 <section class="hero">
   <div class="in">
     <div>
-      <span class="etiqueta">Atendimento online · todo o Brasil</span>
-      <h1>Um lugar para falar do que se repete nas suas relações.</h1>
-      <p class="lead">Terapia online para adultos e casais, por videochamada, no seu tempo e a partir das suas palavras. Com Guilherme Esteves e Gisele Miranda Esteves.</p>
-      <div class="acoes"><a class="bt" href="/agendar">Ver horários livres</a><a class="bt claro" href="#profissionais">Conheça quem atende</a></div>
+      <span class="etiqueta">{{ T("inicio.etiqueta") }}</span>
+      <h1>{{ T("inicio.titulo") }}</h1>
+      <p class="lead">{{ T("inicio.texto") }}</p>
+      <div class="acoes"><a class="bt" href="/agendar">{{ T("inicio.botao1") }}</a><a class="bt claro" href="#profissionais">{{ T("inicio.botao2") }}</a></div>
     </div>
-    <div class="foto-hero"><img src="/static/img/inicio-dupla.webp" srcset="/static/img/inicio-dupla-800.webp 800w, /static/img/inicio-dupla.webp 1400w" sizes="(max-width: 860px) 92vw, 46vw" alt="Guilherme Esteves Sacramento e Gisele Miranda Esteves conversando à mesa" width="1400" height="1120" fetchpriority="high"></div>
+    <div class="foto-hero"><img src="{{ FOTO('inicio_dupla') }}" srcset="{{ FOTO('inicio_dupla', True) }} 800w, {{ FOTO('inicio_dupla') }} 1400w" sizes="(max-width: 860px) 92vw, 46vw" alt="Guilherme Esteves Sacramento e Gisele Miranda Esteves conversando à mesa" width="1400" height="1120" fetchpriority="high"></div>
   </div>
 </section>
 
 <section class="secao branca" id="profissionais">
   <div class="in">
-    <div class="titulo"><h2>Quem atende</h2><p>Cada profissional tem sua agenda e cuida dos próprios pacientes.</p></div>
+    <div class="titulo"><h2>{{ T("inicio.quem.titulo") }}</h2><p>{{ T("inicio.quem.texto") }}</p></div>
     <div class="grade g2">
       {% for prof in profissionais %}
       <div class="cartao prof">
-        <img src="/static/img/{{ 'guilherme' if prof.slug == 'guilhermesteves' else 'gisele' }}-foto-2026-300.webp" alt="{{ prof.nome }}" width="150" height="188" loading="lazy">
+        <img src="{{ FOTO('guilherme' if prof.slug == 'guilhermesteves' else 'gisele', True) }}" alt="{{ prof.nome }}" width="150" height="188" loading="lazy">
         <div>
           <h3>{{ prof.nome }}</h3>
           <p class="mudo">{{ prof.titulo }}{% if prof.registro %} · {{ prof.registro }}{% endif %}<br>Atende: {{ prof.publico | lower }} · online</p>
@@ -43,7 +43,7 @@
 
 <section class="secao creme temas-home">
   <div class="in">
-    <div class="titulo"><h2>O que traz as pessoas à terapia</h2><p>O Guilherme e a Gisele atendem adultos e casais; a Gisele tem um olhar especial para as mulheres. Estes são alguns dos motivos mais comuns; toque para saber mais.</p></div>
+    <div class="titulo"><h2>{{ T("inicio.temas.titulo") }}</h2><p>{{ T("inicio.temas.texto") }}</p></div>
     <div class="chips">{% for t in temas %}<a class="chip{% if loop.index > 10 %} extra{% endif %}" href="/terapia-online/{{ t.slug }}">{{ t.nome }}</a>{% endfor %}</div>
     <p style="margin-top:18px"><a href="/terapia-online"><span class="so-cel">Ver os {{ temas | length }} temas</span><span class="so-pc">Ver todos os temas</span></a> · <a href="/guia/como-saber-se-preciso-de-terapia">Como saber se preciso de terapia?</a></p>
   </div>
@@ -52,21 +52,18 @@
 <section class="secao branca">
   <div class="in grade g2" style="align-items:center">
     <div>
-      <h2>Como funciona</h2>
-      <ol class="passos">
-        <li><div><b>Crie sua conta</b><br>Com seu e-mail, em menos de um minuto.</div></li>
-        <li><div><b>Marque a primeira sessão</b><br>Uma sessão para nos conhecermos. Depois dela, combinamos o seu horário fixo, semanal ou quinzenal.</div></li>
-        <li><div><b>Receba os lembretes</b><br>Um dia antes, um lembrete com a data e a hora. Trinta minutos antes, o link da videochamada. Pelo WhatsApp e pelo e-mail.</div></li>
-        <li><div><b>Entre na sessão</b><br>De um lugar reservado, pelo celular ou computador. Sessões de 50 minutos.</div></li>
+      <h2>{{ T("inicio.como.titulo") }}</h2>
+      <ol class="passos">{% for n in range(1, 5) %}
+        <li><div><b>{{ T("inicio.como.p" ~ n ~ "t") }}</b><br>{{ T("inicio.como.p" ~ n) }}</div></li>{% endfor %}
       </ol>
     </div>
-    <img class="foto-faixa" src="/static/img/casal-2026.webp" srcset="/static/img/casal-2026-800.webp 800w, /static/img/casal-2026.webp 1400w" sizes="(max-width: 900px) 100vw, 1100px" alt="Guilherme e Gisele no consultório" width="1400" height="900" loading="lazy">
+    <img class="foto-faixa" src="{{ FOTO('casal') }}" srcset="{{ FOTO('casal', True) }} 800w, {{ FOTO('casal') }} 1400w" sizes="(max-width: 900px) 100vw, 1100px" alt="Guilherme e Gisele no consultório" width="1400" height="900" loading="lazy">
   </div>
 </section>
 
 <section class="secao branca">
   <div class="in">
-    <div class="titulo"><h2>Programas entre as sessões</h2><p>Ferramentas discretas para você escrever, registrar e pensar sobre si. Não substituem a sessão: acompanham o caminho.</p></div>
+    <div class="titulo"><h2>{{ T("inicio.programas.titulo") }}</h2><p>{{ T("inicio.programas.texto") }}</p></div>
     <div class="grade g4">
       {% for prog in PROGRAMAS %}
       <a class="cartao" href="/programas/{{ prog.slug }}"><div class="icone">{{ icone(prog.icone) }}</div><h3>{{ prog.nome }}</h3><p class="mudo">{{ prog.resumo }}</p></a>
@@ -86,7 +83,7 @@
 </section>
 {% endif %}
 
-<section class="faixa"><div class="in"><div><h2 style="margin:0">Pronto para começar?</h2><p>Veja os horários livres e marque a primeira sessão pelo site. Prefere conversar antes, ou saber os valores? Fale pelo WhatsApp de cada profissional.</p></div>
+<section class="faixa"><div class="in"><div><h2 style="margin:0">{{ T("inicio.chamada.titulo") }}</h2><p>{{ T("inicio.chamada.texto") }}</p></div>
 <div class="acoes"><a class="bt" href="/agendar">Ver horários livres</a><a class="bt claro" href="https://wa.me/5531998008712">WhatsApp do Guilherme</a><a class="bt claro" href="https://wa.me/5531971967177">WhatsApp da Gisele</a></div></div></section>
 
 <section class="secao branca"><div class="in" style="max-width:860px">

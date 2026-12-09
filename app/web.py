@@ -79,7 +79,11 @@ def _id_tag(chave: str, padrao: str, formato: str) -> str:
     return valor if _re.fullmatch(formato, valor) else ""
 
 
+from app.textos import FOTO, T  # noqa: E402
+
 templates.env.globals.update(
+    T=T,
+    FOTO=FOTO,
     PROGRAMAS=PROGRAMAS,
     COMO_CONHECEU=config.COMO_CONHECEU,
     LINK_SESSAO=lambda s: __import__('app.notificacoes', fromlist=['link_da_sessao']).link_da_sessao(s),

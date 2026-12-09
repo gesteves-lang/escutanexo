@@ -2,11 +2,11 @@
 {% block titulo %}Agendar · Grupo Nexo{% endblock %}
 {% block descricao %}Escolha com quem fazer terapia online e veja os horários livres de Guilherme Esteves e Gisele Miranda Esteves.{% endblock %}
 {% block area %}
-<div class="cab"><div><h1 style="font-size:32px">Com quem você quer ser atendido(a)?</h1><p>Depois você escolhe o dia e a hora.</p></div></div>
+<div class="cab"><div><h1 style="font-size:32px">{{ T("agenda.titulo") }}</h1><p>{{ T("agenda.subtitulo") }}</p></div></div>
 <div class="grade g2">{% for p in profissionais %}
-<a class="cartao prof" href="/agendar/{{ p.slug }}"><img src="/static/img/{{ 'guilherme' if p.slug == 'guilhermesteves' else 'gisele' }}-foto-2026-300.webp" alt="" width="150" height="188">
+<a class="cartao prof" href="/agendar/{{ p.slug }}"><img src="{{ FOTO('guilherme' if p.slug == 'guilhermesteves' else 'gisele', True) }}" alt="" width="150" height="188">
 <div><h3>{{ p.nome }}</h3><p class="mudo">{{ p.titulo }}{% if p.registro %} · {{ p.registro }}{% endif %}<br>{{ p.publico }}</p><span class="bt peq">Ver horários</span></div></a>{% endfor %}</div>
-<div class="cartao" style="margin-top:18px;background:var(--painel)"><h3>Não sabe com quem marcar?</h3>
-<p>Os dois atendem adultos e casais, por videochamada. O Guilherme é psicólogo e psicanalista; a Gisele é psicanalista, com um foco especial no atendimento de mulheres. Se ficar em dúvida, mande uma mensagem que a gente ajuda a escolher.</p>
+<div class="cartao" style="margin-top:18px;background:var(--painel)"><h3>{{ T("agenda.ajuda.titulo") }}</h3>
+<p>{{ T("agenda.ajuda.texto") }}</p>
 <a class="bt linha" href="https://wa.me/5531998008712?text={{ 'Olá! Quero começar terapia e não sei com quem marcar.' | urlencode }}" data-evento="whatsapp">Pedir ajuda pelo WhatsApp</a></div>
 {% endblock %}

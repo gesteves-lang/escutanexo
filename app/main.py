@@ -48,6 +48,11 @@ class _Estaticos(StaticFiles):
 
 
 app.mount("/static", _Estaticos(directory=str(BASE / "static")), name="static")
+# Fotos trocadas pela administração (Textos e fotos do site). Cada envio tem um nome novo: pode guardar por muito tempo.
+from app.textos import PASTA_MIDIA  # noqa: E402
+
+PASTA_MIDIA.mkdir(parents=True, exist_ok=True)
+app.mount("/midia", _Estaticos(directory=str(PASTA_MIDIA)), name="midia")
 app.add_middleware(GZipMiddleware, minimum_size=800)
 
 for r in (publico.router, conta.router, paciente.router, programas.router, admin.router, ponte_google.router, medicao.router):

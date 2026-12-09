@@ -1,8 +1,8 @@
 {% extends "area.html" %}
-{% block titulo %}Minha área · Rede Nexo{% endblock %}
+{% block titulo %}Minha área · Grupo Nexo{% endblock %}
 {% block area %}
 <div class="cab"><div><h1 style="font-size:32px">Olá, {{ usuario.primeiro_nome }}!</h1><p>Que bom ter você por aqui.</p></div>
-<a class="bt" href="/app/checkin">Fazer check-in de hoje</a></div>
+<a class="bt" href="/app/meescuto">Escrever no diário</a></div>
 {% if request.query_params.get('bemvindo') %}<p class="aviso ok">Conta criada. O próximo passo é marcar a primeira sessão em <a href="/agendar">Agendar</a>. Dica: <a href="/instalar">coloque a Rede Nexo na tela do seu celular</a>.</p>{% endif %}
 {% if request.query_params.get('senha') %}<p class="aviso ok">Senha criada. Bem-vindo(a)!</p>{% endif %}
 <div class="grade g2">
@@ -15,12 +15,12 @@
   </div>
   <div class="cartao">
     <h3>Como você tem se sentido</h3>
-    {% if checkins %}
-      <div class="barras" aria-label="Intensidade das emoções nos últimos registros">{% for c in checkins %}
-        <div style="height:{{ c.intensidade * 20 }}%;background:{{ EMOCOES_POR_SLUG[c.emocao][2] }}" title="{{ EMOCOES_POR_SLUG[c.emocao][1] }}"><span>{{ c.criado_em | data('dia_mes') }}</span></div>{% endfor %}</div>
-      <p class="mudo" style="margin-top:30px">Último registro: {{ EMOCOES_POR_SLUG[checkins[-1].emocao][1] }}.</p>
-    {% else %}<p class="mudo">Faça seu primeiro check-in: leva 30 segundos.</p>{% endif %}
-    <p><a href="/app/checkin">Abrir o check-in</a> · <a href="/app/meescuto">Escrever no diário</a>{% if n_diario %} ({{ n_diario }} registro{{ 's' if n_diario != 1 }}){% endif %}</p>
+    {% if registros %}
+      <div class="barras" aria-label="Intensidade das emoções nos últimos registros do diário">{% for c in registros %}
+        <div style="height:{{ [((c.intensidade or 0) * 100 / (c.escala or 5)) | round | int, 6] | max }}%;background:{{ EMOCOES_POR_SLUG[c.emocao][2] }}" title="{{ EMOCOES_POR_SLUG[c.emocao][1] }}: {{ c.intensidade }}/{{ c.escala or 5 }}"><span>{{ c.criado_em | data('dia_mes') }}</span></div>{% endfor %}</div>
+      <p class="mudo" style="margin-top:30px">Último registro: {{ EMOCOES_POR_SLUG[registros[-1].emocao][1] }}.</p>
+    {% else %}<p class="mudo">Quando você escrever no diário e marcar uma emoção, ela aparece aqui.</p>{% endif %}
+    <p><a href="/app/meescuto">Escrever no diário</a>{% if n_diario %} ({{ n_diario }} registro{{ 's' if n_diario != 1 }}){% endif %}</p>
   </div>
 </div>
 <h2 style="margin-top:34px">Programas</h2>

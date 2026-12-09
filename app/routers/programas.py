@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-from collections import Counter
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -17,6 +16,7 @@ from app.conteudo import (
     CASAIS,
     CASAIS_AVISO,
     DESAFIOS,
+    DESAFIOS_ANTIGOS,
     EMOCOES,
     EMOCOES_POR_SLUG,
     HABITOS_SUGERIDOS,
@@ -29,7 +29,6 @@ from app.database import get_db
 from app.ia import gerar_devolutiva, ia_disponivel, tem_sinal_de_risco
 from app.models import (
     Artigo,
-    CheckIn,
     DesafioProgresso,
     EntradaDiario,
     Habito,
@@ -88,8 +87,8 @@ async def diario_salvar(request: Request, db: Session = Depends(get_db), usuario
     if not conteudo:
         return RedirectResponse("/app/meescuto?vazio=1", status_code=303)
     emocao = form.get("emocao") if form.get("emocao") in EMOCOES_POR_SLUG else ""
-    intensidade = int(form.get("intensidade")) if (form.get("intensidade") or "").isdigit() else None
-    e = EntradaDiario(usuario_id=usuario.id, emocao=emocao, intensidade=intensidade, conteudo=conteudo[:20000],
+    intensidade = max(0, min(10, int(form.get("intensidade")))) if (form.get("intensidade") or "").isdigit() else None
+    e = EntradaDiario(usuario_id=usuario.id, emocao=emocao, intensidade=intensidade, escala=10, conteudo=conteudo[:20000],
                       compartilhar=bool(form.get("compartilhar")), alerta_risco=tem_sinal_de_risco(conteudo))
     if form.get("devolutiva") or e.alerta_risco:
         e.reflexao_ia = gerar_devolutiva(conteudo, EMOCOES_POR_SLUG.get(emocao, ("", ""))[1])
@@ -126,34 +125,16 @@ async def diario_compartilhar(entrada_id: int, request: Request, db: Session = D
     return RedirectResponse(f"/app/meescuto/{e.id}", status_code=303)
 
 
-# --- Check-in de emoções -----------------------------------------------------
+# --- Check-in de emoções: retirado em 12/2026 (os registros antigos continuam guardados) ---
 
 @router.get("/checkin")
-def checkin(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_visitante)):
-    registros = db.scalars(select(CheckIn).where(CheckIn.usuario_id == usuario.id)
-                           .order_by(CheckIn.criado_em.desc()).limit(60)).all()
-    ultimos14 = [r for r in registros if local(r.criado_em).date() >= _hoje() - timedelta(days=13)]
-    contagem = Counter(r.emocao for r in ultimos14)
-    return pagina(request, "programas/checkin.html", {
-        "emocoes": EMOCOES, "registros": registros[:20], "contagem": contagem.most_common(),
-        "serie": list(reversed(ultimos14)), "aba": "checkin"})
+def checkin():
+    return RedirectResponse("/app/meescuto", status_code=301)
 
 
 @router.post("/checkin")
-async def checkin_salvar(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_ou_guardar)):
-    form = await _form(request)
-    emocao = form.get("emocao")
-    if emocao not in EMOCOES_POR_SLUG:
-        return RedirectResponse("/app/checkin?erro=emocao", status_code=303)
-
-    def nota(campo, padrao=None):
-        v = form.get(campo) or ""
-        return max(1, min(5, int(v))) if v.isdigit() else padrao
-
-    db.add(CheckIn(usuario_id=usuario.id, emocao=emocao, intensidade=nota("intensidade", 3),
-                   energia=nota("energia"), sono=nota("sono"), nota=(form.get("nota") or "")[:280]))
-    db.commit()
-    return RedirectResponse("/app/checkin?ok=1", status_code=303)
+def checkin_salvar():
+    return RedirectResponse("/app/meescuto", status_code=303)
 
 
 # --- Hábitos e desafios -----------------------------------------------------
@@ -170,7 +151,8 @@ def habitos(request: Request, db: Session = Depends(get_db), usuario: Usuario = 
         progresso.setdefault(p.desafio, set()).add(p.dia)
     return pagina(request, "programas/habitos.html", {
         "habitos": lista, "semana": semana, "feitos": feitos, "hoje": hoje, "sugeridos": HABITOS_SUGERIDOS,
-        "desafios": DESAFIOS, "progresso": progresso, "aba": "habitos"})
+        "desafios": {**DESAFIOS, **{k: v for k, v in DESAFIOS_ANTIGOS.items() if k in progresso}},
+        "progresso": progresso, "aba": "habitos"})
 
 
 @router.post("/habitos")
@@ -199,7 +181,8 @@ async def habitos_acao(request: Request, db: Session = Depends(get_db), usuario:
                 db.add(HabitoRegistro(habito_id=h.id, dia=dia))
     elif acao == "desafio":
         chave, dia = form.get("desafio"), int(form.get("dia") or 0)
-        if chave not in DESAFIOS or not 1 <= dia <= len(DESAFIOS[chave]["dias"]):
+        todos = {**DESAFIOS, **DESAFIOS_ANTIGOS}
+        if chave not in todos or not 1 <= dia <= len(todos[chave]["dias"]):
             raise HTTPException(400)
         if not db.scalar(select(DesafioProgresso).where(DesafioProgresso.usuario_id == usuario.id,
                                                         DesafioProgresso.desafio == chave, DesafioProgresso.dia == dia)):

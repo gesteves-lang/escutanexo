@@ -3,12 +3,12 @@ from datetime import timedelta
 
 from app.conteudo import CASAIS, QUESTIONARIO_CARREIRA, TRILHAS
 from app.ia import tem_sinal_de_risco
-from app.models import CheckIn, DesafioProgresso, EntradaDiario, Habito, HabitoRegistro, RespostaPrograma, Usuario
+from app.models import DesafioProgresso, EntradaDiario, Habito, HabitoRegistro, RespostaPrograma, Usuario
 from tests.conftest import cadastrar, csrf_de, sair
 
 
 def test_visitante_usa_programas_sem_conta(client):
-    urls = ["/app/meescuto", "/app/checkin", "/app/habitos", "/app/habilidades", "/app/casais", "/app/carreira",
+    urls = ["/app/meescuto", "/app/habitos", "/app/habilidades", "/app/casais", "/app/carreira",
             "/app/mentoria", "/app/biblioteca"]
     urls += [f"/app/habilidades/{t}/{v['licoes'][0]['id']}" for t, v in TRILHAS.items()]
     urls += [f"/app/casais/{c['id']}" for c in CASAIS]
@@ -141,15 +141,19 @@ def test_risco_mostra_contatos_sem_ia(client, db):
     assert db.query(EntradaDiario).one().alerta_risco is True
 
 
-def test_checkin(client, db):
+def test_checkin_saiu_e_diario_tem_escala_de_0_a_10(client, db):
     cadastrar(client)
-    token = csrf_de(client, "/app/checkin")
-    client.post("/app/checkin", data={"csrf": token, "emocao": "alegria", "intensidade": "9", "energia": "4"})
-    c = db.query(CheckIn).one()
-    assert c.emocao == "alegria" and c.intensidade == 5 and c.energia == 4
-    client.post("/app/checkin", data={"csrf": token, "emocao": "inventada"})
-    assert db.query(CheckIn).count() == 1
-    assert "Alegria" in client.get("/app/checkin").text
+    assert client.get("/app/checkin", follow_redirects=False).headers["location"] == "/app/meescuto"
+    assert client.get("/programas/checkin", follow_redirects=False).status_code == 301
+    pagina = client.get("/app/meescuto").text
+    assert "Como você está se sentindo?" in pagina and "O que sentiu no corpo?" in pagina
+    assert "Compartilhar registro com meu terapeuta" in pagina and 'value="10"' in pagina and 'value="0"' in pagina
+    token = csrf_de(client, "/app/meescuto")
+    client.post("/app/meescuto", data={"csrf": token, "emocao": "alegria", "intensidade": "8", "conteudo": "Um dia bom."})
+    e = db.query(EntradaDiario).one()
+    assert e.intensidade == 8 and e.escala == 10
+    assert "(8/10)" in client.get("/app/meescuto").text
+    assert "Alegria" in client.get("/painel").text
 
 
 def test_habitos_e_desafios(client, db):
@@ -164,10 +168,10 @@ def test_habitos_e_desafios(client, db):
     from datetime import date
     antigo = (date.today() - timedelta(days=30)).isoformat()
     assert client.post("/app/habitos", data={"csrf": token, "acao": "marcar", "habito_id": h.id, "dia": antigo}).status_code == 400
-    client.post("/app/habitos", data={"csrf": token, "acao": "desafio", "desafio": "pausas-7", "dia": "1"})
-    client.post("/app/habitos", data={"csrf": token, "acao": "desafio", "desafio": "pausas-7", "dia": "1"})
+    client.post("/app/habitos", data={"csrf": token, "acao": "desafio", "desafio": "caminhada-7", "dia": "1"})
+    client.post("/app/habitos", data={"csrf": token, "acao": "desafio", "desafio": "caminhada-7", "dia": "1"})
     assert db.query(DesafioProgresso).count() == 1
-    assert client.post("/app/habitos", data={"csrf": token, "acao": "desafio", "desafio": "pausas-7", "dia": "99"}).status_code == 400
+    assert client.post("/app/habitos", data={"csrf": token, "acao": "desafio", "desafio": "caminhada-7", "dia": "99"}).status_code == 400
 
 
 def test_licao_e_casal_salvam_respostas(client, db):

@@ -3,13 +3,13 @@
 {% block area %}
 <p><a href="/app/meescuto">← Diário</a></p>
 <div class="cartao" style="max-width:760px">
-  <div class="meta mudo">{{ e.criado_em | data('longa') | capitalize }}, {{ e.criado_em | hora }}{% if e.emocao %} · {{ EMOCOES_POR_SLUG[e.emocao][1] }}{% if e.intensidade %} ({{ e.intensidade }}/5){% endif %}{% endif %}</div>
+  <div class="meta mudo">{{ e.criado_em | data('longa') | capitalize }}, {{ e.criado_em | hora }}{% if e.emocao %} · {{ EMOCOES_POR_SLUG[e.emocao][1] }}{% if e.intensidade is not none %} ({{ e.intensidade }}/{{ e.escala or 5 }}){% endif %}{% endif %}</div>
   {% for par in e.conteudo.split('\n') %}{% if par.strip() %}<p>{{ par }}</p>{% endif %}{% endfor %}
   {% if e.alerta_risco %}<div class="aviso risco"><b>Você não está sozinho(a).</b> Se estiver em perigo agora, ligue <a href="tel:188">188 (CVV)</a> ou <a href="tel:192">192 (SAMU)</a>. Em violência contra a mulher, 180; perigo imediato, 190. Seu/sua profissional recebe um aviso de que houve um alerta, sem ver o texto.</div>{% endif %}
   {% if e.reflexao_ia %}<div class="devolutiva"><b>Devolutiva</b> <span class="mudo">(inteligência artificial · não é a resposta do seu profissional)</span><p style="margin:.4em 0 0">{{ e.reflexao_ia }}</p></div>{% endif %}
   <form method="post" action="/app/meescuto/{{ e.id }}/compartilhar" style="margin-top:18px">
     <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="valor" value="{{ '0' if e.compartilhar else '1' }}">
-    <button class="bt linha peq" type="submit">{{ 'Parar de compartilhar' if e.compartilhar else 'Compartilhar com meu/minha profissional' }}</button>
+    <button class="bt linha peq" type="submit">{{ 'Parar de compartilhar' if e.compartilhar else 'Compartilhar registro com meu terapeuta' }}</button>
   </form>
 </div>
 {% endblock %}

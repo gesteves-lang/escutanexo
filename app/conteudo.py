@@ -7,9 +7,7 @@ passo a passo, sem metáforas), pensada também para pessoas autistas.
 
 PROGRAMAS = [
     {"slug": "meescuto", "nome": "Diário MeEscuto", "icone": "diario",
-     "resumo": "Escreva como você se sentiu. Se quiser, receba uma devolutiva breve e leve o tema para a sessão."},
-    {"slug": "checkin", "nome": "Check-in de emoções", "icone": "pulso",
-     "resumo": "Um registro de 30 segundos: emoção, intensidade, energia e sono. Veja como sua semana se desenha."},
+     "resumo": "Escreva como você está se sentindo: a emoção, a intensidade de 0 a 10, o que aconteceu, o que pensou e o que sentiu no corpo."},
     {"slug": "habitos", "nome": "Hábitos e desafios", "icone": "folha",
      "resumo": "Pequenas práticas diárias e desafios de 7 a 21 dias, com uma anotação por dia."},
     {"slug": "habilidades", "nome": "Habilidades emocionais", "icone": "trilha",
@@ -29,16 +27,10 @@ PROGRAMAS_POR_SLUG = {p["slug"]: p for p in PROGRAMAS}
 DETALHES_PROGRAMAS = {
     "meescuto": {
         "para": "Para quem quer colocar em palavras o que viveu entre uma sessão e outra, sem esquecer o que pareceu importante.",
-        "como": ["Abra o diário e responda: como você se sentiu?",
+        "como": ["Abra o diário e responda: como você está se sentindo?",
                  "Escreva do seu jeito, com a história que quiser contar.",
                  "Se fizer sentido, leve o registro para a próxima sessão."],
         "temas": ["ansiedade", "autoconhecimento", "autoestima"]},
-    "checkin": {
-        "para": "Para quem quer perceber como as emoções, a energia e o sono mudam ao longo da semana.",
-        "como": ["Escolha a emoção que mais aparece agora.",
-                 "Marque a intensidade, a energia e como dormiu.",
-                 "Veja a semana desenhada e repare no que se repete."],
-        "temas": ["ansiedade", "insonia", "depressao"]},
     "habitos": {
         "para": "Para quem quer criar pequenas rotinas de cuidado, sem cobrança e sem pontuação.",
         "como": ["Escolha um hábito simples ou um desafio de 7 a 21 dias.",
@@ -101,6 +93,72 @@ HABITOS_SUGERIDOS = [
 ]
 
 DESAFIOS = {
+    "caminhada-7": {
+        "nome": "7 dias de caminhada consciente",
+        "descricao": "Pode ajudar a reduzir a ansiedade e estar mais conectado com o momento presente.",
+        "orientacao": ("Reserve de 10 a 20 minutos por dia para essa prática. Não se preocupe em executá-la perfeitamente. "
+                       "O exercício consiste em perceber quando sua atenção se dispersa e direcioná-la novamente ao presente."),
+        "dias": [
+            "Observe o ambiente|Preste atenção às árvores, às cores, às formas e aos pequenos detalhes que normalmente passam despercebidos.",
+            "Perceba sua respiração|Observe o ritmo natural da sua respiração enquanto caminha, sem tentar controlá-la.",
+            "Escute os sons|Direcione sua atenção aos sons da natureza e do ambiente à sua volta.",
+            "Sinta seu corpo|Perceba o contato dos pés com o chão, o movimento dos braços e as sensações do seu corpo.",
+            "Observe seus pensamentos|Perceba os pensamentos que surgem, sem a necessidade de respondê-los ou resolvê-los.",
+            "Desacelere|Diminua o ritmo dos seus passos. Experimente caminhar sem pressa e sem se preocupar com o destino.",
+            "Experimente o presente|Integre todas as práticas anteriores. Observe, escute, respire e perceba o que está acontecendo aqui e agora.",
+        ],
+    },
+    "limites-14b": {
+        "nome": "14 dias de limites",
+        "descricao": "Exercícios práticos para perceber onde você se sobrecarrega, reconhecer suas necessidades e treinar o “não”.",
+        "dias": [
+            "Liste tudo o que você fez hoje para outras pessoas.",
+            "Identifique quais dessas coisas você fez por vontade e quais fez por obrigação.",
+            "Observe em quais situações você diz “sim” querendo dizer “não”.",
+            "Identifique o que você teme que aconteça quando diz “não”.",
+            "Liste as responsabilidades que você assumiu, mas que não são suas.",
+            "Antes de aceitar um pedido, diga: “Vou pensar e depois te respondo”.",
+            "Reserve um tempo do seu dia exclusivamente para você.",
+            "Diga “não” a um pequeno pedido que você não deseja atender.",
+            "Experimente dizer “não” sem apresentar justificativas excessivas.",
+            "Comunique uma necessidade sua de forma clara e respeitosa.",
+            "Peça ajuda em algo que você costuma fazer sozinho.",
+            "Identifique uma situação em que você ultrapassa seus limites para não desagradar alguém.",
+            "Observe como você se sente ao priorizar suas próprias necessidades, sem tentar compensar o outro.",
+            "Escreva três limites que você deseja estabelecer e respeitar daqui em diante.",
+        ],
+    },
+    "escrita-terapeutica-21": {
+        "nome": "21 dias de escrita terapêutica",
+        "descricao": "Pode ajudar a organizar os pensamentos, compreender suas emoções e reconhecer padrões de comportamento.",
+        "dias": [
+            "O que ocupou sua cabeça hoje?",
+            "Qual emoção esteve mais presente no seu dia?",
+            "O que tem consumido a sua energia ultimamente?",
+            "O que você gostaria de dizer, mas tem guardado para si?",
+            "O que você tem tentado controlar que não depende de você?",
+            "Em quais situações você sente dificuldade de dizer não?",
+            "O que tem exigido demais de você?",
+            "Qual situação costuma despertar sua ansiedade?",
+            "O que você tem evitado enfrentar?",
+            "O que você costuma fazer quando se sente frustrado?",
+            "Quais pensamentos têm se repetido na sua rotina?",
+            "O que você teme que aconteça se mudar?",
+            "Qual comportamento você repete mesmo sabendo que lhe faz mal?",
+            "O que você espera dos outros que poderia oferecer a si mesmo?",
+            "Em quais situações você deixa de respeitar seus próprios limites?",
+            "O que você tem feito apenas para corresponder às expectativas dos outros?",
+            "O que você precisa aprender a aceitar?",
+            "O que significa ter uma vida mais leve para você?",
+            "O que você gostaria de fazer diferente, mas continua adiando?",
+            "Qual pequena mudança depende exclusivamente de você?",
+            "O que você descobriu sobre si ao longo desses dias?",
+        ],
+    },
+}
+
+# Desafios usados até 12/2026: só aparecem para quem já tinha começado (as anotações continuam).
+DESAFIOS_ANTIGOS = {
     "pausas-7": {
         "nome": "7 dias de pausas",
         "descricao": "Uma pausa curta por dia para perceber como você está.",

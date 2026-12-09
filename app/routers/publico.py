@@ -49,6 +49,8 @@ def programas_vitrine(request: Request, usuario: Usuario | None = Depends(usuari
 def programa_vitrine(slug: str, request: Request, usuario: Usuario | None = Depends(usuario_atual)):
     if slug == "biblioteca":  # a biblioteca pública já tem endereço próprio
         return RedirectResponse("/biblioteca", status_code=301)
+    if slug == "checkin":  # o check-in saiu; o diário faz esse papel
+        return RedirectResponse("/programas/meescuto", status_code=301)
     prog = PROGRAMAS_POR_SLUG.get(slug)
     if not prog:
         raise HTTPException(404)

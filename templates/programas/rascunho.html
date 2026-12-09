@@ -8,7 +8,7 @@
   {% for nome, valor in campos %}<input type="hidden" name="{{ nome }}" value="{{ valor }}">{% endfor %}
   {% set texto = campos | selectattr(0, 'equalto', 'conteudo') | map(attribute=1) | first %}
   {% if texto %}<blockquote style="margin:0 0 16px;padding:12px 16px;border-left:3px solid var(--turq);background:var(--painel);border-radius:8px;white-space:pre-wrap">{{ texto }}</blockquote>{% endif %}
-  <p class="mudo">Só você vê o que guardar, a não ser que marque para compartilhar com o seu/sua profissional.</p>
+  <p class="mudo">Só você vê o que guardar, a não ser que marque para compartilhar com o seu terapeuta.</p>
   <button class="bt esc" type="submit">Guardar</button>
   <a class="bt linha" href="{{ destino }}">Descartar</a>
 </form>

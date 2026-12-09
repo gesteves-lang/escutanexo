@@ -5,13 +5,13 @@
 <div class="grade g2" style="align-items:start">
 <form class="cartao" method="post" action="/app/meescuto">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <h3>Como você se sentiu?</h3>
+  <h3>Como você está se sentindo?</h3>
   <div class="emocoes" style="margin:10px 0 16px">{% for slug, nome, cor in emocoes %}
     <label><input type="radio" name="emocao" value="{{ slug }}"><span><i style="background:{{ cor }}"></i>{{ nome }}</span></label>{% endfor %}</div>
-  <div class="campo"><label>Intensidade</label><div class="escala">{% for n in range(1,6) %}<label><input type="radio" name="intensidade" value="{{ n }}"><span>{{ n }}</span></label>{% endfor %}</div></div>
-  <div class="campo"><label for="conteudo">O que aconteceu? O que você pensou?</label>
+  <div class="campo"><label>Intensidade, de 0 a 10</label><div class="escala escala-11">{% for n in range(0,11) %}<label><input type="radio" name="intensidade" value="{{ n }}"><span>{{ n }}</span></label>{% endfor %}</div></div>
+  <div class="campo"><label for="conteudo">O que aconteceu? O que você pensou? O que sentiu no corpo?</label>
     <textarea id="conteudo" name="conteudo" required placeholder="Pode começar por onde der: uma cena, uma frase, uma lembrança."></textarea></div>
-  {% if ia %}<label class="check"><input type="checkbox" name="devolutiva"> Quero uma devolutiva breve (gerada por inteligência artificial; não é a resposta do meu profissional)</label>{% endif %}
+  {% if ia %}<label class="check"><input type="checkbox" name="devolutiva"> Quero uma devolutiva breve (gerada por inteligência artificial; não é a resposta do meu terapeuta)</label>{% endif %}
   {% include "programas/_privado.html" %}
   <button class="bt esc" type="submit">Guardar no diário</button>
   <p class="ajuda-campo" style="margin-top:12px">Só você vê o que escreve, a não ser que marque "compartilhar". Em crise, ligue 188.</p>
@@ -19,7 +19,7 @@
 <div class="cartao">
   <h3>Seus registros</h3>
   {% for e in entradas %}
-  <div class="entrada"><div class="meta">{{ e.criado_em | data }} às {{ e.criado_em | hora }}{% if e.emocao %} · {{ EMOCOES_POR_SLUG[e.emocao][1] }}{% if e.intensidade %} ({{ e.intensidade }}/5){% endif %}{% endif %}{% if e.compartilhar %} · <span class="selo">compartilhado</span>{% endif %}</div>
+  <div class="entrada"><div class="meta">{{ e.criado_em | data }} às {{ e.criado_em | hora }}{% if e.emocao %} · {{ EMOCOES_POR_SLUG[e.emocao][1] }}{% if e.intensidade is not none %} ({{ e.intensidade }}/{{ e.escala or 5 }}){% endif %}{% endif %}{% if e.compartilhar %} · <span class="selo">compartilhado</span>{% endif %}</div>
   <a href="/app/meescuto/{{ e.id }}">{{ e.conteudo[:140] }}{% if e.conteudo|length > 140 %}…{% endif %}</a></div>
   {% else %}<p class="mudo">Ainda não há registros. O primeiro pode ser curto.</p>{% endfor %}
 </div>

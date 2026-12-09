@@ -241,7 +241,9 @@ class EntradaDiario(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
     emocao: Mapped[str] = mapped_column(String(40), default="")
-    intensidade: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1 a 5
+    intensidade: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Até 12/2026 a intensidade ia de 1 a 5 (escala 5); os registros novos vão de 0 a 10 (escala 10).
+    escala: Mapped[int] = mapped_column(Integer, default=5)
     conteudo: Mapped[str] = mapped_column(Text)
     reflexao_ia: Mapped[str] = mapped_column(Text, default="")
     compartilhar: Mapped[bool] = mapped_column(Boolean, default=False)

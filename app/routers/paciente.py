@@ -15,7 +15,7 @@ from app.agenda import (AgendaErro, agora_utc, descrever_fixo, eh_pessoa_nova, h
 from app import config
 from app.config import FUSO
 from app.database import get_db
-from app.models import CheckIn, EntradaDiario, HorarioFixo, Profissional, Sessao, Usuario
+from app.models import EntradaDiario, HorarioFixo, Profissional, Sessao, Usuario
 from app.notificacoes import avisar_profissional, normalizar_whatsapp
 from app.routers.conta import cpf_valido
 from app.security import csrf_confere
@@ -41,12 +41,12 @@ def painel(request: Request, db: Session = Depends(get_db), usuario: Usuario = D
     if usuario.eh_admin:
         return RedirectResponse("/admin", status_code=303)
     fixos = db.scalars(select(HorarioFixo).where(HorarioFixo.paciente_id.in_(_ids(usuario)), HorarioFixo.ativo.is_(True))).all()
-    ultimos_checkins = db.scalars(select(CheckIn).where(CheckIn.usuario_id == usuario.id)
-                                  .order_by(CheckIn.criado_em.desc()).limit(7)).all()
+    ultimos = db.scalars(select(EntradaDiario).where(EntradaDiario.usuario_id == usuario.id, EntradaDiario.emocao != "")
+                         .order_by(EntradaDiario.criado_em.desc()).limit(7)).all()
     n_diario = len(db.scalars(select(EntradaDiario.id).where(EntradaDiario.usuario_id == usuario.id)).all())
     return pagina(request, "paciente/painel.html", {
         "proximas": _proximas(db, usuario), "fixos": [(f, descrever_fixo(f)) for f in fixos],
-        "checkins": list(reversed(ultimos_checkins)), "n_diario": n_diario, "aba": "painel",
+        "registros": list(reversed(ultimos)), "n_diario": n_diario, "aba": "painel",
     })
 
 

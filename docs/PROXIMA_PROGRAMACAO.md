@@ -98,3 +98,20 @@ Descrição: Pode ajudar a organizar os pensamentos, compreender suas emoções 
 - Novo logo "N" enviado em 08/12: `static/img/logo-n-novo.jpg` (263×265 px). Para o ícone do aplicativo e do navegador precisamos de uma versão maior (512 px ou mais, ou o arquivo original em vetor/PNG com fundo transparente).
 - Trocar: cores do CSS, logo do topo e do rodapé, ícones do aplicativo (celular), imagem de compartilhamento, cor do tema do navegador, e-mails.
 - Conferir contraste (texto claro sobre `#8FAFC9` pode ficar fraco: usar texto `#12273C` nos botões claros).
+
+## 7. Fotos novas (enviadas em 08/12) — em `docs/fotos-novas/`
+| Foto | Onde entra | Troca o quê |
+|---|---|---|
+| `inicio-do-site.jpg` (Guilherme e Gisele à mesa, notebook) | Topo da página inicial | os dois recortes `guilherme-recorte.webp` e `gisele-recorte.webp` |
+| `apresentacao-guilherme.jpg` (Guilherme sentado na poltrona) | Página do Guilherme e o cartão dele na página inicial | `guilherme-retrato.webp`, `guilherme-retrato-300.webp`, `guilherme-retrato.jpg` (imagem de compartilhamento) |
+| `apresentacao-gisele.jpg` (Gisele no sofá com notebook) | Página da Gisele e o cartão dela na página inicial | `gisele-retrato.webp`, `gisele-retrato-300.webp`, `gisele-retrato.jpg` |
+| `terapia-de-casal.jpg` (os dois abraçados) | Faixa de casais da página inicial e topo da página "Terapia de casal" | `casal-poltronas.webp` / `casal-poltronas-800.webp` |
+
+Observações para a hora de programar:
+- Os nomes dos arquivos que vieram trocados (a "minha apresentação" era a da Gisele) já foram corrigidos aqui.
+- Fotos originais grandes (2576 px de altura): gerar versões leves (.webp) em vários tamanhos e recortar o enquadramento de cada lugar (cartão da página inicial = rosto e tronco; na foto da Gisele, recortar acima dos pés).
+- O topo da página inicial hoje é escuro com recortes; a foto nova tem fundo claro com a faixa laranja: ajustar o topo junto com as cores novas.
+- `casal-poltronas.jpg` também é a imagem padrão de compartilhamento do site e dos textos da Biblioteca: decidir se troca também.
+
+## 8. Nota fiscal automática
+Adiada: o Guilherme vai mudar para o Simples Nacional e quer organizar a emissão automática a partir de **05/01/2027**.

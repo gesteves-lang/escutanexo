@@ -433,9 +433,11 @@ def remarcar_sessao(db: Session, s: Sessao, novo: datetime, forcar: bool = False
 
 
 def possiveis_duplicadas(db: Session, profissional_id: int) -> list[tuple[Sessao, Sessao]]:
-    """Sessões que ficaram em dobro por causa de remarcações feitas antes da correção de 09/12/2026:
-    a sessão remarcada (que perdeu o vínculo com o horário fixo) e a que o horário fixo recriou no dia antigo,
-    do mesmo paciente e na mesma semana."""
+    """Sessões que ficaram em dobro por causa de remarcações feitas antes da correção de 09/12/2026.
+
+    Antes, a sessão remarcada perdia o vínculo com o horário fixo, e a rotina do fixo criava outra no dia antigo.
+    Essa sessão recriada se reconhece assim: é do horário fixo, foi criada depois da remarcação e cai numa data
+    próxima (a rotina normal só acrescenta sessões lá no fim das 16 semanas)."""
     from app.models import RegistroAcesso
 
     remarcadas: dict[int, datetime] = {}  # sessão -> quando foi remarcada (a primeira vez)
@@ -448,14 +450,24 @@ def possiveis_duplicadas(db: Session, profissional_id: int) -> list[tuple[Sessao
     futuras = list(db.scalars(select(Sessao).where(
         Sessao.profissional_id == profissional_id, Sessao.status == "agendada",
         Sessao.inicio > agora_utc()).order_by(Sessao.inicio)))
-    pares = []
-    for r in futuras:
-        if r.id not in remarcadas or r.horario_fixo_id or r.remarcada_de:
+    fixos = {h.id: h for h in db.scalars(select(HorarioFixo).where(HorarioFixo.profissional_id == profissional_id))}
+    # a remarcada pode já ter acontecido (ex.: foi adiantada) e a recriada ainda estar por vir
+    candidatas = db.scalars(select(Sessao).where(
+        Sessao.id.in_(list(remarcadas)), Sessao.profissional_id == profissional_id, Sessao.status != "desmarcada",
+        Sessao.inicio > agora_utc() - timedelta(days=35)).order_by(Sessao.inicio))
+    pares, usadas = [], set()
+    for r in candidatas:
+        if r.horario_fixo_id or r.remarcada_de:
             continue
-        semana = local(r.inicio).isocalendar()[:2]
+        quando = remarcadas[r.id]
         for f in futuras:
-            if (f.paciente_id == r.paciente_id and f.horario_fixo_id and f.id != r.id
-                    and local(f.inicio).isocalendar()[:2] == semana and f.criado_em
-                    and utc(f.criado_em) > remarcadas[r.id]):
+            hf = fixos.get(f.horario_fixo_id)
+            if (not hf or f.id in usadas or f.paciente_id != r.paciente_id or not f.criado_em
+                    or utc(f.criado_em) <= quando or (hf.criado_em and utc(hf.criado_em) > quando)):
+                continue
+            perto_do_fim = utc(f.inicio) > utc(f.criado_em) + timedelta(weeks=SEMANAS_GERADAS - 1)
+            if not perto_do_fim and abs((utc(f.inicio) - utc(r.inicio)).days) <= 35:
                 pares.append((r, f))
+                usadas.add(f.id)
+                break
     return pares

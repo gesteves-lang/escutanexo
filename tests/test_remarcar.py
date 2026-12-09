@@ -116,12 +116,20 @@ def test_aviso_de_sessoes_em_dobro_de_antes_da_correcao(client, db):
     s.inicio = antes + timedelta(hours=5)
     s.fim = s.inicio + timedelta(minutes=50)
     s.criado_em = datetime.now(timezone.utc) - timedelta(days=10)
+    db.get(HorarioFixo, hf.id).criado_em = datetime.now(timezone.utc) - timedelta(days=20)
     db.add(RegistroAcesso(usuario_id=gui.id, acao="sessao_remarcar", alvo=f"sessao:{s.id}",
                           criado_em=datetime.now(timezone.utc) - timedelta(days=1)))
     db.commit()
     gerar_sessoes(db, db.get(HorarioFixo, hf.id)); db.commit()
     pares = possiveis_duplicadas(db, gui.profissional_id)
     assert len(pares) == 1 and utc(pares[0][1].inicio) == antes
+    # um horário fixo novo (criado depois) não entra na conta
+    outro = Usuario(nome="Bia Teste", papel="paciente", profissional_id=gui.profissional_id, whatsapp="")
+    db.add(outro); db.commit()
+    hf2 = HorarioFixo(profissional_id=gui.profissional_id, paciente_id=outro.id, dia_semana=hf.dia_semana,
+                      hora=time(18, 0), frequencia_dias=7, data_inicio=hf.data_inicio)
+    db.add(hf2); db.commit(); gerar_sessoes(db, hf2); db.commit()
+    assert len(possiveis_duplicadas(db, gui.profissional_id)) == 1
     entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
     assert "sessão(ões) em dobro" in client.get("/admin/agenda").text
 

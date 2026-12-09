@@ -115,3 +115,8 @@ Observações para a hora de programar:
 
 ## 8. Nota fiscal automática
 Adiada: o Guilherme vai mudar para o Simples Nacional e quer organizar a emissão automática a partir de **05/01/2027**.
+
+## 9. Movimento de transição no site (pedido em 08/12)
+- Trazer movimento suave: seções que aparecem devagar ao rolar a página, fotos que surgem com um leve deslizar, botões e cartões que reagem ao passar o mouse, troca de página mais suave.
+- Cuidados: movimento curto e calmo (combina com terapia); nada piscando ou pulando; sem deixar o site mais lento; desligar sozinho para quem pede "reduzir movimento" no celular (acessibilidade); o conteúdo continua visível mesmo se a animação não rodar (o Google precisa ler tudo).
+- Combinar com o Guilherme o "tanto" de movimento antes de programar: mostrar 2 ou 3 exemplos.

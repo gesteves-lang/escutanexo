@@ -193,6 +193,10 @@ class Sessao(Base):
     lembrete_30min_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     origem: Mapped[str] = mapped_column(String(20), default="site")
     bloqueio_id: Mapped[int | None] = mapped_column(ForeignKey("bloqueios.id", ondelete="SET NULL"), nullable=True)
+    # Remarcação: a data/hora original (o horário fixo não recria a sessão nesse dia) e o pedido à ponte do Google
+    # para mudar o horário do mesmo evento (mesmo convite, mesmo link do Meet).
+    remarcada_de: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    google_mover: Mapped[bool] = mapped_column(Boolean, default=False)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
 
     paciente: Mapped[Usuario] = relationship()

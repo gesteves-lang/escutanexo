@@ -5,6 +5,8 @@
 <div class="cab"><div><h1 style="font-size:30px">{{ p.nome }}</h1><p>{{ p.whatsapp | whats }}{% if p.email %} · {{ p.email }}{% endif %} · <span class="selo">{{ p.situacao.replace('_',' ') }}</span></p></div>
 {% if p.whatsapp %}<a class="bt linha" href="https://wa.me/{{ p.whatsapp }}">WhatsApp</a>{% endif %}</div>
 {% if request.query_params.get('cancelada') %}<p class="aviso ok">Sessão cancelada. O horário fixo continua igual.</p>{% endif %}
+{% if request.query_params.get('ok') == 'remarcada' %}<p class="aviso ok">Sessão remarcada. Ela continua sendo uma só, com o mesmo link do Meet.</p>{% endif %}
+{% if request.query_params.get('erro') == 'remarcar' %}<p class="aviso">Não remarquei: {{ request.query_params.get('msg', '')[:200] }}</p>{% endif %}
 {% if juntado %}<p class="aviso ok">Registros juntados. Sessões, pagamentos e horários agora estão todos aqui.</p>{% endif %}
 {% if duplicado %}<div class="aviso"><b>Pode ser a mesma pessoa de outro registro.</b> O WhatsApp deste cadastro é o mesmo de <a href="/admin/pacientes/{{ duplicado.id }}">{{ duplicado.nome }}</a> (importado{% if duplicado.origem != 'admin' %} do {{ duplicado.origem | capitalize }}{% endif %}), mas o nome não bate, então o site não juntou sozinho.
   <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="outro_id" value="{{ duplicado.id }}">
@@ -35,8 +37,15 @@
 
   <div class="cartao" style="margin-top:18px"><h3>Sessões</h3>
     <div class="tabela" style="border:0;box-shadow:none"><table><tbody>
-    {% for s in futuras %}<tr><td>{{ s.inicio | data }}</td><td>{{ s.inicio | hora }}</td><td><span class="selo agendada">agendada</span>{% if s.horario_fixo_id %} <span class="mudo" style="font-size:13px">fixo</span>{% endif %}</td>
-      <td><details class="cancelar-uma"><summary>Cancelar só esta</summary>
+    {% for s in futuras %}<tr><td>{{ s.inicio | data }}</td><td>{{ s.inicio | hora }}</td><td><span class="selo agendada">agendada</span>{% if s.horario_fixo_id %} <span class="mudo" style="font-size:13px">fixo</span>{% endif %}{% if s.remarcada_de %} <span class="mudo" style="font-size:13px">remarcada de {{ s.remarcada_de | data }} {{ s.remarcada_de | hora }}</span>{% endif %}</td>
+      <td><details class="cancelar-uma"><summary>Remarcar</summary>
+        <form method="post" action="/admin/sessoes/{{ s.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="voltar" value="/admin/pacientes/{{ p.id }}">
+        <label for="rm-{{ s.id }}">Nova data e hora</label><input id="rm-{{ s.id }}" type="datetime-local" name="novo_inicio" step="300" value="{{ s.inicio | data_iso }}" required>
+        <label class="check"><input type="checkbox" name="avisar" checked> Avisar no WhatsApp</label>
+        <label class="check"><input type="checkbox" name="forcar"> Remarcar mesmo se o horário estiver ocupado</label>
+        <button class="bt peq" name="acao" value="remarcar">Confirmar nova data</button>
+        <p class="ajuda-campo">Continua sendo uma sessão só, com o mesmo link.{% if s.horario_fixo_id %} O horário fixo continua nas outras semanas.{% endif %}</p></form></details>
+      <details class="cancelar-uma"><summary>Cancelar só esta</summary>
         <form method="post" action="/admin/sessoes/{{ s.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="voltar" value="/admin/pacientes/{{ p.id }}?cancelada=1">
         <label class="check"><input type="checkbox" name="avisar" checked> Avisar no WhatsApp</label>
         <button class="bt peq" name="acao" value="desmarcar">Confirmar cancelamento</button>

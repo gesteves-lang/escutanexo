@@ -1,6 +1,10 @@
 # Próxima programação do escutanexo.com
 
-Lista pedida pelo Guilherme (04/12 e 08/12/2026). Nada disto está no ar ainda: fazemos tudo junto, quando ele mandar.
+Lista pedida pelo Guilherme (04/12 e 08/12/2026).
+
+**Situação em 09/12/2026 (noite):** itens 1 a 7, 9 e 10 estão no ar. Fica para depois só o item 8 (nota fiscal
+automática, a partir de 05/01/2027, já com lembrete marcado). Também no ar desde 09/12: textos e fotos do site
+editáveis no admin (páginas, temas, guias e programas).
 
 ## 1. Agenda
 - Analisar a agenda a fundo e buscar soluções melhores.
@@ -124,7 +128,13 @@ Adiada: o Guilherme vai mudar para o Simples Nacional e quer organizar a emissã
 ## 10. Agenda: problemas ao reagendar (pedido em 09/12, à noite)
 Relato do Guilherme: quando ele reagenda uma sessão, **o link fica diferente** e, às vezes, **o paciente aparece duas vezes na agenda: na data antiga e na nova**. Quer aprimorar a agenda.
 
-O que já encontrei olhando o código (ainda não mexi):
+**Feito em 09/12:** remarcar agora muda a mesma sessão (continua ligada ao horário fixo e guarda a data original,
+então o fixo não recria a do dia antigo, e o horário antigo fica livre); a ponte do Google muda o horário do mesmo
+evento (mesmo convite, mesmo link do Meet; versão 2 do script); aviso ao paciente no WhatsApp (ou e-mail); "remarcada
+de dd/mm" na agenda; não remarca em horário ocupado ou bloqueado sem confirmar; remarcar também pela página do
+paciente; a agenda mostra as sessões que ficaram em dobro antes da correção, com botão para cancelar a que sobrou.
+
+O que eu tinha encontrado olhando o código:
 - **Sessão voltando na data antiga:** ao remarcar (`admin.py`, ação `remarcar`), a sessão é desligada do horário fixo (`horario_fixo_id = None`). Depois, a rotina que cria as sessões do horário fixo (`gerar_sessoes`, em `agenda.py`) não acha mais nenhuma sessão daquele horário fixo na data antiga e **cria de novo** a sessão no dia original. Resultado: duas sessões. Corrigir guardando a data original (ex.: um campo "remarcada de") ou mantendo o vínculo com o horário fixo, para a rotina saber que aquele dia já foi tratado.
 - **Link diferente:** ao remarcar, o evento antigo do Google é cancelado e um novo é criado; conferir se o novo evento usa o mesmo link que o paciente já recebeu (`link_meet`) ou se nasce com outro Meet. Regra: um link só por sessão, e o paciente sempre recebe o link certo depois de remarcar.
 - Aproveitar para: avisar o paciente da nova data (WhatsApp e e-mail), mostrar na agenda "remarcada de dd/mm", não deixar remarcar para horário bloqueado ou ocupado, e limpar as sessões duplicadas que já existem hoje.

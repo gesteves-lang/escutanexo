@@ -154,7 +154,7 @@ def agenda(request: Request, inicio: str = "", db: Session = Depends(get_db), ad
     segunda = base - timedelta(days=base.weekday())
     de = utc(combinar_local(segunda, time(0)))
     sessoes = _minhas_sessoes(db, admin, de, de + timedelta(days=7))
-    from app.agenda import dias_bloqueados
+    from app.agenda import dias_bloqueados, possiveis_duplicadas
     from app.models import Bloqueio
     folgas = dias_bloqueados(db, admin.profissional_id, segunda, segunda + timedelta(days=6))
     bloqueios = db.scalars(select(Bloqueio).where(Bloqueio.profissional_id == admin.profissional_id,
@@ -172,6 +172,8 @@ def agenda(request: Request, inicio: str = "", db: Session = Depends(get_db), ad
     return pagina(request, "admin/agenda.html", {
         "dias": dias, "segunda": segunda, "anterior": segunda - timedelta(days=7), "proxima": segunda + timedelta(days=7),
         "hoje": hoje, "aba": "agenda", "pacientes": pacientes, "erro": request.query_params.get("erro"),
+        "msg": (request.query_params.get("msg") or "")[:200],
+        "duplicadas": possiveis_duplicadas(db, admin.profissional_id),
         "novo": (request.query_params.get("novo") or "") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", request.query_params.get("novo") or "") else "",
         "ok": request.query_params.get("ok")})
 
@@ -220,15 +222,27 @@ async def sessao_atualizar(sessao_id: int, request: Request, db: Session = Depen
             from app.notificacoes import avisar_folga
             avisar_folga([s], motivo="avulsa")
     elif acao == "remarcar":
+        from app.agenda import AgendaErro, remarcar_sessao
+        voltar = form.get("voltar") or "/admin/agenda"
+        sep = "&" if "?" in voltar else "?"
         try:
             novo = datetime.fromisoformat(form.get("novo_inicio") or "").replace(tzinfo=None)
         except ValueError:
-            raise HTTPException(400, "Data e hora inválidas.")
+            return RedirectResponse(f"{voltar}{sep}erro=hora#s{s.id}", status_code=303)
         novo = utc(combinar_local(novo.date(), novo.time()))
-        google_agenda.cancelar_evento(s)
-        s.inicio, s.fim, s.horario_fixo_id = novo, novo + DURACAO, None
-        s.google_evento_id, s.lembrete_24h_em, s.lembrete_30min_em = "", None, None
-        google_agenda.criar_evento(s)
+        try:
+            antes = remarcar_sessao(db, s, novo, forcar=bool(form.get("forcar")))
+        except AgendaErro as e:
+            return RedirectResponse(f"{voltar}{sep}erro=remarcar&msg={quote(str(e))}#s{s.id}", status_code=303)
+        registrar_acesso(db, request, admin, "sessao_remarcada", f"sessao:{s.id}")
+        db.commit()
+        if form.get("avisar") and antes != utc(s.inicio):
+            from app.notificacoes import avisar_remarcacao
+            avisar_remarcacao(s, antes)
+        semana = local(s.inicio).date()
+        destino = (f"/admin/agenda?inicio={(semana - timedelta(days=semana.weekday())).isoformat()}&ok=remarcada"
+                   if voltar.startswith("/admin/agenda") else f"{voltar}{sep}ok=remarcada")
+        return RedirectResponse(destino, status_code=303)
     elif acao == "link":
         s.link_meet = (form.get("link_meet") or "").strip()[:255]
     registrar_acesso(db, request, admin, f"sessao_{acao}", f"sessao:{s.id}")

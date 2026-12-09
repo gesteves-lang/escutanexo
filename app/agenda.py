@@ -69,6 +69,10 @@ def _ocupados(db: Session, profissional_id: int, de: datetime, ate: datetime) ->
     )
     for s in sessoes:
         ocupados.add(utc(s.inicio))
+    # Horário fixo que foi remarcado naquele dia deixa o horário antigo livre.
+    movidos = {utc(m) for m in db.scalars(select(Sessao.remarcada_de).where(
+        Sessao.profissional_id == profissional_id, Sessao.remarcada_de.is_not(None),
+        Sessao.remarcada_de >= de - PASSO, Sessao.remarcada_de < ate + PASSO))}
     fixos = db.scalars(
         select(HorarioFixo).where(HorarioFixo.profissional_id == profissional_id, HorarioFixo.ativo.is_(True))
     ).all()
@@ -76,7 +80,9 @@ def _ocupados(db: Session, profissional_id: int, de: datetime, ate: datetime) ->
     while dia <= local(ate).date():
         for hf in fixos:
             if ocorre_em(hf, dia):
-                ocupados.add(utc(combinar_local(dia, hf.hora)))
+                h = utc(combinar_local(dia, hf.hora))
+                if h not in movidos:
+                    ocupados.add(h)
         dia += timedelta(days=1)
     return ocupados
 
@@ -192,10 +198,11 @@ def gerar_sessoes(db: Session, hf: HorarioFixo, semanas: int = SEMANAS_GERADAS, 
     hoje = local(agora_utc()).date()
     dia = max(hf.data_inicio, hoje)
     fim = hoje + timedelta(weeks=semanas)
-    existentes = {
-        utc(s.inicio)
-        for s in db.scalars(select(Sessao).where(Sessao.horario_fixo_id == hf.id))
-    }
+    existentes: set[datetime] = set()
+    for s in db.scalars(select(Sessao).where(Sessao.horario_fixo_id == hf.id)):
+        existentes.add(utc(s.inicio))
+        if s.remarcada_de:  # remarcada: o dia original já foi tratado, não cria de novo
+            existentes.add(utc(s.remarcada_de))
     folgas = dias_bloqueados(db, hf.profissional_id, dia, fim)
     while dia <= fim:
         if ocorre_em(hf, dia) and dia not in folgas:
@@ -379,3 +386,76 @@ def remover_bloqueio(db: Session, b: Bloqueio) -> list[Sessao]:
                                                    HorarioFixo.ativo.is_(True))):
         gerar_sessoes(db, hf)
     return voltam
+
+
+def remarcar_sessao(db: Session, s: Sessao, novo: datetime, forcar: bool = False) -> datetime:
+    """Muda a data/hora de uma sessão sem criar outra.
+
+    - A sessão continua ligada ao horário fixo e guarda a data original (o horário fixo não recria a sessão
+      no dia antigo, e o horário antigo fica livre).
+    - O evento do Google é o mesmo: só muda de horário (mesmo convite, mesmo link do Meet).
+    Devolve o início antigo (para o aviso ao paciente)."""
+    from app import ajustes, google_agenda
+
+    novo = utc(novo)
+    antes = utc(s.inicio)
+    if novo == antes and s.status == "agendada":
+        return antes
+    if novo < agora_utc() - timedelta(hours=1):
+        raise AgendaErro("Escolha uma data e hora que ainda não passaram.")
+    mesma = db.scalar(select(Sessao).where(Sessao.paciente_id == s.paciente_id, Sessao.profissional_id == s.profissional_id,
+                                           Sessao.inicio == novo, Sessao.id != s.id))
+    if mesma:
+        raise AgendaErro("Este paciente já tem uma sessão nesse horário" +
+                         (" (cancelada). Escolha outro horário." if mesma.status == "desmarcada" else "."))
+    if not forcar:
+        dia = local(novo).date()
+        outras = {o for o in _ocupados(db, s.profissional_id, novo, novo) if o != antes}
+        if dia in dias_bloqueados(db, s.profissional_id, dia, dia) or _conflita(
+                novo, outras, trechos_bloqueados(db, s.profissional_id, dia, dia)):
+            raise AgendaErro("Esse horário está ocupado ou bloqueado.")
+    original = utc(s.remarcada_de) if s.remarcada_de else antes
+    s.remarcada_de = None if novo == original else original
+    s.inicio, s.fim = novo, novo + DURACAO
+    s.status = "agendada"
+    s.bloqueio_id = None
+    s.lembrete_24h_em = s.lembrete_30min_em = s.lembrete_prof_em = None
+    if s.google_evento_id:
+        if google_agenda.configurado():
+            google_agenda.mover_evento(s)
+        elif int(ajustes.ler("ponte_versao") or 0) >= 2:
+            s.google_mover = True  # a ponte muda o horário do mesmo evento
+        else:
+            # ponte antiga: apaga o evento e cria outro, com o mesmo link que o paciente já recebeu
+            google_agenda.cancelar_evento(s)
+            s.google_evento_id = ""
+    return antes
+
+
+def possiveis_duplicadas(db: Session, profissional_id: int) -> list[tuple[Sessao, Sessao]]:
+    """Sessões que ficaram em dobro por causa de remarcações feitas antes da correção de 09/12/2026:
+    a sessão remarcada (que perdeu o vínculo com o horário fixo) e a que o horário fixo recriou no dia antigo,
+    do mesmo paciente e na mesma semana."""
+    from app.models import RegistroAcesso
+
+    remarcadas: dict[int, datetime] = {}  # sessão -> quando foi remarcada (a primeira vez)
+    for alvo, quando in db.execute(select(RegistroAcesso.alvo, RegistroAcesso.criado_em).where(
+            RegistroAcesso.acao == "sessao_remarcar").order_by(RegistroAcesso.criado_em)):
+        if alvo.startswith("sessao:") and alvo[7:].isdigit():
+            remarcadas.setdefault(int(alvo[7:]), utc(quando))
+    if not remarcadas:
+        return []
+    futuras = list(db.scalars(select(Sessao).where(
+        Sessao.profissional_id == profissional_id, Sessao.status == "agendada",
+        Sessao.inicio > agora_utc()).order_by(Sessao.inicio)))
+    pares = []
+    for r in futuras:
+        if r.id not in remarcadas or r.horario_fixo_id or r.remarcada_de:
+            continue
+        semana = local(r.inicio).isocalendar()[:2]
+        for f in futuras:
+            if (f.paciente_id == r.paciente_id and f.horario_fixo_id and f.id != r.id
+                    and local(f.inicio).isocalendar()[:2] == semana and f.criado_em
+                    and utc(f.criado_em) > remarcadas[r.id]):
+                pares.append((r, f))
+    return pares

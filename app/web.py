@@ -64,6 +64,8 @@ templates.env.filters["cos"] = math.cos
 templates.env.filters["sin"] = math.sin
 templates.env.filters["data"] = _f_data
 templates.env.filters["hora"] = _f_hora
+# valor para <input type="datetime-local"> no horário de Brasília
+templates.env.filters["data_iso"] = lambda dt: __import__("app.agenda", fromlist=["local"]).local(dt).strftime("%Y-%m-%dT%H:%M") if dt else ""
 templates.env.filters["moeda"] = _f_moeda
 templates.env.filters["whats"] = _f_whats
 templates.env.filters["faq_ld"] = lambda qr: {"@type": "Question", "name": qr[0],

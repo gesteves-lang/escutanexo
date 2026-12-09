@@ -72,3 +72,19 @@ def cancelar_evento(sessao: Sessao) -> bool:
     except Exception as erro:
         log.warning("Google Agenda: falha ao cancelar evento (%s)", erro.__class__.__name__)
         return False
+
+
+def mover_evento(sessao: Sessao) -> bool:
+    """Remarcação: muda só o horário do evento (o convite e o link do Meet continuam os mesmos)."""
+    if not configurado() or not sessao.google_evento_id:
+        return False
+    try:
+        agenda_id = sessao.profissional.google_agenda_id or "primary"
+        _servico().events().patch(calendarId=agenda_id, eventId=sessao.google_evento_id, sendUpdates="all", body={
+            "start": {"dateTime": utc(sessao.inicio).isoformat()}, "end": {"dateTime": utc(sessao.fim).isoformat()},
+        }).execute()
+        return True
+    except Exception as erro:
+        log.warning("Google Agenda: falha ao mudar o horário do evento (%s)", erro.__class__.__name__)
+        sessao.google_mover = True
+        return False

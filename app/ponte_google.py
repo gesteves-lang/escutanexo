@@ -130,6 +130,11 @@ def pendentes(request: Request, db: Session = Depends(get_db)):
             "convidados": _convidados(s),
             "meet": s.link_meet or "",
         })
+    # Remarcadas: o mesmo evento muda de horário (mesmo convite e mesmo link do Meet).
+    mover = [{"id": s.id, "prof": s.profissional.slug, "evento": s.google_evento_id,
+              "inicio": local(s.inicio).isoformat(), "fim": local(s.fim).isoformat()}
+             for s in db.scalars(select(Sessao).where(
+                 Sessao.google_mover.is_(True), Sessao.google_evento_id != "", Sessao.status == "agendada").limit(40))]
     cancelar = [{"id": s.id, "prof": s.profissional.slug, "evento": s.google_cancelar or s.google_evento_id}
                 for s in db.scalars(select(Sessao).where(or_(
                     Sessao.google_cancelar != "",
@@ -137,7 +142,7 @@ def pendentes(request: Request, db: Session = Depends(get_db)):
     emails = [{"id": e.id, "para": e.para, "assunto": e.assunto, "texto": e.texto}
               for e in db.scalars(select(EmailFila).where(EmailFila.enviado_em.is_(None)).order_by(EmailFila.id).limit(30))]
     salas = {slug: config.sala_meet(slug) for slug in config.SALAS_MEET_PADRAO}
-    return {"criar": criar, "cancelar": cancelar, "emails": emails, "salas_fixas": salas}
+    return {"criar": criar, "mover": mover, "cancelar": cancelar, "emails": emails, "salas_fixas": salas}
 
 
 @router.get("/copia")
@@ -165,6 +170,17 @@ async def confirmar(request: Request, db: Session = Depends(get_db)):
             s.google_evento_id = str(c.get("evento", ""))[:255]
             if c.get("meet") and not s.link_meet:
                 s.link_meet = str(c["meet"])[:255]
+    for sid in dados.get("movidos", []):
+        s = db.get(Sessao, int(sid))
+        if s:
+            s.google_mover = False
+    for sid in dados.get("perdidos", []):  # o evento não existe mais no Google: cria de novo, com o mesmo link
+        s = db.get(Sessao, int(sid))
+        if s:
+            s.google_mover = False
+            s.google_evento_id = ""
+    if dados.get("versao"):
+        ajustes.gravar(db, "ponte_versao", str(dados["versao"])[:10])
     for r in dados.get("renovados", []):
         s = db.scalar(select(Sessao).where(Sessao.google_evento_id == str(r.get("evento", ""))))
         if s and str(r.get("meet", "")).startswith("https://meet.google.com/"):
@@ -184,7 +200,8 @@ async def confirmar(request: Request, db: Session = Depends(get_db)):
             e.enviado_em = agora
     if dados.get("erros"):
         ajustes.gravar(db, "ponte_ultimos_erros", "\n".join(str(x)[:200] for x in dados["erros"][:10]))
-    elif dados.get("criados") or dados.get("emails") or dados.get("cancelados") or dados.get("renovados"):
+    elif (dados.get("criados") or dados.get("emails") or dados.get("cancelados") or dados.get("renovados")
+          or dados.get("movidos")):
         ajustes.gravar(db, "ponte_ultimos_erros", "")
     _marcar_contato(db)
     db.commit()
@@ -379,7 +396,16 @@ function site(caminho, corpo) {
 function sincronizar() {
   var p = site('/api/ponte/pendentes');
   if (!p) return;
-  var res = {criados: [], cancelados: [], emails: [], erros: []};
+  var res = {versao: 2, criados: [], movidos: [], perdidos: [], cancelados: [], emails: [], erros: []};
+  /* Remarcada: muda só o horário do mesmo evento (o paciente recebe a atualização do convite, e o link continua o mesmo). */
+  (p.mover || []).forEach(function (m) {
+    try {
+      var r = google('patch', '/calendars/' + encodeURIComponent(agendaDe(m.prof)) + '/events/' + encodeURIComponent(m.evento),
+        {start: {dateTime: m.inicio, timeZone: 'America/Sao_Paulo'}, end: {dateTime: m.fim, timeZone: 'America/Sao_Paulo'}, status: 'confirmed'},
+        {sendUpdates: 'all'});
+      if (r && r.id) res.movidos.push(m.id); else res.perdidos.push(m.id);
+    } catch (e) { res.erros.push('remarcar ' + m.id + ': ' + e.message); }
+  });
   p.criar.forEach(function (s) {
     try {
       var ev = {

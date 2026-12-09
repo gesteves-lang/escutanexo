@@ -12,20 +12,29 @@
     <label class="check" style="grid-column:1/-1"><input type="checkbox" name="forcar"> Marcar mesmo se o horário estiver ocupado</label>
     <p class="ajuda-campo" style="grid-column:1/-1">Vale para uma sessão só, em qualquer horário. Para horário fixo, use a página do paciente. Paciente novo? <a href="/admin/pacientes/novo">Cadastre aqui</a>.</p>
   </form></details>
-{% if ok %}<p class="aviso ok">Sessão marcada. Ela entra na sua Google Agenda com o link do Meet em até 5 minutos.</p>{% endif %}
-{% if erro %}<p class="aviso">{{ {'ocupado': 'Já existe sessão nesse horário. Para marcar mesmo assim, marque "Marcar mesmo se o horário estiver ocupado".', 'hora': 'Confira o dia e a hora.', 'paciente': 'Escolha o paciente.'}.get(erro, 'Não foi possível marcar.') }}</p>{% endif %}
+{% if ok == 'remarcada' %}<p class="aviso ok">Sessão remarcada. Ela continua sendo uma só, com o mesmo link do Meet; na sua Google Agenda o horário muda em até 5 minutos e o paciente recebe a atualização do convite.</p>
+{% elif ok %}<p class="aviso ok">Sessão marcada. Ela entra na sua Google Agenda com o link do Meet em até 5 minutos.</p>{% endif %}
+{% if erro == 'remarcar' %}<p class="aviso">Não remarquei: {{ msg }} Para remarcar mesmo assim, marque "Remarcar mesmo se o horário estiver ocupado".</p>
+{% elif erro %}<p class="aviso">{{ {'ocupado': 'Já existe sessão nesse horário. Para marcar mesmo assim, marque "Marcar mesmo se o horário estiver ocupado".', 'hora': 'Confira o dia e a hora.', 'paciente': 'Escolha o paciente.'}.get(erro, 'Não foi possível marcar.') }}</p>{% endif %}
+{% if duplicadas %}<div class="aviso" style="display:block"><b>Confira: {{ duplicadas|length }} sessão(ões) em dobro.</b> Antes desta correção, remarcar uma sessão do horário fixo fazia o site criar outra no dia antigo. Veja cada caso e cancele a que não vale (sem avisar o paciente):
+  <ul style="margin:8px 0 0;padding-left:18px">{% for r, f in duplicadas %}<li style="margin-bottom:8px"><b>{{ r.paciente.nome }}</b>: remarcada para {{ r.inicio | data }} às {{ r.inicio | hora }}; criada de novo em {{ f.inicio | data }} às {{ f.inicio | hora }}.
+    <form method="post" action="/admin/sessoes/{{ f.id }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="voltar" value="/admin/agenda?inicio={{ segunda.isoformat() }}">
+    <button class="bt linha peq" name="acao" value="desmarcar" onclick="return confirm('Cancelar a sessão de {{ f.inicio | data }} às {{ f.inicio | hora }}, sem avisar o paciente?')">Cancelar a de {{ f.inicio | data }}</button></form></li>{% endfor %}</ul></div>{% endif %}
 <div class="semana">{% for d, lista, trechos, folga in dias %}
 <div class="dia {{ 'hoje' if d == hoje }}"><div class="dia-cab"><h4>{{ ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][loop.index0] }} {{ d.day }}/{{ d.month }}</h4>
 {% if d >= hoje %}<a class="mais" href="?inicio={{ segunda.isoformat() }}&novo={{ d.isoformat() }}#novo" aria-label="Adicionar horário em {{ d.day }}/{{ d.month }}" title="Adicionar horário">+</a>{% endif %}</div>
 {% if folga %}<p class="bloqueado">Folga (dia inteiro)</p>{% endif %}
 {% for t in trechos %}<p class="bloqueado" title="Horário bloqueado">Bloqueado {{ t }}</p>{% endfor %}
-{% for s in lista %}<details class="sess {{ s.status }}"><summary><b>{{ s.inicio | hora }}</b> {{ s.paciente.nome }}</summary>
+{% for s in lista %}<details class="sess {{ s.status }}" id="s{{ s.id }}"><summary><b>{{ s.inicio | hora }}</b> {{ s.paciente.nome }}{% if s.remarcada_de %} <span class="mudo" style="font-size:12px">· remarcada de {{ s.remarcada_de | data }} {{ s.remarcada_de | hora }}</span>{% endif %}</summary>
   <form method="post" action="/admin/sessoes/{{ s.id }}" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="voltar" value="/admin/agenda?inicio={{ segunda.isoformat() }}">
     <p class="mudo" style="margin:0 0 6px"><span class="selo {{ s.status }}">{{ s.status }}</span></p>
     {% if s.link_meet %}<p style="margin:0 0 6px"><a href="{{ s.link_meet }}" target="_blank" rel="noopener">Abrir Meet</a> <span class="mudo">({{ s.link_meet.split('/')[-1] }})</span></p>{% else %}<p class="mudo" style="margin:0 0 6px;font-size:13px">Link do Meet: ainda sendo criado na Google Agenda.</p>{% endif %}
     <div style="display:flex;gap:4px;flex-wrap:wrap"><button class="bt linha peq" name="acao" value="realizada">Realizada</button><button class="bt linha peq" name="acao" value="falta">Falta</button><button class="bt linha peq" name="acao" value="desmarcar" onclick="return confirm('Cancelar só esta sessão? O horário fixo continua.')">Cancelar só esta</button></div>
-    <label class="check" style="font-size:13px"><input type="checkbox" name="avisar" checked> Avisar no WhatsApp ao cancelar</label>
-    <label style="margin-top:8px;font-size:13px">Remarcar para</label><input type="datetime-local" name="novo_inicio" step="3600"><button class="bt peq" name="acao" value="remarcar" style="margin-top:6px">Remarcar</button>
+    <label class="check" style="font-size:13px"><input type="checkbox" name="avisar" checked> Avisar o paciente no WhatsApp</label>
+    <label style="margin-top:8px;font-size:13px" for="nv-{{ s.id }}">Remarcar para</label><input id="nv-{{ s.id }}" type="datetime-local" name="novo_inicio" step="300" value="{{ (s.inicio | data_iso) }}">
+    <label class="check" style="font-size:13px"><input type="checkbox" name="forcar"> Remarcar mesmo se o horário estiver ocupado</label>
+    <button class="bt peq" name="acao" value="remarcar" style="margin-top:6px">Remarcar</button>
+    <p class="ajuda-campo" style="margin:4px 0 0">A sessão continua sendo uma só, com o mesmo link. {% if s.horario_fixo_id %}O horário fixo continua nas outras semanas.{% endif %}</p>
     <label style="margin-top:8px;font-size:13px">Link do Meet</label><input type="text" name="link_meet" value="{{ s.link_meet }}"><button class="bt linha peq" name="acao" value="link" style="margin-top:6px">Salvar link</button>
   </form></details>
 {% else %}{% if not trechos and not folga %}<p class="mudo" style="font-size:14px">Livre</p>{% endif %}{% endfor %}

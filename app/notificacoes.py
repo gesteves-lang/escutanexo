@@ -182,6 +182,45 @@ def avisar_folga(sessoes, mantida: bool = False, motivo: str = "folga") -> None:
         threading.Thread(target=_enviar, daemon=True).start()
 
 
+def avisar_remarcacao(s, antes) -> None:
+    """Avisa no WhatsApp (e por e-mail, para quem não recebe o convite do Google) a nova data da sessão."""
+    def quando(dt):
+        d = local(dt)
+        return f"{DIAS[d.weekday()]}, {d.strftime('%d/%m')}, às {d.strftime('%H:%M')}"
+
+    prof = s.profissional.nome_curto
+    itens, emails = [], []
+    for u in (s.paciente, s.paciente.casal_com):
+        if not u:
+            continue
+        texto = (f"Olá, {u.primeiro_nome}! A sua sessão com {prof} de {quando(antes)} foi remarcada para "
+                 f"{quando(s.inicio)}. "
+                 + ("O link da videochamada continua o mesmo, e ele chega de novo 30 minutos antes. " if s.link_meet
+                    else "O link da videochamada chega 30 minutos antes. ") +
+                 "Qualquer dúvida, é só responder aqui.")
+        if u.whatsapp and u.aceita_whatsapp:
+            itens.append((u.id, u.whatsapp, texto, s.profissional.slug))
+        elif u.email:
+            emails.append((u.id, u.email, texto))
+
+    def _enviar() -> None:
+        from app.database import SessionLocal
+
+        with SessionLocal() as db:
+            for uid, numero, texto, linha in itens:
+                ok, detalhe = enviar_whatsapp(numero, texto, linha)
+                _registrar(db, uid, "whatsapp", "aviso_remarcada", normalizar_whatsapp(numero), ok, detalhe)
+            for uid, email, texto in emails:
+                ok, detalhe = enviar_email(email, "Sua sessão foi remarcada", texto)
+                _registrar(db, uid, "email", "aviso_remarcada", email, ok, detalhe)
+            db.commit()
+
+    if itens or emails:
+        import threading
+
+        threading.Thread(target=_enviar, daemon=True).start()
+
+
 def enviar_email(para: str, assunto: str, texto: str) -> tuple[bool, str]:
     if not (config.SMTP_USUARIO and config.SMTP_SENHA):
         from app import ponte_google

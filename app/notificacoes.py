@@ -207,10 +207,13 @@ def enviar_email(para: str, assunto: str, texto: str) -> tuple[bool, str]:
 
 
 def link_da_sessao(sessao: Sessao) -> str:
-    """Sempre um link do Google Meet: o do convite da sessão ou, se ainda não houver, a sala fixa do profissional."""
-    if sessao.link_meet:
-        return sessao.link_meet
-    return config.sala_meet(sessao.profissional.slug if sessao.profissional else "")
+    """Sempre um link do Google Meet: o do convite da sessão ou, se ainda não houver, a sala fixa do profissional.
+
+    Um link só por sessão: o link entregue fica gravado na sessão, e a ponte do Google cria o evento com
+    esse mesmo link. Assim paciente e profissional nunca caem em salas diferentes."""
+    if not sessao.link_meet:
+        sessao.link_meet = config.sala_meet(sessao.profissional.slug if sessao.profissional else "")[:255]
+    return sessao.link_meet
 
 
 def texto_lembrete(sessao: Sessao, tipo: str, para: Usuario | None = None) -> str:

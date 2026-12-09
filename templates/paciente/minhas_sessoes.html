@@ -5,7 +5,7 @@
 {% if prof %}<a class="bt linha" href="https://wa.me/{{ prof.whatsapp }}">Falar com {{ prof.nome_curto }}</a>{% endif %}</div>
 {% if request.query_params.get('agendado') %}<p class="aviso ok">Horário confirmado! Os lembretes chegam no seu WhatsApp, com o link da videochamada.</p>{% endif %}
 <div class="tabela"><table><thead><tr><th>Próximas</th><th>Horário</th><th>Videochamada</th></tr></thead><tbody>
-{% for s in futuras %}<tr><td>{{ s.inicio | data('longa') | capitalize }}</td><td>{{ s.inicio | hora }}</td><td><a href="{{ LINK_SESSAO(s) }}" target="_blank" rel="noopener">Entrar no Google Meet</a></td></tr>
+{% for s in futuras %}<tr><td>{{ s.inicio | data('longa') | capitalize }}</td><td>{{ s.inicio | hora }}</td><td>{% if s.link_meet %}<a href="{{ s.link_meet }}" target="_blank" rel="noopener">Entrar no Google Meet</a>{% else %}<span class="mudo">O link chega 30 minutos antes</span>{% endif %}</td></tr>
 {% else %}<tr><td colspan="3">Nenhuma sessão marcada. <a href="/agendar">Escolher horário</a></td></tr>{% endfor %}
 </tbody></table></div>
 {% if passadas %}<h3 style="margin-top:28px">Anteriores</h3>

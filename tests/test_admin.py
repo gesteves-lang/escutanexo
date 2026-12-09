@@ -249,6 +249,15 @@ def test_ponte_google_agenda_e_emails(client, db):
     assert [c["id"] for c in r["criar"]] == [s.id]
     assert r["criar"][0]["prof"] == "giselesteves" and r["criar"][0]["convidados"] == ["agenda@exemplo.com", "contatogiselemiranda@gmail.com"]
     assert "Paciente Agenda" not in r["criar"][0]["titulo"]  # só o primeiro nome
+    assert r["criar"][0]["meet"] == ""  # ainda sem link: a ponte cria a sala
+    # um link só por sessão: o link entregue ao paciente fica gravado e vai para a ponte
+    from app.notificacoes import link_da_sessao
+    dado = link_da_sessao(s)
+    db.commit()
+    assert dado.startswith("https://meet.google.com/")
+    assert client.get("/api/ponte/pendentes", headers={"X-Ponte": chave}).json()["criar"][0]["meet"] == dado
+    s.link_meet = ""
+    db.commit()
     assert ponte_google.ativa()
     client.post("/api/ponte/confirmar", headers={"X-Ponte": chave},
                 content=_json.dumps({"criados": [{"id": s.id, "evento": "ev1", "meet": "https://meet.google.com/aaa-bbbb-ccc"}]}))

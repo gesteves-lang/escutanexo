@@ -128,6 +128,7 @@ def pendentes(request: Request, db: Session = Depends(get_db)):
                           f"Para mudar ou faltar, avise {prof.nome_curto} pelo WhatsApp: https://wa.me/{prof.whatsapp}\n"
                           f"Suas sessões: {config.SITE_URL}/minhas-sessoes"),
             "convidados": _convidados(s),
+            "meet": s.link_meet or "",
         })
     cancelar = [{"id": s.id, "prof": s.profissional.slug, "evento": s.google_cancelar or s.google_evento_id}
                 for s in db.scalars(select(Sessao).where(or_(
@@ -294,11 +295,10 @@ function testeMeetGisele() {
 }
 
 /* Quem entra na sala do Meet (precisa do projeto do Google Cloud com a "Google Meet API" ligada).
-   Gisele: sala ABERTA (ela não é dona da sala, então ninguém pode ficar esperando aceitação).
-   Guilherme: sala CONFIÁVEL (entra direto só quem foi convidado e está com a conta Google desse e-mail;
-   os demais pedem para participar e ele aceita ou recusa). */
-var ACESSO = {giselesteves: 'OPEN'};
-function acessoDe(slug) { return ACESSO[slug] || 'TRUSTED'; }
+   As salas do Guilherme e da Gisele são ABERTAS: quem tem o link entra direto, sem esperar aceitação
+   (decisão do Guilherme em 08/12/2026, depois de pacientes ficarem presos na porta). */
+var ACESSO = {giselesteves: 'OPEN', guilhermesteves: 'OPEN'};
+function acessoDe(slug) { return ACESSO[slug] || 'OPEN'; }
 function meet(metodo, caminho, corpo) {
   var op = {method: metodo, headers: {Authorization: 'Bearer ' + ScriptApp.getOAuthToken()}, muteHttpExceptions: true, contentType: 'application/json'};
   if (corpo) op.payload = JSON.stringify(corpo);
@@ -388,15 +388,22 @@ function sincronizar() {
         end: {dateTime: s.fim, timeZone: 'America/Sao_Paulo'},
         attendees: s.convidados.map(function (e) { return {email: e}; }),
         visibility: 'private', guestsCanSeeOtherGuests: false, guestsCanInviteOthers: false,
-        conferenceData: {createRequest: {requestId: 'nexo-' + s.id + '-' + Date.now(), conferenceSolutionKey: {type: 'hangoutsMeet'}}},
         reminders: {useDefault: false, overrides: [{method: 'popup', minutes: 10}]}
       };
+      /* Um link só por sessão: se o paciente já recebeu um link, o evento usa esse mesmo link. */
+      if (s.meet) {
+        ev.location = s.meet;
+        ev.description = 'Link da sessão (Google Meet): ' + s.meet + '\n\n' + s.descricao;
+      } else {
+        ev.conferenceData = {createRequest: {requestId: 'nexo-' + s.id + '-' + Date.now(), conferenceSolutionKey: {type: 'hangoutsMeet'}}};
+      }
       var criado = google('post', '/calendars/' + encodeURIComponent(agendaDe(s.prof)) + '/events', ev,
         {conferenceDataVersion: 1, sendUpdates: s.convidados.length ? 'all' : 'none'});
-      if (criado.hangoutLink) {
-        try { ajustarSala(criado.hangoutLink, acessoDe(s.prof)); } catch (e) { res.erros.push('sala ' + s.id + ': ' + e.message); }
+      var link = s.meet || criado.hangoutLink || '';
+      if (link) {
+        try { ajustarSala(link, acessoDe(s.prof)); } catch (e) { res.erros.push('sala ' + s.id + ': ' + e.message); }
       }
-      res.criados.push({id: s.id, evento: criado.id, meet: criado.hangoutLink || ''});
+      res.criados.push({id: s.id, evento: criado.id, meet: link});
     } catch (e) { res.erros.push('agenda ' + s.id + ': ' + e.message); }
   });
   p.cancelar.forEach(function (c) {

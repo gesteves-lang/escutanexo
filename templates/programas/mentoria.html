@@ -1,5 +1,5 @@
 {% extends "area.html" %}
-{% block titulo %}Mentoria de vida · Rede Nexo{% endblock %}
+{% block titulo %}Mentoria de vida · Grupo Nexo{% endblock %}
 {% block area %}
 <div class="cab"><div><h1 style="font-size:32px">Mentoria de vida</h1><p>Olhe para as áreas da sua vida, escolha metas pequenas e revise toda semana.</p></div></div>
 {% set salvo = request.query_params.get('salvo') %}{% if salvo %}<p class="aviso ok">Guardado.</p>{% endif %}
@@ -14,7 +14,7 @@
         <line x1="0" y1="0" x2="{{ (100 * ang|cos)|round(1) }}" y2="{{ (100 * ang|sin)|round(1) }}" stroke="#dde5e5"/>
         <text x="{{ (118 * ang|cos)|round(1) }}" y="{{ (118 * ang|sin)|round(1) }}" font-size="9" text-anchor="middle" dominant-baseline="middle" fill="#4c6268">{{ nome.split(' ')[0] }}</text>{% endfor %}
       {% if roda_anterior %}<polygon fill="none" stroke="#a9b8bb" stroke-dasharray="3 3" points="{% for slug, nome in areas %}{% set ang = (loop.index0 / n) * 6.2832 - 1.5708 %}{{ ((roda_anterior.get(slug,0) * 10) * ang|cos)|round(1) }},{{ ((roda_anterior.get(slug,0) * 10) * ang|sin)|round(1) }} {% endfor %}"/>{% endif %}
-      <polygon fill="rgba(60,196,207,.25)" stroke="#1f9aa5" stroke-width="2" points="{% for slug, nome in areas %}{% set ang = (loop.index0 / n) * 6.2832 - 1.5708 %}{{ ((roda.get(slug,0) * 10) * ang|cos)|round(1) }},{{ ((roda.get(slug,0) * 10) * ang|sin)|round(1) }} {% endfor %}"/>
+      <polygon fill="rgba(60,196,207,.25)" stroke="#5d82a5" stroke-width="2" points="{% for slug, nome in areas %}{% set ang = (loop.index0 / n) * 6.2832 - 1.5708 %}{{ ((roda.get(slug,0) * 10) * ang|cos)|round(1) }},{{ ((roda.get(slug,0) * 10) * ang|sin)|round(1) }} {% endfor %}"/>
     </svg>
     {% if roda_anterior %}<p class="mudo" style="font-size:13.5px;text-align:center">Linha tracejada: avaliação anterior.</p>{% endif %}
     {% endif %}

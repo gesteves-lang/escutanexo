@@ -3,7 +3,7 @@
 {% block area %}
 <div class="cab"><div><h1 style="font-size:32px">Olá, {{ usuario.primeiro_nome }}!</h1><p>Que bom ter você por aqui.</p></div>
 <a class="bt" href="/app/meescuto">Escrever no diário</a></div>
-{% if request.query_params.get('bemvindo') %}<p class="aviso ok">Conta criada. O próximo passo é marcar a primeira sessão em <a href="/agendar">Agendar</a>. Dica: <a href="/instalar">coloque a Rede Nexo na tela do seu celular</a>.</p>{% endif %}
+{% if request.query_params.get('bemvindo') %}<p class="aviso ok">Conta criada. O próximo passo é marcar a primeira sessão em <a href="/agendar">Agendar</a>. Dica: <a href="/instalar">coloque o Grupo Nexo na tela do seu celular</a>.</p>{% endif %}
 {% if request.query_params.get('senha') %}<p class="aviso ok">Senha criada. Bem-vindo(a)!</p>{% endif %}
 <div class="grade g2">
   <div class="cartao">

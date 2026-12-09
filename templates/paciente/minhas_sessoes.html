@@ -1,5 +1,5 @@
 {% extends "area.html" %}
-{% block titulo %}Minhas sessões · Rede Nexo{% endblock %}
+{% block titulo %}Minhas sessões · Grupo Nexo{% endblock %}
 {% block area %}
 <div class="cab"><div><h1 style="font-size:32px">Minhas sessões</h1>{% for f in fixos %}<p>Horário fixo: <b>{{ f }}</b></p>{% endfor %}</div>
 {% if prof %}<a class="bt linha" href="https://wa.me/{{ prof.whatsapp }}">Falar com {{ prof.nome_curto }}</a>{% endif %}</div>

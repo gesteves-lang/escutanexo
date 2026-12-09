@@ -1,5 +1,5 @@
 {% extends "area.html" %}
-{% block titulo %}Horários com {{ prof.nome_curto }} · Rede Nexo{% endblock %}
+{% block titulo %}Horários com {{ prof.nome_curto }} · Grupo Nexo{% endblock %}
 {% block descricao %}Veja os horários livres de {{ prof.nome }} e marque sua sessão de terapia online, de 50 minutos, por videochamada.{% endblock %}
 {% block area %}
 <div class="cab"><div><h1 style="font-size:32px">Horários com {{ prof.nome_curto }}</h1><p>Sessões de 50 minutos, por videochamada.{% if nova %} Primeiro você marca uma sessão para vocês se conhecerem; o horário fixo é combinado depois dela.{% else %} O horário escolhido vira o seu horário fixo.{% endif %}</p></div></div>

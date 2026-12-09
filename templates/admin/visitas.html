@@ -1,5 +1,5 @@
 {% extends "area.html" %}
-{% block titulo %}Visitas e buscas · Rede Nexo{% endblock %}
+{% block titulo %}Visitas e buscas · Grupo Nexo{% endblock %}
 {% macro lista(itens, vazio, rotulos={}) -%}
 {% set topo = (itens[0][1] if itens else 1) %}
 {% for nome, n in itens %}<div class="linha-barra"><div class="lb-nome">{{ rotulos.get(nome, nome) }}</div><div class="lb-trilho"><div style="width:{{ (n * 100 / topo) | round(1) }}%"></div></div><div class="lb-n">{{ n }}</div></div>

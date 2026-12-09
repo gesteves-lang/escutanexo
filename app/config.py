@@ -47,7 +47,7 @@ SMTP_HOST = _env("SMTP_HOST", "smtp.gmail.com")
 SMTP_PORTA = int(_env("SMTP_PORTA", "587") or 587)
 SMTP_USUARIO = _env("SMTP_USUARIO")
 SMTP_SENHA = _env("SMTP_SENHA")
-EMAIL_REMETENTE = _env("EMAIL_REMETENTE", "Rede Nexo <gesteves@escutanexo.com>")
+EMAIL_REMETENTE = _env("EMAIL_REMETENTE", "Grupo Nexo <gesteves@escutanexo.com>")
 
 # Google Agenda + Meet (conta de serviço com delegação no Workspace)
 GOOGLE_SERVICE_ACCOUNT_JSON = _env("GOOGLE_SERVICE_ACCOUNT_JSON")

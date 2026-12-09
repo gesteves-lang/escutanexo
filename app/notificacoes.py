@@ -112,9 +112,9 @@ def avisar_profissional(usuario, motivo: str) -> None:
         return
     nome = usuario.primeiro_nome
     textos = {
-        "risco": f"Rede Nexo · ALERTA: sinal de risco num registro do diário de {nome}. Veja com cuidado: {config.SITE_URL}/admin",
-        "compartilhado": f"Rede Nexo: {nome} compartilhou um registro com você. Veja em {config.SITE_URL}/admin/pacientes/{usuario.id}",
-        "primeira": f"Rede Nexo: {nome} marcou a primeira sessão pelo site. Veja em {config.SITE_URL}/admin/pacientes/{usuario.id}",
+        "risco": f"Grupo Nexo · ALERTA: sinal de risco num registro do diário de {nome}. Veja com cuidado: {config.SITE_URL}/admin",
+        "compartilhado": f"Grupo Nexo: {nome} compartilhou um registro com você. Veja em {config.SITE_URL}/admin/pacientes/{usuario.id}",
+        "primeira": f"Grupo Nexo: {nome} marcou a primeira sessão pelo site. Veja em {config.SITE_URL}/admin/pacientes/{usuario.id}",
     }
     texto, numero, uid, prof_id = textos[motivo], prof.whatsapp, usuario.id, prof.id
     from app import ajustes
@@ -132,7 +132,7 @@ def avisar_profissional(usuario, motivo: str) -> None:
                 destino = admin.email if admin else ""
                 assunto = {"risco": "ALERTA de risco no diário", "compartilhado": "Registro compartilhado",
                            "primeira": "Nova primeira sessão marcada"}[motivo]
-                ok, detalhe = enviar_email(destino, f"Rede Nexo · {assunto}", texto) if destino else (False, "sem e-mail")
+                ok, detalhe = enviar_email(destino, f"Grupo Nexo · {assunto}", texto) if destino else (False, "sem e-mail")
                 _registrar(db, uid, "email", f"aviso_{motivo}", destino, ok, detalhe)
             else:
                 ok, detalhe = enviar_whatsapp(numero, texto)
@@ -231,10 +231,10 @@ def texto_lembrete(sessao: Sessao, tipo: str, para: Usuario | None = None) -> st
                 f"*{quando}, {dia}, {inicio.strftime('%d/%m')}*\n"
                 f"*às {hora}*\n\n"
                 "O link da chamada chega 30 minutos antes.\n\n"
-                "Rede Nexo · escutanexo.com")
+                "Grupo Nexo · escutanexo.com")
     return (f"{nome}, sua sessão começa em 30 minutos ({hora}).\n\n"
             f"Link: {link_da_sessao(sessao)}\n\n"
-            "Rede Nexo")
+            "Grupo Nexo")
 
 
 def enviar_lembretes(db: Session) -> int:
@@ -271,7 +271,7 @@ def enviar_lembretes(db: Session) -> int:
                 definitivo = detalhe in ("sem número", "número sem WhatsApp", "sem WhatsApp", "whatsapp não configurado")
                 if u.email:
                     # Quem tem e-mail recebe o lembrete também por e-mail (além do WhatsApp), uma vez só.
-                    ok_e, det_e = enviar_email(u.email, "Lembrete da sua sessão na Rede Nexo", texto_lembrete(s, tipo, u))
+                    ok_e, det_e = enviar_email(u.email, "Lembrete da sua sessão no Grupo Nexo", texto_lembrete(s, tipo, u))
                     _registrar(db, u.id, "email", f"lembrete_{tipo}", u.email, ok_e, det_e)
                     ok = ok or ok_e
                 # Falha que não se resolve tentando de novo: marca como tratado para não repetir a cada minuto.
@@ -298,7 +298,7 @@ def _lembrete_ao_profissional(db: Session, s: Sessao, falta, agora) -> int:
         return 0
     inicio = local(s.inicio)
     texto = (f"{prof.nome_curto}, sua sessão com {s.paciente.primeiro_nome} começa às {inicio.strftime('%H:%M')}.\n"
-             f"Google Meet: {link_da_sessao(s)}\nRede Nexo")
+             f"Google Meet: {link_da_sessao(s)}\nGrupo Nexo")
     # Vai pelo WhatsApp principal (outro número), para tocar no celular dela.
     ok, detalhe = enviar_whatsapp(prof.whatsapp, texto)
     _registrar(db, s.paciente_id, "whatsapp", "lembrete_profissional", normalizar_whatsapp(prof.whatsapp), ok, detalhe)
@@ -368,7 +368,7 @@ def pedir_avaliacao_google(db: Session) -> int:
         conta = "conta Google" if plataforma == "google" else "conta no Doctoralia (você pode usar só as iniciais)"
         onde = "perfil do Google" if plataforma == "google" else "perfil no Doctoralia"
         assinatura = (" ".join(p.profissional.nome.split()[:2]) if p.profissional and p.profissional.nome
-                      else "Rede Nexo")
+                      else "Grupo Nexo")
         if p.avaliacao_pedida_em is None:
             if p.whatsapp and p.aceita_whatsapp:
                 texto = (f"Olá, {p.primeiro_nome}!\n\nSe você puder, eu agradeceria muito se deixasse uma avaliação no meu "
@@ -392,7 +392,7 @@ def pedir_avaliacao_google(db: Session) -> int:
                  "não é preciso contar nada sobre o seu processo. Se já avaliou, obrigado, e pode ignorar este e-mail.\n\n"
                  f"Obrigado e se cuide,\n{assinatura}\n\n"
                  f"Não quer mais receber este pedido? Clique aqui: {link_parar_avaliacao(p)}\n\n"
-                 "Rede Nexo · escutanexo.com")
+                 "Grupo Nexo · escutanexo.com")
         ok, detalhe = enviar_email(p.email, "Sua opinião sobre o atendimento", texto)
         _registrar(db, p.id, "email", f"pedido_avaliacao_{p.avaliacao_emails + 1}", p.email, ok, detalhe)
         if ok or detalhe == "email não configurado":

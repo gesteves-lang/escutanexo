@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block titulo %}{{ prog.nome }} · Rede Nexo{% endblock %}
+{% block titulo %}{{ prog.nome }} · Grupo Nexo{% endblock %}
 {% block descricao %}{{ prog.resumo }}{% endblock %}
 {% block corpo %}
 <section class="hero"><div class="in" style="grid-template-columns:1fr">
-  <div><span class="etiqueta">Programa da Rede Nexo</span><h1>{{ prog.nome }}</h1><p class="lead">{{ prog.resumo }}</p>
+  <div><span class="etiqueta">Programa do Grupo Nexo</span><h1>{{ prog.nome }}</h1><p class="lead">{{ prog.resumo }}</p>
   <div class="acoes"><a class="bt" href="/app/{{ prog.slug }}">Experimentar agora</a><a class="bt claro" href="/entrar?proximo=/app/{{ prog.slug }}">Entrar</a></div></div>
 </div></section>
 {% if det %}

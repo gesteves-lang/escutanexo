@@ -136,7 +136,7 @@ def test_paginas_privadas_nao_indexadas(client):
 
 
 def test_aplicativo_instalavel(client):
-    assert client.get("/manifest.webmanifest").json()["short_name"] == "Rede Nexo"
+    assert client.get("/manifest.webmanifest").json()["short_name"] == "Grupo Nexo"
     sw = client.get("/sw.js")
     assert sw.status_code == 200 and sw.headers["service-worker-allowed"] == "/"
     assert client.get("/offline").status_code == 200

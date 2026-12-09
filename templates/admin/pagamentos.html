@@ -1,5 +1,5 @@
 {% extends "area.html" %}
-{% block titulo %}Pagamentos · Rede Nexo{% endblock %}
+{% block titulo %}Pagamentos · Grupo Nexo{% endblock %}
 {% block area %}
 {% set meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'] %}
 <div class="cab"><div><h1 style="font-size:32px">Pagamentos de {{ meses[inicio.month-1] }} de {{ inicio.year }}</h1><p>Total recebido: <b>{{ total | moeda }}</b> · {{ sem_nf }} sem nota fiscal</p></div>

@@ -81,7 +81,7 @@
     <button class="bt linha" type="submit">Salvar</button></form>
   <div class="cartao" id="acesso" style="margin-top:18px"><h3>Acesso ao site</h3>
     {% if link %}<p class="aviso ok">Link de primeiro acesso (vale 3 dias):<br><input type="text" value="{{ link }}" readonly onclick="this.select()"></p>
-      {% if p.whatsapp %}<a class="bt peq" href="https://wa.me/{{ p.whatsapp }}?text={{ ('Olá, ' ~ p.primeiro_nome ~ '! Este é o seu link para criar a senha na área do paciente da Rede Nexo: ' ~ link) | urlencode }}">Enviar pelo WhatsApp</a>{% endif %}
+      {% if p.whatsapp %}<a class="bt peq" href="https://wa.me/{{ p.whatsapp }}?text={{ ('Olá, ' ~ p.primeiro_nome ~ '! Este é o seu link para criar a senha na área do paciente do Grupo Nexo: ' ~ link) | urlencode }}">Enviar pelo WhatsApp</a>{% endif %}
     {% else %}<p class="mudo">{{ 'O paciente já tem senha.' if p.senha_hash else 'O paciente ainda não criou senha.' }}</p>{% endif %}
     <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="link"><button class="bt linha peq" type="submit">Gerar link de {{ 'nova senha' if p.senha_hash else 'primeiro acesso' }}</button></form></div>
 

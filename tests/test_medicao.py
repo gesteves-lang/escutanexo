@@ -40,7 +40,7 @@ def test_painel_visitas(client, db):
 
 def test_cadastro_como_conheceu(client):
     r = client.get("/cadastro")
-    assert "Como conheceu a Rede Nexo" in r.text
+    assert "Como conheceu o Grupo Nexo" in r.text
 
 
 def test_cadastro_grava_como_conheceu(client, db):

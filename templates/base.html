@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block titulo %}Rede Nexo · Terapia online para adultos e casais{% endblock %}</title>
+<title>{% block titulo %}Grupo Nexo · Terapia online para adultos e casais{% endblock %}</title>
 <meta name="description" content="{% block descricao %}Terapia online para adultos e casais com Guilherme Esteves Sacramento, psicólogo e psicanalista (CRP 04/40972), e Gisele Miranda Esteves, psicanalista.{% endblock %}">
 <link rel="canonical" href="{{ SITE_URL }}{{ request.url.path }}">
 <link rel="icon" href="/static/img/icone-nexo.svg" type="image/svg+xml"><link rel="icon" href="/static/img/favicon.png" type="image/png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
-<meta name="theme-color" content="#0a3d4a">
+<meta name="theme-color" content="#12273C">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Rede Nexo">
-<meta property="og:site_name" content="Rede Nexo">
+<meta name="apple-mobile-web-app-title" content="Grupo Nexo">
+<meta property="og:site_name" content="Grupo Nexo">
 <meta property="og:title" content="{{ self.titulo() }}">
 <meta property="og:description" content="{{ self.descricao() }}">
 <meta property="og:image" content="{{ SITE_URL }}/static/img/casal-poltronas.jpg">
@@ -21,14 +21,15 @@
 {% block robos %}{% endblock %}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/app.css?v=18">
+<link rel="stylesheet" href="/static/css/app.css?v=19">
+<script>if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('mov')</script>
 {% block cabeca %}{% endblock %}
 </head>
 <body>
 <a class="pular" href="#principal">Pular para o conteúdo</a>
 <header class="topo">
   <div class="in">
-    <a class="marca" href="/" aria-label="Rede Nexo, página inicial"><img class="logo-topo" src="/static/img/logo-nexo-topo.svg" alt="Nexo" width="110" height="38"><small>Psicologia, Psicanálise<br>e Tecnologia</small></a>
+    <a class="marca" href="/" aria-label="Grupo Nexo, página inicial"><img class="logo-topo" src="/static/img/logo-nexo-topo.svg" alt="Nexo" width="110" height="38"><small>Psicologia, Psicanálise<br>e Tecnologia</small></a>
     {% if usuario %}<a class="bt peq so-celular atalho" href="{{ '/admin' if usuario.eh_admin else '/painel' }}">Minha área</a>{% else %}<a class="bt peq so-celular atalho" href="/entrar">Entrar</a>{% endif %}
     <button class="abrir-menu" type="button" aria-expanded="false" aria-controls="menu-principal" aria-label="Abrir menu"><span></span><span></span><span></span></button>
     <nav class="menu" id="menu-principal" aria-label="Principal">
@@ -53,7 +54,7 @@
 <footer class="rodape">
   <div class="in">
     <div class="grade">
-      <div><h2>Rede Nexo</h2><p>Terapia online para adultos e casais, de qualquer lugar do Brasil, com base em Belo Horizonte.</p>
+      <div><h2>Grupo Nexo</h2><p>Terapia online para adultos e casais, de qualquer lugar do Brasil, com base em Belo Horizonte.</p>
         <p>Responsável técnico: Guilherme Esteves Sacramento · Psicólogo · CRP 04/40972</p></div>
       <div><h2>Contato</h2><p>Guilherme: <a href="https://wa.me/5531998008712">(31) 99800-8712</a><br>Gisele: <a href="https://wa.me/5531971967177">(31) 97196-7177</a><br>
         Instagram: <a href="https://www.instagram.com/gepsicologo">@gepsicologo</a> · <a href="https://www.instagram.com/gisele.mesteves">@gisele.mesteves</a></p></div>
@@ -66,11 +67,11 @@
           <label class="visually-hidden" for="nl-email">Seu e-mail</label>
           <input id="nl-email" type="email" name="email" placeholder="seu@email.com" required>
           <button class="bt" type="submit">Quero receber</button>
-          <label class="check" style="flex-basis:100%"><input type="checkbox" name="consentimento" required> Autorizo receber e-mails da Rede Nexo. Posso sair quando quiser.</label>
+          <label class="check" style="flex-basis:100%"><input type="checkbox" name="consentimento" required> Autorizo receber e-mails do Grupo Nexo. Posso sair quando quiser.</label>
         </form></div>
     </div>
     <p class="ajuda-rodape" role="note">Este site não é serviço de emergência. Em crise, ligue <a href="tel:188">188 (CVV, 24h, gratuito)</a> · SAMU <a href="tel:192">192</a> · Mulher <a href="tel:180">180</a> · Polícia <a href="tel:190">190</a></p>
-    <div class="fim">© {{ ANO() }} Rede Nexo · <a href="/privacidade">Privacidade</a> · <a href="#" onclick="window.nexoCookies&&window.nexoCookies();return false">Cookies</a> · <a href="/termos">Termos de uso</a> · <a href="/instalar">Instalar no celular</a></div>
+    <div class="fim">© {{ ANO() }} Grupo Nexo · <a href="/privacidade">Privacidade</a> · <a href="#" onclick="window.nexoCookies&&window.nexoCookies();return false">Cookies</a> · <a href="/termos">Termos de uso</a> · <a href="/instalar">Instalar no celular</a></div>
   </div>
 </footer>
 {% if request.url.path not in ('/agendar', '/entrar', '/cadastro') and not request.url.path.startswith('/agendar/') %}
@@ -129,6 +130,11 @@
 </script>
 {% block scripts %}{% endblock %}
 <script>(function(){var b=document.querySelector('.abrir-menu'),m=document.getElementById('menu-principal');if(!b||!m)return;b.addEventListener('click',function(){var a=m.classList.toggle('aberto');b.setAttribute('aria-expanded',a?'true':'false');b.setAttribute('aria-label',a?'Fechar menu':'Abrir menu')})})();</script>
+<script>(function(){if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var alvos=document.querySelectorAll('main .secao .titulo,main .secao .grade>*,main .secao .foto-faixa,main .secao .passos>li,main .faixa .in>*');
+if(!alvos.length)return;
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('visto');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});
+alvos.forEach(function(el,i){el.classList.add('surge');el.style.transitionDelay=((i%3)*90)+'ms';io.observe(el)});})();</script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}</script>
 </body>
 </html>

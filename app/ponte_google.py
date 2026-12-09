@@ -122,7 +122,7 @@ def pendentes(request: Request, db: Session = Depends(get_db)):
         criar.append({
             "id": s.id, "prof": prof.slug,
             "inicio": local(s.inicio).isoformat(), "fim": local(s.fim).isoformat(),
-            "titulo": f"Sessão Rede Nexo · {s.paciente.primeiro_nome} com {prof.nome_curto}",
+            "titulo": f"Sessão Grupo Nexo · {s.paciente.primeiro_nome} com {prof.nome_curto}",
             "descricao": (f"Sessão online com {prof.nome} ({prof.titulo}).\n"
                           "Entre pelo botão do Google Meet deste convite, de um lugar reservado.\n"
                           f"Para mudar ou faltar, avise {prof.nome_curto} pelo WhatsApp: https://wa.me/{prof.whatsapp}\n"
@@ -195,7 +195,7 @@ def codigo_script() -> str:
     return SCRIPT.replace("{{SITE}}", config.SITE_URL)
 
 
-SCRIPT = r"""/* Ponte Rede Nexo <-> Google: sessões na agenda com Meet (convite ao paciente) e e-mails do site.
+SCRIPT = r"""/* Ponte Grupo Nexo <-> Google: sessões na agenda com Meet (convite ao paciente) e e-mails do site.
    Roda na conta gesteves@escutanexo.com. Não guarda nenhuma senha: na primeira vez, cria uma chave própria
    e pede aprovação na administração do site (Google Agenda e e-mail). */
 var SITE = '{{SITE}}';
@@ -319,7 +319,7 @@ function ajustarSalas() {
   ['guilhermesteves', 'giselesteves'].forEach(function (slug) {
     var agenda = agendaDe(slug), agora = new Date(), fim = new Date(agora.getTime() + 180 * 864e5), token = '';
     do {
-      var params = {timeMin: agora.toISOString(), timeMax: fim.toISOString(), singleEvents: 'true', maxResults: '250', q: 'Rede Nexo'};
+      var params = {timeMin: agora.toISOString(), timeMax: fim.toISOString(), singleEvents: 'true', maxResults: '250', q: 'Nexo'};
       if (token) params.pageToken = token;
       var lista = google('get', '/calendars/' + encodeURIComponent(agenda) + '/events', null, params);
       (lista.items || []).forEach(function (ev) {
@@ -411,7 +411,7 @@ function sincronizar() {
     res.cancelados.push(c.id);
   });
   p.emails.forEach(function (m) {
-    try { MailApp.sendEmail({to: m.para, subject: m.assunto, body: m.texto, name: 'Rede Nexo'}); res.emails.push(m.id); }
+    try { MailApp.sendEmail({to: m.para, subject: m.assunto, body: m.texto, name: 'Grupo Nexo'}); res.emails.push(m.id); }
     catch (e) { res.erros.push('email ' + m.id + ': ' + e.message); }
   });
   site('/api/ponte/confirmar', res);

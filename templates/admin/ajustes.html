@@ -1,5 +1,5 @@
 {% extends "area.html" %}
-{% block titulo %}Ajustes · Rede Nexo{% endblock %}
+{% block titulo %}Ajustes · Grupo Nexo{% endblock %}
 {% block area %}
 <div class="cab"><div><h1 style="font-size:32px">Ajustes</h1><p>Coisas que vocês mesmos colam aqui, sem precisar mexer no servidor.</p></div></div>
 {% if ok %}<p class="aviso ok">Guardado.</p>{% endif %}
@@ -23,7 +23,7 @@
     <button class="bt" type="submit">Salvar</button></form>
   <form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="avisos_prof">
     <h3>Avisos das minhas sessões no meu WhatsApp</h3>
-    <p class="mudo">Um resumo das sessões do dia às 7h30 e um aviso 30 minutos antes de cada sessão, com o link do Meet. Chega pelo WhatsApp da Rede Nexo (outro número), para tocar no seu celular.</p>
+    <p class="mudo">Um resumo das sessões do dia às 7h30 e um aviso 30 minutos antes de cada sessão, com o link do Meet. Chega pelo WhatsApp do Grupo Nexo (outro número), para tocar no seu celular.</p>
     <label class="check"><input type="checkbox" name="lembrete_prof" {{ 'checked' if lembrete_prof }}> Quero receber</label>
     <button class="bt" type="submit">Salvar</button></form>
   <form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="sala">

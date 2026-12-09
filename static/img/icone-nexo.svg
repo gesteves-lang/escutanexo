@@ -1,13 +1,13 @@
 <svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg"><rect width="128" height="128" rx="22" fill="#ffffff"/>
 <g transform="translate(19 18) scale(0.9)">
-  <rect x="6" y="6" width="16" height="90" fill="#13283d"/>
-  <rect x="78" y="6" width="16" height="90" fill="#13283d"/>
+  <rect x="6" y="6" width="16" height="90" fill="#12273C"/>
+  <rect x="78" y="6" width="16" height="90" fill="#12273C"/>
   <g>
-      <path d="M38 7 C 62 10, 77 26, 72 44 C 70 50, 66 53, 61 56 C 66 42, 60 24, 42 12 Z" fill="#8fb0cc"/>
-      <path d="M6 6 H 30 C 50 6, 63 21, 60 38 C 59 43, 57 46, 54 49.5 C 50 42, 42 37.5, 31 37.5 H 12 V 6 Z" fill="#13283d"/>
+      <path d="M38 7 C 62 10, 77 26, 72 44 C 70 50, 66 53, 61 56 C 66 42, 60 24, 42 12 Z" fill="#8FAFC9"/>
+      <path d="M6 6 H 30 C 50 6, 63 21, 60 38 C 59 43, 57 46, 54 49.5 C 50 42, 42 37.5, 31 37.5 H 12 V 6 Z" fill="#12273C"/>
       <path d="M5 41.5 C 18 34.5, 38 34, 51 44.5 C 38 37.6, 19 38, 5 44 Z" fill="#ffffff"/></g>
   <g transform="rotate(180 50 51)">
-      <path d="M38 7 C 62 10, 77 26, 72 44 C 70 50, 66 53, 61 56 C 66 42, 60 24, 42 12 Z" fill="#8fb0cc"/>
-      <path d="M6 6 H 30 C 50 6, 63 21, 60 38 C 59 43, 57 46, 54 49.5 C 50 42, 42 37.5, 31 37.5 H 12 V 6 Z" fill="#13283d"/>
+      <path d="M38 7 C 62 10, 77 26, 72 44 C 70 50, 66 53, 61 56 C 66 42, 60 24, 42 12 Z" fill="#8FAFC9"/>
+      <path d="M6 6 H 30 C 50 6, 63 21, 60 38 C 59 43, 57 46, 54 49.5 C 50 42, 42 37.5, 31 37.5 H 12 V 6 Z" fill="#12273C"/>
       <path d="M5 41.5 C 18 34.5, 38 34, 51 44.5 C 38 37.6, 19 38, 5 44 Z" fill="#ffffff"/></g>
 </g></svg>

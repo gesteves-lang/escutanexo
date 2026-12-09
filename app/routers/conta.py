@@ -136,7 +136,7 @@ async def cadastro_enviar(request: Request, db: Session = Depends(get_db)):
     elif form.get("senha") != form.get("confirmar"):
         erro = "As duas senhas não são iguais."
     elif not form.get("maior_idade"):
-        erro = "O atendimento da Rede Nexo é para maiores de 18 anos."
+        erro = "O atendimento do Grupo Nexo é para maiores de 18 anos."
     elif not form.get("termos"):
         erro = "Para criar a conta, é preciso concordar com os termos e a política de privacidade."
     elif db.scalar(select(Usuario).where(func.lower(Usuario.email) == f["email"], Usuario.senha_hash.is_not(None))):
@@ -245,13 +245,13 @@ async def esqueci_enviar(request: Request, db: Session = Depends(get_db)):
         if u:
             link = criar_link_acesso(db, u, finalidade, horas=2 if finalidade == "entrar" else 24)
             if finalidade == "entrar":
-                assunto, texto = "Seu link para entrar na Rede Nexo", (
+                assunto, texto = "Seu link para entrar no Grupo Nexo", (
                     f"Olá, {u.primeiro_nome}!\n\nUse este link para entrar (vale por 2 horas e só funciona uma vez):\n{link}\n\n"
-                    "Se não foi você que pediu, ignore este e-mail.\n\nRede Nexo · escutanexo.com")
+                    "Se não foi você que pediu, ignore este e-mail.\n\nGrupo Nexo · escutanexo.com")
             else:
-                assunto, texto = "Crie uma nova senha na Rede Nexo", (
+                assunto, texto = "Crie uma nova senha no Grupo Nexo", (
                     f"Olá, {u.primeiro_nome}!\n\nPara criar uma nova senha, abra este link (vale por 24 horas):\n{link}\n\n"
-                    "Se não foi você que pediu, ignore este e-mail.\n\nRede Nexo · escutanexo.com")
+                    "Se não foi você que pediu, ignore este e-mail.\n\nGrupo Nexo · escutanexo.com")
             enviar_email(u.email, assunto, texto)
     # A mesma resposta para quem tem e quem não tem conta (não revela e-mails cadastrados)
     return pagina(request, "conta/esqueci.html", {"enviado": True})

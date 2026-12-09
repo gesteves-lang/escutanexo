@@ -133,7 +133,7 @@ async def whatsapp_acao(request: Request, db: Session = Depends(get_db), admin: 
     linha = form.get("linha") if form.get("linha") in config.WHATSAPP_LINHAS else _linha(request, admin)
     if form.get("acao") == "teste":
         prof = admin.profissional
-        ok, _ = enviar_whatsapp(prof.whatsapp if prof else "", "Rede Nexo: teste dos lembretes. Se chegou, está tudo certo.", linha)
+        ok, _ = enviar_whatsapp(prof.whatsapp if prof else "", "Grupo Nexo: teste dos lembretes. Se chegou, está tudo certo.", linha)
         return RedirectResponse(f"/admin/whatsapp?linha={linha}&teste={'ok' if ok else 'falhou'}", status_code=303)
     if form.get("acao") == "desconectar":
         whatsapp_conexao.desconectar(linha)
@@ -476,7 +476,7 @@ def newsletter(request: Request, formato: str = "", db: Session = Depends(get_db
         for n in lista:
             w.writerow([n.email, n.nome, n.origem, local(n.criado_em).strftime("%d/%m/%Y %H:%M")])
         return Response(saida.getvalue(), media_type="text/csv",
-                        headers={"Content-Disposition": "attachment; filename=newsletter-rede-nexo.csv"})
+                        headers={"Content-Disposition": "attachment; filename=newsletter-grupo-nexo.csv"})
     return pagina(request, "admin/newsletter.html", {"lista": lista, "aba": "newsletter"})
 
 

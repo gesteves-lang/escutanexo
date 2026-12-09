@@ -230,7 +230,7 @@ TEMAS: list[dict] = [
     {
         "slug": "terapia-de-casal", "nome": "Terapia de casal", "grupo": "Relacionamentos",
         "h1": "Terapia de casal online",
-        "title": "Terapia de casal online · Rede Nexo",
+        "title": "Terapia de casal online · Grupo Nexo",
         "descricao": "Brigas que se repetem, distância, falta de diálogo, crise de confiança. Terapia de casal online por videochamada, com psicólogo e psicanalista.",
         "intro": [
             "Muitos casais chegam à terapia dizendo que \"a mesma briga volta sempre\". O assunto muda, mas a cena é parecida: um cobra, o outro se fecha; um fala alto, o outro some.",
@@ -654,7 +654,7 @@ GUIAS: list[dict] = [
         "secoes": [
             ("Por videochamada, de onde você estiver", ["A sessão acontece por videochamada (Google Meet), com duração de 50 minutos. Você precisa de um celular ou computador com internet e de um lugar reservado, onde possa falar à vontade."]),
             ("Regulamentada e com sigilo", ["O atendimento psicológico online é regulamentado pelo Conselho Federal de Psicologia e segue as mesmas regras de ética e sigilo do presencial."]),
-            ("Como marcar na Rede Nexo", ["Você cria sua conta, marca a primeira sessão para nos conhecermos e, depois dela, combinamos um horário fixo, semanal ou quinzenal. O link chega pelo WhatsApp e no Google Agenda."]),
+            ("Como marcar no Grupo Nexo", ["Você cria sua conta, marca a primeira sessão para nos conhecermos e, depois dela, combinamos um horário fixo, semanal ou quinzenal. O link chega pelo WhatsApp e no Google Agenda."]),
         ],
         "faq": [
             ("Terapia online funciona?", "Para a maioria das pessoas e demandas, sim. O vínculo e a regularidade são o que mais fazem diferença."),
@@ -683,7 +683,7 @@ GUIAS: list[dict] = [
         "secoes": [
             ("Como costuma ser", ["Na primeira sessão, você conta o que trouxe você até ali, do seu jeito. O profissional escuta, faz algumas perguntas e explica como trabalha."]),
             ("Perguntas que você pode fazer", ["Como funciona a frequência? Quanto tempo dura cada sessão? Qual o valor e a forma de pagamento? O que acontece se eu precisar faltar?"]),
-            ("Na Rede Nexo", ["A primeira sessão é para nos conhecermos. Depois dela, combinamos se e como seguir, e o seu horário fixo."]),
+            ("No Grupo Nexo", ["A primeira sessão é para nos conhecermos. Depois dela, combinamos se e como seguir, e o seu horário fixo."]),
         ],
         "faq": [
             ("E se eu não gostar do profissional?", "Tudo bem. O vínculo é importante; você pode procurar outra pessoa."),
@@ -696,7 +696,7 @@ GUIAS: list[dict] = [
         "descricao": "Registro no CRP, abordagem, horários e vínculo: um guia simples para escolher um psicólogo online com segurança.",
         "secoes": [
             ("Confira o registro", ["Todo psicólogo tem registro no Conselho Regional de Psicologia. Você pode consultar no Cadastro Nacional de Psicólogos, no site do CFP. O Guilherme é CRP 04/40972."]),
-            ("Conheça a abordagem", ["Cada profissional trabalha de um jeito. Na Rede Nexo, a escuta é psicanalítica: partimos das suas palavras e da sua história."]),
+            ("Conheça a abordagem", ["Cada profissional trabalha de um jeito. No Grupo Nexo, a escuta é psicanalítica: partimos das suas palavras e da sua história."]),
             ("Combine o prático", ["Horários, frequência, valores e forma de pagamento devem ser combinados antes de começar."]),
         ],
         "faq": [
@@ -709,7 +709,7 @@ GUIAS: list[dict] = [
         "title": "Psicólogo em Belo Horizonte (BH) · Terapia online",
         "descricao": "Psicólogo e psicanalista em Belo Horizonte com atendimento 100% online para adultos e casais de BH, de Minas e de todo o Brasil.",
         "secoes": [
-            ("De BH para onde você estiver", ["A Rede Nexo é de Belo Horizonte e atende 100% online, por videochamada. Você pode estar em BH, na região metropolitana, em outra cidade ou fora do Brasil."]),
+            ("De BH para onde você estiver", ["O Grupo Nexo é de Belo Horizonte e atende 100% online, por videochamada. Você pode estar em BH, na região metropolitana, em outra cidade ou fora do Brasil."]),
             ("Quem atende", ["Guilherme Esteves Sacramento, psicólogo e psicanalista (CRP 04/40972), atende adultos e casais. Gisele Miranda Esteves, psicanalista, atende adultos e casais, com foco em mulheres."]),
             ("Horários", ["Segunda a sexta, das 9h às 19h, e sábado, das 9h às 17h (horário de Brasília). Sessões de 50 minutos."]),
         ],

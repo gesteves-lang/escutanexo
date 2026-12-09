@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block titulo %}{{ g.title }}{% if g.title | length < 50 %} · Rede Nexo{% endif %}{% endblock %}
+{% block titulo %}{{ g.title }}{% if g.title | length < 50 %} · Grupo Nexo{% endif %}{% endblock %}
 {% block descricao %}{{ g.descricao }}{% endblock %}
 {% block cabeca %}<script type="application/ld+json">{{ {
  "@context": "https://schema.org",
  "@graph": [
   {"@type": "Article", "headline": g.h1, "description": g.descricao, "inLanguage": "pt-BR", "mainEntityOfPage": SITE_URL ~ "/guia/" ~ g.slug,
    "author": {"@type": "Person", "name": "Guilherme Esteves Sacramento", "jobTitle": "Psicólogo e psicanalista", "identifier": "CRP 04/40972"},
-   "publisher": {"@type": "Organization", "name": "Rede Nexo", "logo": {"@type": "ImageObject", "url": SITE_URL ~ "/static/img/icone-512.png"}}},
+   "publisher": {"@type": "Organization", "name": "Grupo Nexo", "logo": {"@type": "ImageObject", "url": SITE_URL ~ "/static/img/icone-512.png"}}},
   {"@type": "BreadcrumbList", "itemListElement": [
    {"@type": "ListItem", "position": 1, "name": "Início", "item": SITE_URL ~ "/"},
    {"@type": "ListItem", "position": 2, "name": "Terapia online", "item": SITE_URL ~ "/terapia-online"},

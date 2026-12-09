@@ -1,5 +1,5 @@
 {% extends "area.html" %}
-{% block titulo %}Conectar WhatsApp · Rede Nexo{% endblock %}
+{% block titulo %}Conectar WhatsApp · Grupo Nexo{% endblock %}
 {% block area %}
 {% if st.estado == 'SCAN_QR_CODE' %}<meta http-equiv="refresh" content="20">{% elif st.estado in ('STARTING', 'DESCONHECIDO') %}<meta http-equiv="refresh" content="5">{% endif %}
 <div class="cab"><div><h1 style="font-size:32px">WhatsApp de {{ nome_linha }}</h1>

@@ -1,4 +1,4 @@
-"""escutanexo.com: site da Rede Nexo (Psicologia, Psicanálise e Tecnologia)."""
+"""escutanexo.com: site do Grupo Nexo (Psicologia, Psicanálise e Tecnologia)."""
 from __future__ import annotations
 
 import logging
@@ -36,7 +36,7 @@ async def ciclo_de_vida(app: FastAPI):
         agendador.shutdown(wait=False)
 
 
-app = FastAPI(title="Rede Nexo", lifespan=ciclo_de_vida, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Grupo Nexo", lifespan=ciclo_de_vida, docs_url=None, redoc_url=None, openapi_url=None)
 class _Estaticos(StaticFiles):
     """Arquivos fixos (fotos, CSS, ícones) ficam guardados no navegador por 7 dias: o site abre mais rápido."""
 

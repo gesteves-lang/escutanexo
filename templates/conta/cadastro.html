@@ -1,5 +1,5 @@
 {% extends "conta/_caixa.html" %}
-{% block titulo %}Criar conta · Rede Nexo{% endblock %}
+{% block titulo %}Criar conta · Grupo Nexo{% endblock %}
 {% block caixa %}
 <h1 style="font-size:30px">Criar conta</h1>
 {% if guardar %}<p class="aviso info">Para guardar o que você preencheu, crie a sua conta (ou <a href="/entrar?proximo={{ proximo | urlencode }}">entre</a>, se já tiver). Logo depois, você volta para a mesma página e confirma.</p>{% endif %}
@@ -21,7 +21,7 @@
   <div class="campo"><label for="senha">Crie uma senha</label><input id="senha" type="password" name="senha" autocomplete="new-password" minlength="8" required>
     <p class="ajuda-campo">Pelo menos 8 caracteres, com letras e números.</p></div>
   <div class="campo"><label for="confirmar">Repita a senha</label><input id="confirmar" type="password" name="confirmar" autocomplete="new-password" required></div>
-  <div class="campo"><label for="como_conheceu">Como conheceu a Rede Nexo? <span class="mudo">(opcional)</span></label>
+  <div class="campo"><label for="como_conheceu">Como conheceu o Grupo Nexo? <span class="mudo">(opcional)</span></label>
     <select id="como_conheceu" name="como_conheceu"><option value="">Prefiro não dizer</option>{% for c in COMO_CONHECEU %}<option{% if f and f.como_conheceu == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
   <details class="responsavel" {{ 'open' if f and f.tem_responsavel }}><summary>Quem paga as sessões é outra pessoa? <span class="mudo">(ex.: pai ou mãe)</span></summary>
     <input type="hidden" name="tem_responsavel" value="" id="tem_responsavel">

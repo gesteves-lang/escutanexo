@@ -271,3 +271,29 @@ def test_visitante_ve_horarios_e_cria_conta_para_confirmar(client, db):
     r = client.post(f"/agendar/{prof.slug}", data={"horario": "2030-01-07T10:00:00-03:00"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/cadastro?proximo=%2Fagendar%2F")
     assert "horario%3D2030-01-07T10" in r.headers["location"]
+
+
+def test_bloqueio_de_horario_tira_so_aquele_trecho(client, db):
+    from app.models import Bloqueio
+    prof = _prof(db)
+    livres = horarios_livres(db, prof, dias=14)
+    dia_livre = next(d for d in livres if len(d.horarios) >= 3)
+    alvo = local(dia_livre.horarios[1])
+    entrar(client, "gesteves@escutanexo.com", "SenhaGui123")
+    token = csrf_de(client, "/admin/folgas")
+    r = client.post("/admin/folgas", data={
+        "csrf": token, "acao": "horario", "dia": alvo.date().isoformat(), "das": alvo.strftime("%H:%M"),
+        "as": (alvo + timedelta(hours=1)).strftime("%H:%M"), "semanal": "1", "motivo": "supervisão"}, follow_redirects=False)
+    assert r.status_code == 303 and "bloq=1" in r.headers["location"]
+    depois = {d.dia: d.horarios for d in horarios_livres(db, prof, dias=21)}
+    horas = [local(h) for h in depois[alvo.date()]]
+    assert alvo not in horas and local(dia_livre.horarios[0]) in horas and local(dia_livre.horarios[2]) in horas
+    semana_seguinte = alvo.date() + timedelta(days=7)
+    if semana_seguinte in depois:
+        assert alvo.time() not in [local(h).time() for h in depois[semana_seguinte]]
+    pagina = client.get(f"/admin/agenda?inicio={alvo.date().isoformat()}").text
+    assert "Bloqueado" in pagina and "supervisão" in pagina
+    b = db.query(Bloqueio).one()
+    assert b.semanal and b.so_horario
+    client.post("/admin/folgas", data={"csrf": token, "acao": "remover", "id": b.id})
+    assert alvo in [local(h) for d in horarios_livres(db, prof, dias=14) if d.dia == alvo.date() for h in d.horarios]

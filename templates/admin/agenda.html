@@ -1,5 +1,5 @@
 {% extends "area.html" %}
-{% block titulo %}Agenda · Rede Nexo{% endblock %}
+{% block titulo %}Agenda · Grupo Nexo{% endblock %}
 {% block area %}
 <div class="cab"><div><h1 style="font-size:32px">Agenda</h1><p>Semana de {{ segunda | data }}</p></div>
 <div class="acoes"><a class="bt linha peq" href="?inicio={{ anterior.isoformat() }}">← Anterior</a><a class="bt linha peq" href="/admin/agenda">Hoje</a><a class="bt linha peq" href="?inicio={{ proxima.isoformat() }}">Próxima →</a></div></div>
@@ -14,17 +14,20 @@
   </form></details>
 {% if ok %}<p class="aviso ok">Sessão marcada. Ela entra na sua Google Agenda com o link do Meet em até 5 minutos.</p>{% endif %}
 {% if erro %}<p class="aviso">{{ {'ocupado': 'Já existe sessão nesse horário. Para marcar mesmo assim, marque "Marcar mesmo se o horário estiver ocupado".', 'hora': 'Confira o dia e a hora.', 'paciente': 'Escolha o paciente.'}.get(erro, 'Não foi possível marcar.') }}</p>{% endif %}
-<div class="semana">{% for d, lista in dias %}
+<div class="semana">{% for d, lista, trechos, folga in dias %}
 <div class="dia {{ 'hoje' if d == hoje }}"><div class="dia-cab"><h4>{{ ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][loop.index0] }} {{ d.day }}/{{ d.month }}</h4>
 {% if d >= hoje %}<a class="mais" href="?inicio={{ segunda.isoformat() }}&novo={{ d.isoformat() }}#novo" aria-label="Adicionar horário em {{ d.day }}/{{ d.month }}" title="Adicionar horário">+</a>{% endif %}</div>
+{% if folga %}<p class="bloqueado">Folga (dia inteiro)</p>{% endif %}
+{% for t in trechos %}<p class="bloqueado" title="Horário bloqueado">Bloqueado {{ t }}</p>{% endfor %}
 {% for s in lista %}<details class="sess {{ s.status }}"><summary><b>{{ s.inicio | hora }}</b> {{ s.paciente.nome }}</summary>
   <form method="post" action="/admin/sessoes/{{ s.id }}" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="voltar" value="/admin/agenda?inicio={{ segunda.isoformat() }}">
     <p class="mudo" style="margin:0 0 6px"><span class="selo {{ s.status }}">{{ s.status }}</span></p>
-    {% if s.link_meet %}<p style="margin:0 0 6px"><a href="{{ s.link_meet }}">Abrir Meet</a></p>{% endif %}
+    {% if s.link_meet %}<p style="margin:0 0 6px"><a href="{{ s.link_meet }}" target="_blank" rel="noopener">Abrir Meet</a> <span class="mudo">({{ s.link_meet.split('/')[-1] }})</span></p>{% else %}<p class="mudo" style="margin:0 0 6px;font-size:13px">Link do Meet: ainda sendo criado na Google Agenda.</p>{% endif %}
     <div style="display:flex;gap:4px;flex-wrap:wrap"><button class="bt linha peq" name="acao" value="realizada">Realizada</button><button class="bt linha peq" name="acao" value="falta">Falta</button><button class="bt linha peq" name="acao" value="desmarcar" onclick="return confirm('Cancelar só esta sessão? O horário fixo continua.')">Cancelar só esta</button></div>
     <label class="check" style="font-size:13px"><input type="checkbox" name="avisar" checked> Avisar no WhatsApp ao cancelar</label>
     <label style="margin-top:8px;font-size:13px">Remarcar para</label><input type="datetime-local" name="novo_inicio" step="3600"><button class="bt peq" name="acao" value="remarcar" style="margin-top:6px">Remarcar</button>
     <label style="margin-top:8px;font-size:13px">Link do Meet</label><input type="text" name="link_meet" value="{{ s.link_meet }}"><button class="bt linha peq" name="acao" value="link" style="margin-top:6px">Salvar link</button>
   </form></details>
-{% else %}<p class="mudo" style="font-size:14px">Livre</p>{% endfor %}</div>{% endfor %}</div>
+{% else %}{% if not trechos and not folga %}<p class="mudo" style="font-size:14px">Livre</p>{% endif %}{% endfor %}
+{% if d >= hoje and not folga %}<a class="mudo" style="font-size:13px" href="/admin/folgas?dia={{ d.isoformat() }}#bh-dia">Bloquear horário</a>{% endif %}</div>{% endfor %}</div>
 {% endblock %}

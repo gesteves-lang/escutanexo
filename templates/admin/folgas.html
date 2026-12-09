@@ -1,25 +1,41 @@
 {% extends "area.html" %}
-{% block titulo %}Férias e folgas · Rede Nexo{% endblock %}
+{% block titulo %}Folgas e bloqueios · Grupo Nexo{% endblock %}
 {% block area %}
-<div class="cab"><div><h1 style="font-size:32px">Férias e folgas</h1>
-<p>Dias em que você não atende. Ninguém consegue marcar nesses dias, e as sessões que já estavam marcadas ficam desmarcadas.</p></div></div>
+<div class="cab"><div><h1 style="font-size:32px">Folgas e bloqueios</h1>
+<p>Dias inteiros ou só alguns horários em que você não atende. Ninguém consegue marcar nesses horários.</p></div></div>
 {% if n is not none %}<p class="aviso ok">Folga marcada. {{ n }} sessão(ões) desmarcada(s).</p>{% endif %}
+{% if bloq %}<p class="aviso ok">Horário bloqueado. Os pacientes não veem mais esse horário para marcar.</p>
+  {% if conflitos %}<p class="aviso">Atenção: já havia sessão marcada nesse horário ({{ conflitos }}). Ela continua marcada. Se quiser, cancele ou remarque na <a href="/admin/agenda">Agenda</a>.</p>{% endif %}{% endif %}
 <div class="grade g2">
+  <form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="horario">
+    <h3>Bloquear um horário</h3>
+    <p class="mudo" style="margin-top:0">Para um compromisso, a supervisão, o almoço. As sessões que já estão marcadas não são desmarcadas.</p>
+    <div class="grade g3"><div class="campo"><label for="bh-dia">Dia</label><input id="bh-dia" type="date" name="dia" min="{{ hoje.isoformat() }}" value="{{ dia or hoje.isoformat() }}" required></div>
+    <div class="campo"><label for="bh-das">Das</label><input id="bh-das" type="time" name="das" step="300" required></div>
+    <div class="campo"><label for="bh-as">Às</label><input id="bh-as" type="time" name="as" step="300" required></div></div>
+    <label class="check"><input type="checkbox" name="semanal" id="bh-semanal"> Repetir toda semana, neste dia da semana</label>
+    <div class="campo" id="bh-ate-campo" hidden><label for="bh-ate">Repetir até (em branco: por 1 ano)</label><input id="bh-ate" type="date" name="ate" min="{{ hoje.isoformat() }}"></div>
+    <div class="campo"><label for="bh-motivo">Anotação (só vocês veem)</label><input id="bh-motivo" type="text" name="motivo" maxlength="120" placeholder="Ex.: supervisão, almoço, consulta médica"></div>
+    <button class="bt" type="submit">Bloquear horário</button></form>
   <form class="cartao" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="criar">
-    <h3>Marcar dias sem atendimento</h3>
+    <h3>Folga: dias inteiros</h3>
+    <p class="mudo" style="margin-top:0">Férias, feriados, congressos. As sessões desses dias ficam desmarcadas.</p>
     <div class="grade g2"><div class="campo"><label for="inicio">De</label><input id="inicio" type="date" name="inicio" min="{{ hoje.isoformat() }}" required></div>
     <div class="campo"><label for="fim">Até (inclusive)</label><input id="fim" type="date" name="fim" min="{{ hoje.isoformat() }}"></div></div>
     <p class="ajuda-campo">Para um dia só, deixe "Até" em branco.</p>
     <div class="campo"><label for="motivo">Anotação (só vocês veem)</label><input id="motivo" type="text" name="motivo" maxlength="120" placeholder="Ex.: férias, feriado, congresso"></div>
     <label class="check"><input type="checkbox" name="avisar" checked> Avisar no WhatsApp os pacientes que tinham sessão nesses dias</label>
     <button class="bt" type="submit">Marcar folga</button></form>
-  <div class="cartao"><h3>Próximas folgas</h3>
-    {% for b in lista %}
-      <form method="post" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--linha)">
-        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="remover"><input type="hidden" name="id" value="{{ b.id }}"><input type="hidden" name="avisar" value="1">
-        <div><b>{{ b.inicio | data }}{% if b.fim != b.inicio %} a {{ b.fim | data }}{% endif %}</b>{% if b.motivo %}<br><span class="mudo">{{ b.motivo }}</span>{% endif %}</div>
-        <button class="bt linha peq" type="submit" title="As sessões voltam a valer e os pacientes são avisados">Tirar folga</button></form>
-    {% else %}<p class="mudo">Nenhuma folga marcada.</p>{% endfor %}
-  </div>
 </div>
+<div class="cartao" style="margin-top:18px"><h3>Próximas folgas e bloqueios</h3>
+  {% for b in lista %}
+    <form method="post" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--linha)">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="remover"><input type="hidden" name="id" value="{{ b.id }}"><input type="hidden" name="avisar" value="1">
+      <div>{% if b.so_horario %}<b>{% if b.semanal %}Toda {{ ['segunda','terça','quarta','quinta','sexta','sábado','domingo'][b.inicio.weekday()] }}{% else %}{{ b.inicio | data }}{% endif %}, das {{ b.hora_inicio.strftime('%H:%M') }} às {{ b.hora_fim.strftime('%H:%M') }}</b>{% if b.semanal %}<br><span class="mudo">até {{ b.fim | data }}</span>{% endif %}
+        {% else %}<b>{{ b.inicio | data }}{% if b.fim != b.inicio %} a {{ b.fim | data }}{% endif %}</b> <span class="mudo">(dia inteiro)</span>{% endif %}
+        {% if b.motivo %}<br><span class="mudo">{{ b.motivo }}</span>{% endif %}</div>
+      <button class="bt linha peq" type="submit" title="{{ 'O horário volta a ficar livre' if b.so_horario else 'As sessões voltam a valer e os pacientes são avisados' }}">{{ 'Liberar horário' if b.so_horario else 'Tirar folga' }}</button></form>
+  {% else %}<p class="mudo">Nada marcado.</p>{% endfor %}
+</div>
+<script>{const c=document.getElementById('bh-semanal'),a=document.getElementById('bh-ate-campo');c&&c.addEventListener('change',()=>{a.hidden=!c.checked})}</script>
 {% endblock %}

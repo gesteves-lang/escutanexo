@@ -154,10 +154,19 @@ def agenda(request: Request, inicio: str = "", db: Session = Depends(get_db), ad
     segunda = base - timedelta(days=base.weekday())
     de = utc(combinar_local(segunda, time(0)))
     sessoes = _minhas_sessoes(db, admin, de, de + timedelta(days=7))
+    from app.agenda import dias_bloqueados
+    from app.models import Bloqueio
+    folgas = dias_bloqueados(db, admin.profissional_id, segunda, segunda + timedelta(days=6))
+    bloqueios = db.scalars(select(Bloqueio).where(Bloqueio.profissional_id == admin.profissional_id,
+                                                  Bloqueio.hora_inicio.is_not(None), Bloqueio.fim >= segunda,
+                                                  Bloqueio.inicio <= segunda + timedelta(days=6))).all()
     dias = []
     for n in range(6):
         d = segunda + timedelta(days=n)
-        dias.append((d, [s for s in sessoes if local(s.inicio).date() == d]))
+        trechos = [f"{b.hora_inicio.strftime('%H:%M')}–{b.hora_fim.strftime('%H:%M')}" + (f" · {b.motivo}" if b.motivo else "")
+                   for b in sorted(bloqueios, key=lambda b: b.hora_inicio)
+                   if b.inicio <= d <= b.fim and (not b.semanal or d.weekday() == b.inicio.weekday())]
+        dias.append((d, [s for s in sessoes if local(s.inicio).date() == d], trechos, d in folgas))
     pacientes = db.scalars(select(Usuario).where(Usuario.papel == "paciente", Usuario.profissional_id == admin.profissional_id,
                                                  Usuario.situacao == "ativo").order_by(Usuario.nome)).all()
     return pagina(request, "admin/agenda.html", {
@@ -582,7 +591,10 @@ def folgas(request: Request, db: Session = Depends(get_db), admin: Usuario = Dep
     lista = db.scalars(select(Bloqueio).where(Bloqueio.profissional_id == admin.profissional_id, Bloqueio.fim >= hoje)
                        .order_by(Bloqueio.inicio)).all()
     return pagina(request, "admin/folgas.html", {"lista": lista, "aba": "folgas", "hoje": hoje,
-                                                 "n": request.query_params.get("n")})
+                                                 "n": request.query_params.get("n"),
+                                                 "bloq": request.query_params.get("bloq"),
+                                                 "conflitos": request.query_params.get("conflitos", ""),
+                                                 "dia": q if re.fullmatch(r"\d{4}-\d{2}-\d{2}", q := request.query_params.get("dia") or "") else ""})
 
 
 @router.post("/folgas")
@@ -605,6 +617,26 @@ async def folgas_acao(request: Request, db: Session = Depends(get_db), admin: Us
         if form.get("avisar"):
             avisar_folga(voltam, mantida=True)
         return RedirectResponse("/admin/folgas", status_code=303)
+    if form.get("acao") == "horario":
+        from datetime import time as _time
+        from urllib.parse import quote
+
+        from app.agenda import criar_bloqueio_horario
+        try:
+            inicio = _date.fromisoformat(form.get("dia") or "")
+            semanal = bool(form.get("semanal"))
+            fim = _date.fromisoformat(form.get("ate")) if semanal and form.get("ate") else (
+                inicio + timedelta(days=364) if semanal else inicio)
+            b, no_trecho = criar_bloqueio_horario(
+                db, prof, inicio, fim, _time.fromisoformat(form.get("das") or ""), _time.fromisoformat(form.get("as") or ""),
+                semanal, (form.get("motivo") or "").strip())
+        except (ValueError, AgendaErro) as e:
+            db.rollback()
+            raise HTTPException(400, str(e) if isinstance(e, AgendaErro) else "Confira o dia e os horários.")
+        registrar_acesso(db, request, admin, "horario_bloqueado", f"{inicio} {b.hora_inicio}-{b.hora_fim}")
+        db.commit()
+        nomes = "; ".join(f"{local(s.inicio).strftime('%d/%m %H:%M')} {s.paciente.primeiro_nome}" for s in no_trecho[:8])
+        return RedirectResponse(f"/admin/folgas?bloq=1&conflitos={quote(nomes)}", status_code=303)
     try:
         inicio = _date.fromisoformat(form.get("inicio") or "")
         fim = _date.fromisoformat(form.get("fim") or "") if form.get("fim") else inicio

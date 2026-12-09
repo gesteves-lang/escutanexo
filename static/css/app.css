@@ -276,3 +276,4 @@ details.responsavel[open] summary{margin-bottom:10px}
 /* Início no celular: só os 10 temas mais procurados; o resto fica na página de temas */
 .so-cel{display:none}
 @media (max-width:640px){.temas-home .chip.extra{display:none}.so-cel{display:inline}.so-pc{display:none}}
+.bloqueado{margin:4px 0;padding:6px 8px;border-radius:8px;background:repeating-linear-gradient(135deg,var(--linha) 0 6px,transparent 6px 12px);font-size:13px;font-weight:600;color:var(--texto,inherit)}

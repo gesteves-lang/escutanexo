@@ -151,7 +151,11 @@ class HorarioFixo(Base):
 
 
 class Bloqueio(Base):
-    """Dias sem atendimento (férias, feriados, folgas) de um/uma profissional."""
+    """Dias ou horários sem atendimento de um/uma profissional.
+
+    Sem `hora_inicio`: o dia inteiro (férias, feriados, folgas), de `inicio` a `fim`.
+    Com `hora_inicio`/`hora_fim`: só esse trecho de horário, em cada dia de `inicio` a `fim`;
+    com `semanal`, só no dia da semana de `inicio` (ex.: supervisão toda terça, 12h às 13h)."""
 
     __tablename__ = "bloqueios"
 
@@ -160,7 +164,14 @@ class Bloqueio(Base):
     inicio: Mapped[date] = mapped_column(Date)
     fim: Mapped[date] = mapped_column(Date)
     motivo: Mapped[str] = mapped_column(String(120), default="")
+    hora_inicio: Mapped[time | None] = mapped_column(Time, nullable=True)
+    hora_fim: Mapped[time | None] = mapped_column(Time, nullable=True)
+    semanal: Mapped[bool] = mapped_column(Boolean, default=False)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora)
+
+    @property
+    def so_horario(self) -> bool:
+        return self.hora_inicio is not None
 
 
 class Sessao(Base):

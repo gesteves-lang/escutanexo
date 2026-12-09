@@ -81,11 +81,26 @@ def _ocupados(db: Session, profissional_id: int, de: datetime, ate: datetime) ->
     return ocupados
 
 
-def _conflita(inicio: datetime, ocupados: set[datetime]) -> bool:
+def _conflita(inicio: datetime, ocupados: set[datetime], trechos: list[tuple[datetime, datetime]] | None = None) -> bool:
     for o in ocupados:
         if abs((inicio - o).total_seconds()) < PASSO.total_seconds():
             return True
-    return False
+    fim = inicio + DURACAO
+    return any(inicio < t_fim and fim > t_ini for t_ini, t_fim in (trechos or []))
+
+
+def trechos_bloqueados(db: Session, profissional_id: int, de: date, ate: date) -> list[tuple[datetime, datetime]]:
+    """Horários bloqueados (não o dia todo) entre duas datas, como intervalos em UTC."""
+    trechos: list[tuple[datetime, datetime]] = []
+    for b in db.scalars(select(Bloqueio).where(Bloqueio.profissional_id == profissional_id,
+                                               Bloqueio.hora_inicio.is_not(None),
+                                               Bloqueio.fim >= de, Bloqueio.inicio <= ate)):
+        d = max(b.inicio, de)
+        while d <= min(b.fim, ate):
+            if not b.semanal or d.weekday() == b.inicio.weekday():
+                trechos.append((utc(combinar_local(d, b.hora_inicio)), utc(combinar_local(d, b.hora_fim))))
+            d += timedelta(days=1)
+    return trechos
 
 
 def horarios_do_dia(prof: Profissional, dia: date) -> list[datetime]:
@@ -103,12 +118,15 @@ def horarios_do_dia(prof: Profissional, dia: date) -> list[datetime]:
 
 
 def horario_ocupado(db: Session, profissional_id: int, inicio_utc: datetime) -> bool:
-    return _conflita(inicio_utc, _ocupados(db, profissional_id, inicio_utc, inicio_utc))
+    dia = local(inicio_utc).date()
+    return _conflita(inicio_utc, _ocupados(db, profissional_id, inicio_utc, inicio_utc),
+                     trechos_bloqueados(db, profissional_id, dia, dia))
 
 
 def dias_bloqueados(db: Session, profissional_id: int, de: date, ate: date) -> set[date]:
     dias: set[date] = set()
     for b in db.scalars(select(Bloqueio).where(Bloqueio.profissional_id == profissional_id,
+                                               Bloqueio.hora_inicio.is_(None),
                                                Bloqueio.fim >= de, Bloqueio.inicio <= ate)):
         d = max(b.inicio, de)
         while d <= min(b.fim, ate):
@@ -131,6 +149,7 @@ def horarios_livres(db: Session, prof: Profissional, dias: int = 21, a_partir: d
     ate = utc(combinar_local(inicio_dia + timedelta(days=dias), time(23, 59)))
     ocupados = _ocupados(db, prof.id, de, ate)
     folgas = dias_bloqueados(db, prof.id, inicio_dia, inicio_dia + timedelta(days=dias))
+    trechos = trechos_bloqueados(db, prof.id, inicio_dia, inicio_dia + timedelta(days=dias))
     resultado: list[DiaLivre] = []
     for n in range(dias):
         dia = inicio_dia + timedelta(days=n)
@@ -138,7 +157,7 @@ def horarios_livres(db: Session, prof: Profissional, dias: int = 21, a_partir: d
             continue
         livres = [
             h for h in horarios_do_dia(prof, dia)
-            if utc(h) >= limite_antecedencia and not _conflita(utc(h), ocupados)
+            if utc(h) >= limite_antecedencia and not _conflita(utc(h), ocupados, trechos)
         ]
         if livres:
             resultado.append(DiaLivre(dia, livres))
@@ -156,9 +175,10 @@ def horario_esta_livre_para_fixo(db: Session, prof: Profissional, inicio_local: 
     de = utc(inicio_local)
     ate = de + timedelta(weeks=SEMANAS_GERADAS)
     ocupados = _ocupados(db, prof.id, de, ate)
+    trechos = trechos_bloqueados(db, prof.id, local(de).date(), local(ate).date())
     cursor = de
     while cursor <= ate:
-        if _conflita(cursor, ocupados):
+        if _conflita(cursor, ocupados, trechos):
             return False
         cursor = utc(combinar_local(local(cursor).date() + timedelta(days=frequencia_dias), local(de).time()))
     return True
@@ -321,6 +341,29 @@ def criar_bloqueio(db: Session, prof: Profissional, inicio: date, fim: date, mot
         s.status = "desmarcada"
         s.bloqueio_id = b.id
     return b, afetadas
+
+
+def criar_bloqueio_horario(db: Session, prof: Profissional, inicio: date, fim: date, hora_inicio: time, hora_fim: time,
+                           semanal: bool = False, motivo: str = "") -> tuple[Bloqueio, list[Sessao]]:
+    """Bloqueia só um trecho de horário. Não desmarca nada: devolve as sessões que já estão nesse trecho,
+    para o/a profissional decidir o que fazer com elas."""
+    if fim < inicio:
+        raise AgendaErro("A data final vem antes da inicial.")
+    if hora_fim <= hora_inicio:
+        raise AgendaErro("O horário final precisa ser depois do inicial.")
+    if (fim - inicio).days > (366 if semanal else 120):
+        raise AgendaErro("Escolha um período de até 1 ano (toda semana) ou 4 meses (todos os dias).")
+    b = Bloqueio(profissional_id=prof.id, inicio=inicio, fim=fim, motivo=motivo[:120],
+                 hora_inicio=hora_inicio, hora_fim=hora_fim, semanal=semanal)
+    db.add(b)
+    db.flush()
+    trechos = trechos_bloqueados(db, prof.id, inicio, fim)
+    trechos = [t for t in trechos if local(t[0]).time() == hora_inicio]
+    no_trecho = [s for s in db.scalars(select(Sessao).where(
+        Sessao.profissional_id == prof.id, Sessao.status == "agendada", Sessao.inicio >= agora_utc(),
+        Sessao.inicio < utc(combinar_local(fim + timedelta(days=1), time(0, 0)))).order_by(Sessao.inicio))
+        if _conflita(utc(s.inicio), set(), trechos)]
+    return b, no_trecho
 
 
 def remover_bloqueio(db: Session, b: Bloqueio) -> list[Sessao]:

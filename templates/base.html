@@ -6,22 +6,22 @@
 <title>{% block titulo %}Grupo Nexo · Terapia online para adultos e casais{% endblock %}</title>
 <meta name="description" content="{% block descricao %}Terapia online para adultos e casais com Guilherme Esteves Sacramento, psicólogo e psicanalista (CRP 04/40972), e Gisele Miranda Esteves, psicanalista.{% endblock %}">
 <link rel="canonical" href="{{ SITE_URL }}{{ request.url.path }}">
-<link rel="icon" href="/static/img/icone-nexo.svg" type="image/svg+xml"><link rel="icon" href="/static/img/favicon.png" type="image/png">
+<link rel="icon" href="/static/img/icone-nexo.svg?v=2026" type="image/svg+xml"><link rel="icon" href="/static/img/favicon.png?v=2026" type="image/png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png?v=2026">
 <meta name="theme-color" content="#12273C">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Grupo Nexo">
 <meta property="og:site_name" content="Grupo Nexo">
 <meta property="og:title" content="{{ self.titulo() }}">
 <meta property="og:description" content="{{ self.descricao() }}">
-<meta property="og:image" content="{{ SITE_URL }}/static/img/casal-poltronas.jpg">
+<meta property="og:image" content="{{ SITE_URL }}/static/img/casal-2026.jpg">
 <meta property="og:locale" content="pt_BR">
 {% set T = TAGS() %}{% if T.google_verif %}<meta name="google-site-verification" content="{{ T.google_verif }}">{% endif %}{% if T.meta_verif %}<meta name="facebook-domain-verification" content="{{ T.meta_verif }}">{% endif %}
 {% block robos %}{% endblock %}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/app.css?v=19">
+<link rel="stylesheet" href="/static/css/app.css?v=20">
 <script>if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('mov')</script>
 {% block cabeca %}{% endblock %}
 </head>
@@ -29,7 +29,7 @@
 <a class="pular" href="#principal">Pular para o conteúdo</a>
 <header class="topo">
   <div class="in">
-    <a class="marca" href="/" aria-label="Grupo Nexo, página inicial"><img class="logo-topo" src="/static/img/logo-nexo-topo.svg" alt="Nexo" width="110" height="38"><small>Psicologia, Psicanálise<br>e Tecnologia</small></a>
+    <a class="marca" href="/" aria-label="Grupo Nexo, página inicial"><img class="logo-topo" src="/static/img/logo-nexo-topo.svg?v=2026" alt="Nexo" width="110" height="38"><small>Psicologia, Psicanálise<br>e Tecnologia</small></a>
     {% if usuario %}<a class="bt peq so-celular atalho" href="{{ '/admin' if usuario.eh_admin else '/painel' }}">Minha área</a>{% else %}<a class="bt peq so-celular atalho" href="/entrar">Entrar</a>{% endif %}
     <button class="abrir-menu" type="button" aria-expanded="false" aria-controls="menu-principal" aria-label="Abrir menu"><span></span><span></span><span></span></button>
     <nav class="menu" id="menu-principal" aria-label="Principal">

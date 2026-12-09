@@ -101,12 +101,18 @@ def semear(db: Session) -> None:
             prof.publico = dados["publico"]
     db.flush()
     _criar_admins(db)
-    if db.scalar(select(Artigo.id).limit(1)) is None:
-        profs = {p.slug: p for p in db.scalars(select(Profissional))}
-        for slug, titulo, tema, autor, resumo, corpo in ARTIGOS:
-            db.add(Artigo(slug=slug, titulo=titulo, tema=tema, autor_id=profs[autor].id, resumo=resumo, corpo=corpo))
+    from app import ajustes
+    # Os textos iniciais da Biblioteca entram só na primeira instalação. Depois disso a Biblioteca é de vocês:
+    # o que for excluído no admin não volta quando o site reinicia (pedido do Guilherme em 08/12/2026).
+    if ajustes.ler("biblioteca_semeada") != "sim":
+        if db.scalar(select(Artigo.id).limit(1)) is None:
+            profs = {p.slug: p for p in db.scalars(select(Profissional))}
+            for slug, titulo, tema, autor, resumo, corpo in ARTIGOS:
+                db.add(Artigo(slug=slug, titulo=titulo, tema=tema, autor_id=profs[autor].id, resumo=resumo, corpo=corpo))
+        db.commit()
+        garantir_ebooks(db)
+        ajustes.gravar(db, "biblioteca_semeada", "sim")
     db.commit()
-    garantir_ebooks(db)
 
 
 def _criar_admins(db: Session) -> None:

@@ -4,7 +4,7 @@
 {% block area %}
 <div class="cab"><div><h1 style="font-size:32px">Com quem você quer ser atendido(a)?</h1><p>Depois você escolhe o dia e a hora.</p></div></div>
 <div class="grade g2">{% for p in profissionais %}
-<a class="cartao prof" href="/agendar/{{ p.slug }}"><img src="/static/img/{{ 'guilherme' if p.slug == 'guilhermesteves' else 'gisele' }}-retrato-300.webp" alt="" width="150" height="188">
+<a class="cartao prof" href="/agendar/{{ p.slug }}"><img src="/static/img/{{ 'guilherme' if p.slug == 'guilhermesteves' else 'gisele' }}-foto-2026-300.webp" alt="" width="150" height="188">
 <div><h3>{{ p.nome }}</h3><p class="mudo">{{ p.titulo }}{% if p.registro %} · {{ p.registro }}{% endif %}<br>{{ p.publico }}</p><span class="bt peq">Ver horários</span></div></a>{% endfor %}</div>
 <div class="cartao" style="margin-top:18px;background:var(--painel)"><h3>Não sabe com quem marcar?</h3>
 <p>Os dois atendem adultos e casais, por videochamada. O Guilherme é psicólogo e psicanalista; a Gisele é psicanalista, com um foco especial no atendimento de mulheres. Se ficar em dúvida, mande uma mensagem que a gente ajuda a escolher.</p>

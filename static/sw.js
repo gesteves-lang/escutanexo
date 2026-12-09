@@ -1,7 +1,7 @@
 /* Grupo Nexo: permite instalar o site como aplicativo.
    Guarda só arquivos visuais (estilo e imagens). Páginas com dados pessoais nunca ficam guardadas no aparelho. */
-const VERSAO = 'nexo-v1';
-const BASICOS = ['/static/css/app.css?v=3', '/static/img/logo-nexo.png', '/static/img/icone-192.png', '/offline'];
+const VERSAO = 'nexo-v2';  /* troque a versão quando mudar fotos ou logo: apaga o que estava guardado */
+const BASICOS = ['/static/img/icone-192.png?v=2026', '/offline'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASICOS)).then(() => self.skipWaiting()));
 });
@@ -15,8 +15,9 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (url.pathname.startsWith('/static/')) {
-    e.respondWith(caches.match(req).then(r => r || fetch(req).then(resp => {
-      const copia = resp.clone(); caches.open(VERSAO).then(c => c.put(req, copia)); return resp;
+    e.respondWith(caches.open(VERSAO).then(c => c.match(req).then(guardado => {
+      const rede = fetch(req).then(resp => { if (resp.ok) c.put(req, resp.clone()); return resp; }).catch(() => guardado);
+      return guardado || rede;
     })));
     return;
   }

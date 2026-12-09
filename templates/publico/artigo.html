@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}{{ artigo.titulo }} · Grupo Nexo{% endblock %}
 {% block descricao %}{{ artigo.resumo if artigo.resumo | length >= 70 else (artigo.corpo | striptags | truncate(155)) }}{% endblock %}
-{% block cabeca %}{% set img = SITE_URL ~ artigo.capa if artigo.capa else ("https://i.ytimg.com/vi/" ~ artigo.video_youtube ~ "/hqdefault.jpg" if artigo.video_youtube else SITE_URL ~ "/static/img/casal-poltronas.jpg") %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "Book" if artigo.arquivo else "Article",
+{% block cabeca %}{% set img = SITE_URL ~ artigo.capa if artigo.capa else ("https://i.ytimg.com/vi/" ~ artigo.video_youtube ~ "/hqdefault.jpg" if artigo.video_youtube else SITE_URL ~ "/static/img/casal-2026.jpg") %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "Book" if artigo.arquivo else "Article",
  "headline": artigo.titulo, "description": (artigo.resumo or (artigo.corpo | striptags | truncate(155))),
  "image": [img], "inLanguage": "pt-BR", "isAccessibleForFree": true, "name": artigo.titulo,
  "url": SITE_URL ~ "/biblioteca/" ~ artigo.slug,

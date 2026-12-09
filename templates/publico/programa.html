@@ -2,9 +2,10 @@
 {% block titulo %}{{ prog.nome }} · Grupo Nexo{% endblock %}
 {% block descricao %}{{ prog.resumo }}{% endblock %}
 {% block corpo %}
-<section class="hero"><div class="in" style="grid-template-columns:1fr">
+<section class="hero"><div class="in{{ ' com-foto' if prog.foto }}"{% if not prog.foto %} style="grid-template-columns:1fr"{% endif %}>
   <div><span class="etiqueta">Programa do Grupo Nexo</span><h1>{{ prog.nome }}</h1><p class="lead">{{ prog.resumo }}</p>
   <div class="acoes"><a class="bt" href="/app/{{ prog.slug }}">Experimentar agora</a><a class="bt claro" href="/entrar?proximo=/app/{{ prog.slug }}">Entrar</a></div></div>
+  {% if prog.foto %}<img class="foto-item" src="{{ prog.foto }}" alt="" width="1200" height="800">{% endif %}
 </div></section>
 {% if det %}
 <section class="secao branca"><div class="in grade g2">
@@ -14,10 +15,8 @@
 </div></section>
 {% endif %}
 <section class="secao"><div class="in grade g3">
-  <div class="cartao"><h3>Privado</h3><p class="mudo">O que você escreve fica só com você. Você decide, registro por registro, se quer compartilhar com seu/sua profissional.</p></div>
-  <div class="cartao"><h3>No seu ritmo</h3><p class="mudo">Sem metas obrigatórias, sem pontuação. Use quando fizer sentido.</p></div>
-  <div class="cartao"><h3>Junto com a terapia</h3><p class="mudo">Os programas ajudam a levar temas para a sessão. Não substituem o atendimento.</p></div>
+  {% for n in range(1, 4) %}<div class="cartao"><h3>{{ T("programas.cartao" ~ n ~ "t") }}</h3><p class="mudo">{{ T("programas.cartao" ~ n) }}</p></div>{% endfor %}
 </div></section>
-<section class="faixa"><div class="in"><div><h2 style="margin:0">Quer conversar com alguém sobre isso?</h2><p>Os programas são um apoio entre as sessões. A terapia online com Guilherme ou Gisele é o lugar para aprofundar.</p></div>
+<section class="faixa"><div class="in"><div><h2 style="margin:0">{{ T("programas.chamada.titulo") }}</h2><p>{{ T("programas.chamada.texto") }}</p></div>
 <div class="acoes"><a class="bt" href="/agendar">Ver horários livres</a><a class="bt claro" href="/app/{{ prog.slug }}">Experimentar o programa</a></div></div></section>
 {% endblock %}

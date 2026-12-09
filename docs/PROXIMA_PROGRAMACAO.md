@@ -120,3 +120,11 @@ Adiada: o Guilherme vai mudar para o Simples Nacional e quer organizar a emissã
 - Trazer movimento suave: seções que aparecem devagar ao rolar a página, fotos que surgem com um leve deslizar, botões e cartões que reagem ao passar o mouse, troca de página mais suave.
 - Cuidados: movimento curto e calmo (combina com terapia); nada piscando ou pulando; sem deixar o site mais lento; desligar sozinho para quem pede "reduzir movimento" no celular (acessibilidade); o conteúdo continua visível mesmo se a animação não rodar (o Google precisa ler tudo).
 - Combinar com o Guilherme o "tanto" de movimento antes de programar: mostrar 2 ou 3 exemplos.
+
+## 10. Agenda: problemas ao reagendar (pedido em 09/12, à noite)
+Relato do Guilherme: quando ele reagenda uma sessão, **o link fica diferente** e, às vezes, **o paciente aparece duas vezes na agenda: na data antiga e na nova**. Quer aprimorar a agenda.
+
+O que já encontrei olhando o código (ainda não mexi):
+- **Sessão voltando na data antiga:** ao remarcar (`admin.py`, ação `remarcar`), a sessão é desligada do horário fixo (`horario_fixo_id = None`). Depois, a rotina que cria as sessões do horário fixo (`gerar_sessoes`, em `agenda.py`) não acha mais nenhuma sessão daquele horário fixo na data antiga e **cria de novo** a sessão no dia original. Resultado: duas sessões. Corrigir guardando a data original (ex.: um campo "remarcada de") ou mantendo o vínculo com o horário fixo, para a rotina saber que aquele dia já foi tratado.
+- **Link diferente:** ao remarcar, o evento antigo do Google é cancelado e um novo é criado; conferir se o novo evento usa o mesmo link que o paciente já recebeu (`link_meet`) ou se nasce com outro Meet. Regra: um link só por sessão, e o paciente sempre recebe o link certo depois de remarcar.
+- Aproveitar para: avisar o paciente da nova data (WhatsApp e e-mail), mostrar na agenda "remarcada de dd/mm", não deixar remarcar para horário bloqueado ou ocupado, e limpar as sessões duplicadas que já existem hoje.

@@ -3,23 +3,23 @@
 {% block descricao %}Terapia online com psicólogo e psicanalista para adultos: ansiedade, depressão, burnout, luto, relacionamentos, terapia de casal e autoestima.{% endblock %}
 {% block cabeca %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Terapia online: temas que atendemos", "url": SITE_URL ~ "/terapia-online", "hasPart": temas | map("tema_ld") | list} | tojson }}</script>{% endblock %}
 {% block corpo %}
-<section class="hero hero-tema"><div class="in" style="grid-template-columns:1fr"><div>
-  <span class="etiqueta">Atendimento online · adultos e casais</span>
-  <h1>Terapia online para o que você estiver vivendo</h1>
+<section class="hero hero-tema"><div class="in{{ ' com-foto' if foto_topo }}"{% if not foto_topo %} style="grid-template-columns:1fr"{% endif %}><div>
+  <span class="etiqueta">{{ T("temas.etiqueta") }}</span>
+  <h1>{{ T("temas.titulo") }}</h1>
   <form class="busca-grande" action="/busca" method="get" role="search" style="margin:14px 0 6px"><label for="q-temas" class="sr-only">Buscar um tema</label><input id="q-temas" type="search" name="q" placeholder="Busque com as suas palavras: ex. separação, não consigo dormir"><button class="bt" type="submit">Buscar</button></form>
-  <p class="lead">Atendemos adultos em todas as demandas de terapia. Abaixo estão os motivos mais comuns que levam as pessoas a procurar ajuda. Se o seu não estiver aqui, ele também cabe numa sessão.</p>
+  <p class="lead">{{ T("temas.texto") }}</p>
   <div class="acoes"><a class="bt" href="/agendar" data-evento="agendar_temas">Marcar a primeira sessão</a><a class="bt claro" href="/guia/como-saber-se-preciso-de-terapia">Como saber se preciso de terapia?</a></div>
-</div></div></section>
+</div>{% if foto_topo %}<img class="foto-item" src="{{ foto_topo }}" alt="" width="1200" height="800">{% endif %}</div></section>
 {% for g in grupos %}
 <section class="secao {{ loop.cycle('branca', 'creme') }}"><div class="in">
   <h2>{{ g }}</h2>
   <div class="grade g3">{% for t in temas if t.grupo == g %}
-    <a class="cartao tema-card" href="/terapia-online/{{ t.slug }}"><h3>{{ t.nome }}</h3><p class="mudo">{{ t.descricao | truncate(118) }}</p></a>
+    <a class="cartao tema-card" href="/terapia-online/{{ t.slug }}">{% if t.foto_p %}<img class="foto-cartao" src="{{ t.foto_p }}" alt="" width="800" height="533" loading="lazy">{% endif %}<h3>{{ t.nome }}</h3><p class="mudo">{{ t.descricao | truncate(118) }}</p></a>
   {% endfor %}</div>
 </div></section>
 {% endfor %}
 <section class="secao branca"><div class="in">
-  <h2>Dúvidas de quem está começando</h2>
-  <div class="grade g3">{% for g in guias %}<a class="cartao tema-card" href="/guia/{{ g.slug }}"><h3>{{ g.h1 }}</h3><p class="mudo">{{ g.descricao | truncate(110) }}</p></a>{% endfor %}</div>
+  <h2>{{ T("temas.guias.titulo") }}</h2>
+  <div class="grade g3">{% for g in guias %}<a class="cartao tema-card" href="/guia/{{ g.slug }}">{% if g.foto_p %}<img class="foto-cartao" src="{{ g.foto_p }}" alt="" width="800" height="533" loading="lazy">{% endif %}<h3>{{ g.h1 }}</h3><p class="mudo">{{ g.descricao | truncate(110) }}</p></a>{% endfor %}</div>
 </div></section>
 {% endblock %}

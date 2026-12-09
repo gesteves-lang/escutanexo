@@ -1,0 +1,16 @@
+{% extends "area.html" %}
+{% block titulo %}{{ nome_tipo }} · Textos do site · Grupo Nexo{% endblock %}
+{% block area %}
+<p class="mudo" style="margin:0 0 6px"><a href="/admin/textos">← Textos e fotos do site</a></p>
+<div class="cab"><div><h1 style="font-size:32px">{{ nome_tipo }}</h1>
+<p>Toque no que quer mudar. Em cada um dá para trocar os textos e colocar uma foto.</p></div></div>
+<div class="grade g2">
+{% for it in itens %}
+  <a class="cartao" href="/admin/textos/{{ tipo }}/{{ it.slug }}" style="display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit">
+    {% if it.foto_p %}<img src="{{ it.foto_p }}" alt="" width="96" height="64" style="width:96px;height:64px;object-fit:cover;border-radius:10px">{% endif %}
+    <div><h3 style="margin:0 0 4px">{{ it.nome or it.h1 }}</h3>
+    <p class="mudo" style="margin:0;font-size:14px">{% if it.alterados %}<span class="selo">texto alterado</span> {% endif %}{% if it.foto %}<span class="selo">com foto</span>{% endif %}{% if not it.alterados and not it.foto %}Original{% endif %}</p></div>
+  </a>
+{% endfor %}
+</div>
+{% endblock %}

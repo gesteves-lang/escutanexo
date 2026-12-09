@@ -303,3 +303,9 @@ details.responsavel[open] summary{margin-bottom:10px}
 }
 @keyframes entra{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes entra-foto{from{opacity:0;transform:translateY(20px) scale(.98)}to{opacity:1;transform:none}}
+
+/* Fotos opcionais de temas, guias e programas (enviadas pelo admin) */
+.hero .in.com-foto{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}
+.foto-item{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:18px;display:block}
+.foto-cartao{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:12px;display:block;margin:-4px 0 12px}
+@media (max-width:900px){.hero .in.com-foto{grid-template-columns:1fr}}

@@ -6,6 +6,7 @@
 {% if ok == 'textos' %}<p class="aviso ok">Textos salvos. Em até 30 segundos eles aparecem no site.</p>{% elif ok == 'foto' %}<p class="aviso ok">Foto atualizada.</p>{% endif %}
 
 <nav class="chips" aria-label="Ir para" style="margin-bottom:18px">
+  <a class="chip" href="/admin/textos/tema">Cada tema</a><a class="chip" href="/admin/textos/guia">Cada guia</a><a class="chip" href="/admin/textos/programa">Cada programa</a>
   <a class="chip" href="#fotos">Fotos</a>{% for pagina in grupos %}<a class="chip" href="#g{{ loop.index }}">{{ pagina }}</a>{% endfor %}
 </nav>
 
@@ -14,7 +15,8 @@
   <div class="grade g2">
   {% for f, url, trocada in fotos %}
     <div class="foto-campo">
-      <img src="{{ url }}" alt="" loading="lazy" style="width:100%;aspect-ratio:{{ f.largura }}/{{ f.altura }};object-fit:cover;border-radius:12px;max-height:260px">
+      {% if url %}<img src="{{ url }}" alt="" loading="lazy" style="width:100%;aspect-ratio:{{ f.largura }}/{{ f.altura }};object-fit:cover;border-radius:12px;max-height:260px">
+      {% else %}<div style="aspect-ratio:3/2;max-height:160px;border:2px dashed var(--linha);border-radius:12px;display:grid;place-items:center" class="mudo">Sem foto</div>{% endif %}
       <p style="margin:8px 0 6px"><b>{{ f.rotulo }}</b>{% if trocada %} <span class="selo">trocada</span>{% endif %}</p>
       <form method="post" enctype="multipart/form-data" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="foto"><input type="hidden" name="foto" value="{{ f.chave }}">
@@ -22,7 +24,7 @@
         <input id="arq-{{ f.chave }}" type="file" name="arquivo" accept="image/jpeg,image/png,image/webp,image/heic" required style="max-width:100%">
         <button class="bt peq" type="submit">Trocar foto</button></form>
       {% if trocada %}<form method="post" style="margin-top:6px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="foto_original"><input type="hidden" name="foto" value="{{ f.chave }}">
-        <button class="bt linha peq" type="submit">Voltar à foto original</button></form>{% endif %}
+        <button class="bt linha peq" type="submit">{{ 'Voltar à foto original' if f.padrao else 'Tirar a foto' }}</button></form>{% endif %}
     </div>
   {% endfor %}
   </div>
@@ -43,5 +45,7 @@
   <button class="bt" type="submit">Salvar textos de "{{ pagina }}"</button>
 </form>
 {% endfor %}
-<p class="mudo" style="margin-top:18px;font-size:14px">Os textos dos temas, dos guias, dos programas e das perguntas frequentes ainda são alterados por mim (Claude): é só me pedir.</p>
+<div class="cartao" style="margin-top:18px"><h2 style="font-size:22px;margin-top:0">Cada tema, guia e programa</h2>
+<p class="mudo">Os textos de cada tema (ansiedade, luto, casal…), de cada guia e de cada programa, com as perguntas frequentes e uma foto, ficam numa página própria:</p>
+<div class="acoes"><a class="bt peq" href="/admin/textos/tema">Temas</a><a class="bt peq" href="/admin/textos/guia">Guias</a><a class="bt peq" href="/admin/textos/programa">Programas</a></div></div>
 {% endblock %}

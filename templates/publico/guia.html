@@ -18,6 +18,7 @@
   <nav class="migalhas" aria-label="Você está em"><a href="/">Início</a> › <a href="/terapia-online">Terapia online</a> › <span>Guia</span></nav>
   <h1 style="margin-top:12px">{{ g.h1 }}</h1>
   <p class="lead" style="color:var(--mudo)">{{ g.descricao }}</p>
+  {% if g.foto %}<img class="foto-item" src="{{ g.foto }}" alt="" width="1200" height="800" style="margin:8px 0 18px">{% endif %}
   {% for titulo, pars in g.secoes %}<h2>{{ titulo }}</h2>{% for p in pars %}<p>{{ p }}</p>{% endfor %}{% endfor %}
   <h2>Perguntas frequentes</h2>
   <div class="faq">{% for q, r in g.faq %}<details><summary>{{ q }}</summary><p>{{ r }}</p></details>{% endfor %}</div>

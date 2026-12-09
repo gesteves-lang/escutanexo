@@ -30,6 +30,7 @@ def _t(chave, pagina, rotulo, padrao, longo=False):
 
 
 INICIO, GUI, GI, AGENDA, RODAPE = "Página inicial", "Página do Guilherme", "Página da Gisele", "Agendamento", "Rodapé (todas as páginas)"
+TEMAS_PG, PROG_PG = "Página de temas", "Página de programas"
 
 TEXTOS: list[Texto] = [
     # Página inicial
@@ -126,6 +127,40 @@ TEXTOS: list[Texto] = [
        "Os dois atendem adultos e casais, por videochamada. O Guilherme é psicólogo e psicanalista; a Gisele é psicanalista, "
        "com um foco especial no atendimento de mulheres. Se ficar em dúvida, mande uma mensagem que a gente ajuda a escolher.", True),
 
+    # Página de temas e partes iguais em todas as páginas de tema
+    _t("temas.etiqueta", TEMAS_PG, "Etiqueta acima do título", "Atendimento on-line · adultos e casais"),
+    _t("temas.titulo", TEMAS_PG, "Título", "Terapia on-line para o que você estiver vivendo"),
+    _t("temas.texto", TEMAS_PG, "Texto abaixo da busca",
+       "Atendemos adultos em todas as demandas de terapia. Abaixo estão os motivos mais comuns que levam as pessoas a "
+       "procurar ajuda. Se o seu não estiver aqui, ele também cabe numa sessão.", True),
+    _t("temas.guias.titulo", TEMAS_PG, "Título da parte dos guias", "Dúvidas de quem está começando"),
+    _t("temas.pagina.quem", TEMAS_PG, "Em cada tema: texto de \"Quem atende\"",
+       "Atendimento 100% on-line, por videochamada, para adultos no Brasil e no exterior.", True),
+    _t("temas.pagina.chamada.titulo", TEMAS_PG, "Em cada tema: faixa final, título", "Quer conversar sobre isso?"),
+    _t("temas.pagina.chamada.texto", TEMAS_PG, "Em cada tema: faixa final, texto",
+       "A primeira sessão é para nos conhecermos. Valores e horários são combinados antes de começar.", True),
+
+    # Página de programas e partes iguais em todas as páginas de programa
+    _t("programas.etiqueta", PROG_PG, "Etiqueta acima do título", "Para usar entre as sessões"),
+    _t("programas.titulo", PROG_PG, "Título", "Programas de autoconhecimento"),
+    _t("programas.texto", PROG_PG, "Texto abaixo do título",
+       "Cada programa é uma ferramenta simples para registrar, escrever e pensar sobre você. Seus registros são privados: "
+       "só você vê, a não ser que escolha compartilhar com seu/sua profissional.", True),
+    _t("programas.importante", PROG_PG, "Caixa \"Importante\"",
+       "Os programas não são terapia, não fazem diagnóstico e não substituem o atendimento com um profissional. "
+       "Em crise, ligue 188 (CVV, 24h, gratuito) ou 192 (SAMU).", True),
+    _t("programas.cartao1t", PROG_PG, "Em cada programa: 1º quadro, título", "Privado"),
+    _t("programas.cartao1", PROG_PG, "Em cada programa: 1º quadro, texto",
+       "O que você escreve fica só com você. Você decide, registro por registro, se quer compartilhar com seu/sua profissional.", True),
+    _t("programas.cartao2t", PROG_PG, "Em cada programa: 2º quadro, título", "No seu ritmo"),
+    _t("programas.cartao2", PROG_PG, "Em cada programa: 2º quadro, texto", "Sem metas obrigatórias, sem pontuação. Use quando fizer sentido.", True),
+    _t("programas.cartao3t", PROG_PG, "Em cada programa: 3º quadro, título", "Junto com a terapia"),
+    _t("programas.cartao3", PROG_PG, "Em cada programa: 3º quadro, texto",
+       "Os programas ajudam a levar temas para a sessão. Não substituem o atendimento.", True),
+    _t("programas.chamada.titulo", PROG_PG, "Em cada programa: faixa final, título", "Quer conversar com alguém sobre isso?"),
+    _t("programas.chamada.texto", PROG_PG, "Em cada programa: faixa final, texto",
+       "Os programas são um apoio entre as sessões. A terapia on-line com Guilherme ou Gisele é o lugar para aprofundar.", True),
+
     # Rodapé
     _t("rodape.texto", RODAPE, "Texto do rodapé",
        "Terapia on-line para adultos e casais, no Brasil e no exterior, com base em Belo Horizonte.", True),
@@ -147,6 +182,8 @@ FOTOS: list[Foto] = [
     Foto("casal", "Página inicial: foto de \"Como funciona\" (terapia de casal)", "casal-2026.webp", 1400, 900),
     Foto("guilherme", "Foto do Guilherme (página dele e cartões)", "guilherme-foto-2026.webp", 800, 1000),
     Foto("gisele", "Foto da Gisele (página dela e cartões)", "gisele-foto-2026.webp", 800, 1000),
+    Foto("temas_topo", "Página de temas: foto do topo (opcional)", "", 1200, 800),
+    Foto("programas_topo", "Página de programas: foto do topo (opcional)", "", 1200, 800),
 ]
 FOTOS_POR_CHAVE = {f.chave: f for f in FOTOS}
 
@@ -196,6 +233,8 @@ def FOTO(chave: str, pequena: bool = False) -> str:
     nome = _alterados().get("foto." + chave)
     if nome:
         return f"/midia/{nome.replace('.webp', '-p.webp') if pequena else nome}"
+    if not f.padrao:  # foto opcional: sem foto enviada, a página fica sem ela
+        return ""
     if pequena:
         return {"guilherme": "/static/img/guilherme-foto-2026-300.webp", "gisele": "/static/img/gisele-foto-2026-300.webp",
                 "inicio_dupla": "/static/img/inicio-dupla-800.webp", "casal": "/static/img/casal-2026-800.webp"}[chave]
@@ -209,13 +248,177 @@ def salvar_foto(chave: str, dados: bytes) -> str:
 
     from PIL import Image, ImageOps
 
-    f = FOTOS_POR_CHAVE[chave]
+    f = FOTOS_POR_CHAVE.get(chave) or Foto(chave, "", "", *TAMANHO_ITEM)
     im = ImageOps.exif_transpose(Image.open(io.BytesIO(dados))).convert("RGB")
     im = ImageOps.fit(im, (f.largura, f.altura), Image.LANCZOS, centering=(0.5, 0.35))
     PASTA_MIDIA.mkdir(parents=True, exist_ok=True)
-    nome = f"{chave}-{secrets.token_hex(4)}.webp"
+    nome = f"{chave.replace('.', '-')}-{secrets.token_hex(4)}.webp"
     im.save(PASTA_MIDIA / nome, quality=82)
     pequena = 300 if f.largura < f.altura else 800
     im.resize((pequena, round(pequena * f.altura / f.largura)), Image.LANCZOS).save(
         PASTA_MIDIA / nome.replace(".webp", "-p.webp"), quality=80)
     return nome
+
+
+# --- Temas, guias e programas ------------------------------------------------------------------
+# Cada tema, guia e programa tem seus campos; o que for alterado no admin fica em
+# "texto.<tipo>.<slug>.<campo>" (listas guardadas como JSON) e a foto opcional em "foto.<tipo>.<slug>".
+
+TAMANHO_ITEM = (1200, 800)
+
+
+@dataclass(frozen=True)
+class Campo:
+    nome: str
+    rotulo: str
+    tipo: str  # linha, texto, paragrafos, lista, faq, secoes
+    ajuda: str = ""
+
+
+_PARAG = "Separe os parágrafos com uma linha em branco."
+CAMPOS: dict[str, list[Campo]] = {
+    "tema": [
+        Campo("nome", "Nome curto (aparece nos cartões e nos botões)", "linha"),
+        Campo("h1", "Título da página", "linha"),
+        Campo("title", "Título que aparece no Google e na aba do navegador", "linha"),
+        Campo("descricao", "Resumo (aparece no cartão e no Google)", "texto"),
+        Campo("intro", "Abertura (logo abaixo do título)", "paragrafos", _PARAG),
+        Campo("aparece", "\"Como costuma aparecer\"", "lista", "Um item por linha."),
+        Campo("ajuda", "\"Como a terapia trabalha\"", "paragrafos", _PARAG),
+        Campo("urgente", "Caixa \"Importante\" (aviso em destaque)", "texto"),
+        Campo("faq", "Perguntas frequentes", "faq", "Para tirar uma pergunta, apague a pergunta e a resposta."),
+    ],
+    "guia": [
+        Campo("h1", "Título da página", "linha"),
+        Campo("title", "Título que aparece no Google e na aba do navegador", "linha"),
+        Campo("descricao", "Resumo (abaixo do título e no Google)", "texto"),
+        Campo("secoes", "Partes do texto", "secoes", "Cada parte tem um subtítulo e o texto. " + _PARAG
+              + " Para tirar uma parte, apague o subtítulo e o texto."),
+        Campo("faq", "Perguntas frequentes", "faq", "Para tirar uma pergunta, apague a pergunta e a resposta."),
+    ],
+    "programa": [
+        Campo("nome", "Nome do programa (aparece no menu e nos cartões)", "linha"),
+        Campo("resumo", "Resumo (cartões e abaixo do título)", "texto"),
+        Campo("para", "\"Para quem é\"", "texto"),
+        Campo("como", "\"Como funciona\" (passos)", "lista", "Um passo por linha."),
+    ],
+}
+TIPOS = {"tema": ("Temas", "/terapia-online/"), "guia": ("Guias", "/guia/"), "programa": ("Programas", "/programas/")}
+_LISTAS = {"paragrafos", "lista", "faq", "secoes"}
+
+
+def _originais(tipo: str) -> list[dict]:
+    if tipo == "tema":
+        from app.conteudo_temas import TEMAS
+        return TEMAS
+    if tipo == "guia":
+        from app.conteudo_temas import GUIAS
+        return GUIAS
+    from app.conteudo import DETALHES_PROGRAMAS, PROGRAMAS
+    return [{**p, **DETALHES_PROGRAMAS.get(p["slug"], {})} for p in PROGRAMAS]
+
+
+def campos(tipo: str, slug: str) -> list[Campo]:
+    if tipo == "programa" and slug == "biblioteca":  # a biblioteca não tem página de programa própria
+        return CAMPOS[tipo][:2]
+    return CAMPOS[tipo]
+
+
+def chave_item(tipo: str, slug: str, campo: str = "") -> str:
+    return f"texto.{tipo}.{slug}.{campo}" if campo else f"foto.{tipo}.{slug}"
+
+
+def _ler(campo: Campo, valor: str):
+    import json
+    if campo.tipo not in _LISTAS:
+        return valor
+    dados = json.loads(valor)
+    return [tuple(x) for x in dados] if campo.tipo in ("faq", "secoes") else dados
+
+
+def foto_item(tipo: str, slug: str, pequena: bool = False) -> str:
+    nome = _alterados().get(chave_item(tipo, slug))
+    if not nome:
+        return ""
+    return f"/midia/{nome.replace('.webp', '-p.webp') if pequena else nome}"
+
+
+def _mesclar(tipo: str, item: dict, alt: dict[str, str]) -> dict:
+    novo = dict(item)
+    alterados = []
+    for c in campos(tipo, item["slug"]):
+        v = alt.get(chave_item(tipo, item["slug"], c.nome))
+        if v:
+            try:
+                novo[c.nome] = _ler(c, v)
+                alterados.append(c.nome)
+            except ValueError:
+                pass
+    novo["alterados"] = alterados
+    novo["foto"] = foto_item(tipo, item["slug"])
+    novo["foto_p"] = foto_item(tipo, item["slug"], True)
+    return novo
+
+
+def itens(tipo: str) -> list[dict]:
+    """Temas, guias ou programas já com o que foi alterado no admin."""
+    alt = _alterados()
+    return [_mesclar(tipo, i, alt) for i in _originais(tipo)]
+
+
+def item(tipo: str, slug: str) -> dict | None:
+    return next((i for i in itens(tipo) if i["slug"] == slug), None)
+
+
+def original(tipo: str, slug: str) -> dict | None:
+    return next((i for i in _originais(tipo) if i["slug"] == slug), None)
+
+
+def ler_formulario(campo: Campo, form) -> object:
+    """Converte o que veio do formulário do admin para o formato do campo."""
+    import re
+
+    def limpo(nome):
+        return str(form.get(nome) or "").replace("\r\n", "\n").strip()
+
+    def paragrafos(txt):
+        return [" ".join(p.split()) for p in re.split(r"\n\s*\n", txt) if p.strip()]
+
+    n = campo.nome
+    if campo.tipo == "linha":
+        return " ".join(limpo(n).split())[:300]
+    if campo.tipo == "texto":
+        return limpo(n)[:3000]
+    if campo.tipo == "paragrafos":
+        return paragrafos(limpo(n)[:12000])
+    if campo.tipo == "lista":
+        return [" ".join(x.split()) for x in limpo(n)[:6000].split("\n") if x.strip()]
+    pares = []
+    for i in range(60):
+        a, b = f"{n}.a{i}", f"{n}.b{i}"
+        if a not in form and b not in form:
+            continue
+        x, y = " ".join(limpo(a).split())[:400], limpo(b)[:6000]
+        if campo.tipo == "faq":
+            y = " ".join(y.split())
+        else:
+            y = paragrafos(y)
+        if x and y:
+            pares.append((x, y))
+    return pares
+
+
+def para_guardar(campo: Campo, valor, padrao) -> str:
+    """Texto a guardar no banco: vazio (= original) quando ficou igual ao original ou em branco."""
+    import json
+    if not valor:
+        return ""
+    if campo.tipo in ("faq", "secoes"):
+        igual = [list(x) for x in valor] == [list(x) for x in (padrao or [])]
+    else:
+        igual = valor == padrao
+    if igual:
+        return ""
+    if campo.tipo in _LISTAS:
+        return json.dumps([list(x) for x in valor] if campo.tipo in ("faq", "secoes") else valor, ensure_ascii=False)
+    return valor

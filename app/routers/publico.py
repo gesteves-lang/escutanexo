@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import config
-from app.conteudo import DETALHES_PROGRAMAS, PROGRAMAS, PROGRAMAS_POR_SLUG
+from app import textos as tx
 from app.database import get_db
 from app.models import Artigo, Newsletter, Profissional, Usuario
 from app.security import csrf_confere, ip_do_pedido, limite_formularios
@@ -22,8 +22,8 @@ router = APIRouter()
 def inicio(request: Request, db: Session = Depends(get_db), usuario: Usuario | None = Depends(usuario_atual)):
     artigos = db.scalars(select(Artigo).where(Artigo.publicado.is_(True), Artigo.publico.is_(True))
                          .order_by(Artigo.criado_em.desc()).limit(3)).all()
-    from app.conteudo_temas import TEMAS
-    return pagina(request, "publico/inicio.html", {"profissionais": profissionais(db), "artigos": artigos, "temas": TEMAS})
+    return pagina(request, "publico/inicio.html", {"profissionais": profissionais(db), "artigos": artigos,
+                                                   "temas": tx.itens("tema")})
 
 
 @router.get("/guilhermesteves")
@@ -35,14 +35,13 @@ def perfil(request: Request, db: Session = Depends(get_db), usuario: Usuario | N
         raise HTTPException(404)
     artigos = db.scalars(select(Artigo).where(Artigo.autor_id == prof.id, Artigo.publicado.is_(True),
                                               Artigo.publico.is_(True)).order_by(Artigo.criado_em.desc()).limit(4)).all()
-    from app.conteudo_temas import TEMAS
-    temas = [t for t in TEMAS if not t.get("quem") or slug in t["quem"]]
+    temas = [t for t in tx.itens("tema") if not t.get("quem") or slug in t["quem"]]
     return pagina(request, f"publico/perfil_{slug}.html", {"prof": prof, "artigos": artigos, "temas": temas})
 
 
 @router.get("/programas")
 def programas_vitrine(request: Request, usuario: Usuario | None = Depends(usuario_atual)):
-    return pagina(request, "publico/programas.html", {"programas": PROGRAMAS})
+    return pagina(request, "publico/programas.html", {"programas": tx.itens("programa"), "foto_topo": tx.FOTO("programas_topo")})
 
 
 @router.get("/programas/{slug}")
@@ -51,14 +50,14 @@ def programa_vitrine(slug: str, request: Request, usuario: Usuario | None = Depe
         return RedirectResponse("/biblioteca", status_code=301)
     if slug == "checkin":  # o check-in saiu; o diário faz esse papel
         return RedirectResponse("/programas/meescuto", status_code=301)
-    prog = PROGRAMAS_POR_SLUG.get(slug)
+    prog = tx.item("programa", slug)
     if not prog:
         raise HTTPException(404)
     if usuario:
         return RedirectResponse(f"/app/{slug}", status_code=303)
-    from app.conteudo_temas import TEMAS_POR_SLUG
-    det = DETALHES_PROGRAMAS.get(slug, {})
-    temas = [TEMAS_POR_SLUG[t] for t in det.get("temas", []) if t in TEMAS_POR_SLUG]
+    por_slug = {t["slug"]: t for t in tx.itens("tema")}
+    temas = [por_slug[t] for t in prog.get("temas", []) if t in por_slug]
+    det = prog if prog.get("como") else {}
     return pagina(request, "publico/programa.html", {"prog": prog, "det": det, "temas": temas})
 
 
@@ -128,7 +127,7 @@ def robots():
 @router.get("/busca")
 def busca(request: Request, q: str = "", db: Session = Depends(get_db)):
     from app.busca import buscar, termo_para_contar
-    from app.conteudo_temas import TEMAS
+    TEMAS = tx.itens("tema")
     q = (q or "")[:120]
     r = buscar(db, q) if q.strip() else {"q": "", "risco": False, "resultados": []}
     termo = termo_para_contar(q)
@@ -161,13 +160,15 @@ def _contar_busca(db: Session, termo: str, achou: bool) -> None:
 
 @router.get("/terapia-online")
 def temas(request: Request):
-    from app.conteudo_temas import GRUPOS, GUIAS, TEMAS
-    return pagina(request, "publico/temas.html", {"temas": TEMAS, "grupos": GRUPOS, "guias": GUIAS})
+    from app.conteudo_temas import GRUPOS
+    return pagina(request, "publico/temas.html", {"temas": tx.itens("tema"), "grupos": GRUPOS, "guias": tx.itens("guia"),
+                                                  "foto_topo": tx.FOTO("temas_topo")})
 
 
 @router.get("/terapia-online/{slug}")
 def tema(slug: str, request: Request, db: Session = Depends(get_db)):
-    from app.conteudo_temas import ATUALIZADO, TEMAS_POR_SLUG
+    from app.conteudo_temas import ATUALIZADO
+    TEMAS_POR_SLUG = {x["slug"]: x for x in tx.itens("tema")}
     t = TEMAS_POR_SLUG.get(slug)
     if not t:
         raise HTTPException(404)
@@ -179,8 +180,9 @@ def tema(slug: str, request: Request, db: Session = Depends(get_db)):
 
 @router.get("/guia/{slug}")
 def guia(slug: str, request: Request, db: Session = Depends(get_db)):
-    from app.conteudo_temas import ATUALIZADO, GUIAS, GUIAS_POR_SLUG, TEMAS
-    g = GUIAS_POR_SLUG.get(slug)
+    from app.conteudo_temas import ATUALIZADO
+    GUIAS, TEMAS = tx.itens("guia"), tx.itens("tema")
+    g = next((x for x in GUIAS if x["slug"] == slug), None)
     if not g:
         raise HTTPException(404)
     outros = [x for x in GUIAS if x["slug"] != slug]
@@ -193,6 +195,7 @@ SITEMAP_REVISADO = "2026-12-03"  # atualize quando revisar textos das páginas f
 
 @router.get("/sitemap.xml")
 def sitemap(db: Session = Depends(get_db)):
+    from app.conteudo import PROGRAMAS
     from app.conteudo_temas import GUIAS, TEMAS
     urls = ["/", "/guilhermesteves", "/giselesteves", "/terapia-online", "/programas", "/biblioteca", "/instalar",
             "/privacidade", "/termos"]

@@ -11,7 +11,6 @@ import unicodedata
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.conteudo_temas import GUIAS, TEMAS
 from app.models import Artigo
 
 RISCO = re.compile(r"suicid|me matar|tirar (a|minha) (propria )?vida|nao quero (mais )?viver|vontade de morrer|"
@@ -86,14 +85,15 @@ def buscar(db: Session, q: str, limite: int = 12) -> dict:
     if not palavras and not frase:
         return {"q": q, "risco": risco, "resultados": []}
     res = []
-    for t in TEMAS:
+    from app import textos as tx
+    for t in tx.itens("tema"):
         extra = SINONIMOS.get(t["slug"], "")
         texto = " ".join(t.get("intro", []) + t.get("aparece", []) + t.get("ajuda", []))
         faq = " ".join(p + " " + r for p, r in t.get("faq", []))
         n = _pontos(palavras, frase, [(t["nome"], 6), (t["h1"], 4), (extra, 5), (t["descricao"], 2), (texto, 1), (faq, 1)])
         if n:
             res.append({"tipo": "Tema", "titulo": t["h1"], "url": f"/terapia-online/{t['slug']}", "resumo": t["descricao"], "n": n + 2})
-    for g in GUIAS:
+    for g in tx.itens("guia"):
         texto = " ".join(" ".join(ps) if isinstance(ps, list) else str(ps) for _, ps in g.get("secoes", []))
         n = _pontos(palavras, frase, [(g["h1"], 5), (g["descricao"], 2), (texto, 1)])
         if n:

@@ -1,16 +1,17 @@
 {% extends "base.html" %}
 {% block titulo %}Programas de autoconhecimento e saúde mental · Grupo Nexo{% endblock %}
-{% block descricao %}Diário, check-in de emoções, hábitos, habilidades emocionais, área do casal, orientação profissional, mentoria de vida e biblioteca. Gratuitos para quem tem conta.{% endblock %}
+{% block descricao %}Diário, hábitos, habilidades emocionais, área do casal, orientação profissional, mentoria de vida e biblioteca. Gratuitos para quem tem conta.{% endblock %}
 {% block corpo %}
-<section class="hero"><div class="in" style="grid-template-columns:1fr">
-  <div><span class="etiqueta">Para usar entre as sessões</span><h1>Programas de autoconhecimento</h1>
-  <p class="lead">Cada programa é uma ferramenta simples para registrar, escrever e pensar sobre você. Seus registros são privados: só você vê, a não ser que escolha compartilhar com seu/sua profissional.</p>
+<section class="hero"><div class="in{{ ' com-foto' if foto_topo }}"{% if not foto_topo %} style="grid-template-columns:1fr"{% endif %}>
+  <div><span class="etiqueta">{{ T("programas.etiqueta") }}</span><h1>{{ T("programas.titulo") }}</h1>
+  <p class="lead">{{ T("programas.texto") }}</p>
   <div class="acoes"><a class="bt" href="/app/meescuto">Experimentar sem conta</a><a class="bt claro" href="/entrar">Já tenho conta</a></div></div>
+  {% if foto_topo %}<img class="foto-item" src="{{ foto_topo }}" alt="" width="1200" height="800">{% endif %}
 </div></section>
 <section class="secao branca"><div class="in grade g2">
   {% for prog in programas %}
-  <a class="cartao" href="/programas/{{ prog.slug }}" style="display:grid;grid-template-columns:52px 1fr;gap:16px"><div class="icone">{{ icone(prog.icone) }}</div><div><h3>{{ prog.nome }}</h3><p class="mudo">{{ prog.resumo }}</p></div></a>
+  <a class="cartao" href="/programas/{{ prog.slug }}" style="display:grid;grid-template-columns:52px 1fr;gap:16px">{% if prog.foto_p %}<img class="foto-cartao" src="{{ prog.foto_p }}" alt="" width="800" height="533" loading="lazy" style="grid-column:1/-1;margin:0">{% endif %}<div class="icone">{{ icone(prog.icone) }}</div><div><h3>{{ prog.nome }}</h3><p class="mudo">{{ prog.resumo }}</p></div></a>
   {% endfor %}
 </div></section>
-<section class="secao creme"><div class="in"><div class="cartao"><h3>Importante</h3><p class="mudo">Os programas não são terapia, não fazem diagnóstico e não substituem o atendimento com um profissional. Em crise, ligue 188 (CVV, 24h, gratuito) ou 192 (SAMU).</p></div></div></section>
+<section class="secao creme"><div class="in"><div class="cartao"><h3>Importante</h3><p class="mudo">{{ T("programas.importante") }}</p></div></div></section>
 {% endblock %}

@@ -789,6 +789,78 @@ async def textos_salvar(request: Request, db: Session = Depends(get_db), admin: 
     return RedirectResponse("/admin/textos?ok=foto#fotos", status_code=303)
 
 
+@router.get("/textos/{tipo}")
+def textos_lista(tipo: str, request: Request, admin: Usuario = Depends(exigir_admin)):
+    from app import textos as tx
+    if tipo not in tx.TIPOS:
+        raise HTTPException(404)
+    return pagina(request, "admin/textos_lista.html", {"tipo": tipo, "nome_tipo": tx.TIPOS[tipo][0],
+                                                       "itens": tx.itens(tipo), "aba": "textos"})
+
+
+@router.get("/textos/{tipo}/{slug}")
+def textos_item(tipo: str, slug: str, request: Request, admin: Usuario = Depends(exigir_admin)):
+    from app import textos as tx
+    it = tx.item(tipo, slug) if tipo in tx.TIPOS else None
+    if not it:
+        raise HTTPException(404)
+    return pagina(request, "admin/textos_item.html", {
+        "tipo": tipo, "nome_tipo": tx.TIPOS[tipo][0], "endereco": tx.TIPOS[tipo][1] + slug, "it": it,
+        "orig": tx.original(tipo, slug), "campos": tx.campos(tipo, slug), "aba": "textos",
+        "ok": request.query_params.get("ok")})
+
+
+@router.post("/textos/{tipo}/{slug}")
+async def textos_item_salvar(tipo: str, slug: str, request: Request, db: Session = Depends(get_db),
+                             admin: Usuario = Depends(exigir_admin)):
+    from app import ajustes
+    from app import textos as tx
+    orig = tx.original(tipo, slug) if tipo in tx.TIPOS else None
+    if not orig:
+        raise HTTPException(404)
+    form = await _form(request)
+    acao = form.get("acao")
+    volta = f"/admin/textos/{tipo}/{slug}"
+    if acao == "textos":
+        mudou = 0
+        for c in tx.campos(tipo, slug):
+            chave = tx.chave_item(tipo, slug, c.nome)
+            valor = tx.para_guardar(c, tx.ler_formulario(c, form), orig.get(c.nome))
+            if valor != (tx._alterados().get(chave) or ""):
+                ajustes.gravar(db, chave, valor)
+                mudou += 1
+        ok = "textos"
+        registrar_acesso(db, request, admin, "textos_site", f"{tipo} {slug}: {mudou} campo(s)")
+    elif acao == "original":
+        for c in tx.campos(tipo, slug):
+            ajustes.gravar(db, tx.chave_item(tipo, slug, c.nome), "")
+        ok = "original"
+        registrar_acesso(db, request, admin, "textos_site", f"{tipo} {slug}: original")
+    elif acao == "foto":
+        arquivo: UploadFile | None = form.get("arquivo")
+        dados = await arquivo.read() if arquivo and getattr(arquivo, "filename", "") else b""
+        if not dados:
+            raise HTTPException(400, "Escolha a foto.")
+        if len(dados) > 15 * 1024 * 1024:
+            raise HTTPException(400, "Foto maior que 15 MB.")
+        try:
+            nome = tx.salvar_foto(f"{tipo}.{slug}", dados)
+        except Exception:
+            raise HTTPException(400, "Não consegui abrir essa imagem. Envie uma foto JPG, PNG ou WEBP.")
+        ajustes.gravar(db, tx.chave_item(tipo, slug), nome)
+        ok = "foto"
+        registrar_acesso(db, request, admin, "foto_site", f"{tipo} {slug}")
+    elif acao == "foto_tirar":
+        ajustes.gravar(db, tx.chave_item(tipo, slug), "")
+        ok = "foto_tirada"
+        registrar_acesso(db, request, admin, "foto_site", f"{tipo} {slug}: tirada")
+    else:
+        raise HTTPException(400)
+    tx.limpar_cache()
+    db.commit()
+    return RedirectResponse(f"{volta}?ok={ok}", status_code=303)
+
+
 # --- Ajustes (chave da devolutiva, link de avaliação) -------------------------
 
 @router.get("/ajustes")

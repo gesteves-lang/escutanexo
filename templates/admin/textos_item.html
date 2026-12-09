@@ -1,0 +1,52 @@
+{% extends "area.html" %}
+{% block titulo %}{{ it.nome or it.h1 }} · Textos do site · Grupo Nexo{% endblock %}
+{% block area %}
+<p class="mudo" style="margin:0 0 6px"><a href="/admin/textos">Textos e fotos do site</a> › <a href="/admin/textos/{{ tipo }}">{{ nome_tipo }}</a></p>
+<div class="cab"><div><h1 style="font-size:32px">{{ it.nome or it.h1 }}</h1>
+<p>Mude o que quiser e toque em <b>Salvar</b>. Em até 30 segundos aparece no site. Para desfazer um campo, apague tudo nele e salve: volta o original.
+{% if tipo != 'programa' or it.slug != 'biblioteca' %}<a href="{{ endereco }}" target="_blank" rel="noopener">Ver a página no site</a>{% endif %}</p></div></div>
+{% if ok == 'textos' %}<p class="aviso ok">Textos salvos. Em até 30 segundos eles aparecem no site.</p>
+{% elif ok == 'original' %}<p class="aviso ok">Pronto: voltaram todos os textos originais.</p>
+{% elif ok == 'foto' %}<p class="aviso ok">Foto colocada.</p>{% elif ok == 'foto_tirada' %}<p class="aviso ok">Foto retirada.</p>{% endif %}
+
+{% if tipo != 'programa' or it.slug != 'biblioteca' %}
+<div class="cartao" id="foto"><h2 style="font-size:22px;margin-top:0">Foto (opcional)</h2>
+  <p class="mudo" style="margin-top:0">{% if tipo == 'guia' %}Aparece abaixo do título do guia{% else %}Aparece no topo da página, ao lado do título{% endif %}, e pequena no cartão da lista. O site recorta no formato certo (deitada) e deixa leve sozinho.</p>
+  {% if it.foto %}<img src="{{ it.foto }}" alt="" style="width:100%;max-width:420px;aspect-ratio:3/2;object-fit:cover;border-radius:12px">{% endif %}
+  <form method="post" enctype="multipart/form-data" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="foto">
+    <label class="sr" for="arq-foto">Escolher foto</label>
+    <input id="arq-foto" type="file" name="arquivo" accept="image/jpeg,image/png,image/webp,image/heic" required style="max-width:100%">
+    <button class="bt peq" type="submit">{{ 'Trocar foto' if it.foto else 'Colocar foto' }}</button></form>
+  {% if it.foto %}<form method="post" style="margin-top:6px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="foto_tirar">
+    <button class="bt linha peq" type="submit">Tirar a foto</button></form>{% endif %}
+</div>
+{% endif %}
+
+<form class="cartao" method="post" style="margin-top:18px">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="textos">
+  <h2 style="font-size:22px;margin-top:0">Textos</h2>
+  {% for c in campos %}{% set v = it[c.nome] %}{% set alterado = c.nome in it.alterados %}
+  <div class="campo">
+    <label for="c-{{ c.nome }}">{{ c.rotulo }}{% if alterado %} <span class="selo">alterado</span>{% endif %}</label>
+    {% if c.ajuda %}<p class="ajuda-campo" style="margin-top:0">{{ c.ajuda }}</p>{% endif %}
+    {% if c.tipo == 'linha' %}<input id="c-{{ c.nome }}" type="text" name="{{ c.nome }}" value="{{ v or '' }}">
+    {% elif c.tipo == 'texto' %}<textarea id="c-{{ c.nome }}" name="{{ c.nome }}" rows="3">{{ v or '' }}</textarea>
+    {% elif c.tipo == 'paragrafos' %}<textarea id="c-{{ c.nome }}" name="{{ c.nome }}" rows="{{ [4, (v or [])|length * 4]|max }}">{{ (v or [])|join('\n\n') }}</textarea>
+    {% elif c.tipo == 'lista' %}<textarea id="c-{{ c.nome }}" name="{{ c.nome }}" rows="{{ [3, (v or [])|length + 1]|max }}">{{ (v or [])|join('\n') }}</textarea>
+    {% else %}{% set pares = (v or [])|list %}
+      {% for i in range(pares|length + 2) %}{% set par = pares[i] if i < pares|length else ('', '') %}
+      <div style="border-left:3px solid var(--linha);padding:4px 0 4px 12px;margin:10px 0">
+        <label class="sr" for="c-{{ c.nome }}-a{{ i }}">{{ 'Pergunta' if c.tipo == 'faq' else 'Subtítulo' }} {{ i + 1 }}</label>
+        <input id="c-{{ c.nome }}-a{{ i }}" type="text" name="{{ c.nome }}.a{{ i }}" value="{{ par[0] }}" placeholder="{{ ('Pergunta' if c.tipo == 'faq' else 'Subtítulo') ~ (' nova (opcional)' if i >= pares|length else '') }}">
+        <label class="sr" for="c-{{ c.nome }}-b{{ i }}">{{ 'Resposta' if c.tipo == 'faq' else 'Texto' }} {{ i + 1 }}</label>
+        <textarea id="c-{{ c.nome }}-b{{ i }}" name="{{ c.nome }}.b{{ i }}" rows="{{ 3 if c.tipo == 'faq' else 4 }}" placeholder="{{ 'Resposta' if c.tipo == 'faq' else 'Texto' }}" style="margin-top:6px">{{ par[1] if c.tipo == 'faq' else (par[1]|join('\n\n') if par[1] else '') }}</textarea>
+      </div>{% endfor %}
+    {% endif %}
+  </div>
+  {% endfor %}
+  <button class="bt" type="submit">Salvar textos</button>
+</form>
+{% if it.alterados %}<form method="post" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="original">
+  <button class="bt linha peq" type="submit">Voltar todos os textos ao original</button></form>{% endif %}
+{% endblock %}

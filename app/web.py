@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app import config
 from app.agenda import local
-from app.conteudo import AREAS_INTERESSE, AREAS_RODA, EMOCOES_POR_SLUG, PROGRAMAS
+from app.conteudo import AREAS_INTERESSE, AREAS_RODA, EMOCOES_POR_SLUG
 from app.database import get_db
 from app.models import Profissional, RegistroAcesso, Usuario
 from app.security import csrf_confere, ip_do_pedido, ler_sessao, obter_csrf, sessao_valida_para
@@ -79,12 +79,20 @@ def _id_tag(chave: str, padrao: str, formato: str) -> str:
     return valor if _re.fullmatch(formato, valor) else ""
 
 
-from app.textos import FOTO, T  # noqa: E402
+from app.textos import FOTO, T, itens as _itens  # noqa: E402
+
+
+class _Programas:
+    """Lista de programas com os nomes e resumos alterados no admin (lida a cada página)."""
+
+    def __iter__(self):
+        return iter(_itens("programa"))
+
 
 templates.env.globals.update(
     T=T,
     FOTO=FOTO,
-    PROGRAMAS=PROGRAMAS,
+    PROGRAMAS=_Programas(),
     COMO_CONHECEU=config.COMO_CONHECEU,
     LINK_SESSAO=lambda s: __import__('app.notificacoes', fromlist=['link_da_sessao']).link_da_sessao(s),
     DADOS_NOTA=__import__('app.nota_fiscal', fromlist=['dados_nota']).dados_nota,

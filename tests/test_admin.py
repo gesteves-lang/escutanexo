@@ -15,7 +15,7 @@ def _paciente_de(db, slug, nome="Paciente X", email=None):
 def test_cada_profissional_ve_so_os_proprios_pacientes(client, db):
     do_gui = _paciente_de(db, "guilhermesteves", "Paciente do Guilherme")
     da_gi = _paciente_de(db, "giselesteves", "Paciente da Gisele")
-    entrar(client, "giselesteves@escutanexo.com", "SenhaGi123")
+    entrar(client, "contatogiselemiranda@gmail.com", "SenhaGi123")
     lista = client.get("/admin/pacientes?situacao=todos").text
     assert "Paciente da Gisele" in lista and "Paciente do Guilherme" not in lista
     assert client.get(f"/admin/pacientes/{do_gui.id}").status_code == 404
@@ -98,7 +98,7 @@ def test_alerta_de_risco_aparece_para_o_profissional_sem_o_texto(client, db):
 
 
 def test_biblioteca_admin_cria_texto(client, db):
-    entrar(client, "giselesteves@escutanexo.com", "SenhaGi123")
+    entrar(client, "contatogiselemiranda@gmail.com", "SenhaGi123")
     token = csrf_de(client, "/admin/biblioteca/novo")
     r = client.post("/admin/biblioteca/novo", data={"csrf": token, "titulo": "Sobre o cansaço", "resumo": "Resumo",
                                                     "corpo": "Parágrafo um.\n\nParágrafo dois.", "tema": "Autoestima",
@@ -125,7 +125,7 @@ def test_newsletter_exporta_csv(client):
 
 
 def test_admin_altera_horarios(client, db):
-    entrar(client, "giselesteves@escutanexo.com", "SenhaGi123")
+    entrar(client, "contatogiselemiranda@gmail.com", "SenhaGi123")
     token = csrf_de(client, "/admin/horarios")
     r = client.post("/admin/horarios", data={"csrf": token, "ativo0": "1", "inicio0": "13:00", "fim0": "18:00"},
                     follow_redirects=False)
@@ -273,7 +273,7 @@ def test_ponte_google_agenda_e_emails(client, db):
     assert _cfg.sala_meet("giselesteves") == "https://meet.google.com/fix-aaaa-bbb"
     # desmarcar -> vai para a lista de cancelar
     client.post(f"/admin/sessoes/{s.id}", data={"csrf": token, "acao": "desmarcar"})
-    entrar(client, "giselesteves@escutanexo.com", "SenhaGi123")
+    entrar(client, "contatogiselemiranda@gmail.com", "SenhaGi123")
     token2 = csrf_de(client, "/admin")
     client.post(f"/admin/sessoes/{s.id}", data={"csrf": token2, "acao": "desmarcar"})
     r = client.get("/api/ponte/pendentes", headers={"X-Ponte": chave}).json()
@@ -287,3 +287,16 @@ def test_ponte_google_agenda_e_emails(client, db):
     assert r["emails"][0]["para"] == "x@exemplo.com"
     client.post("/api/ponte/confirmar", headers={"X-Ponte": chave}, content=_json.dumps({"emails": [r["emails"][0]["id"]]}))
     assert db.query(EmailFila).filter(EmailFila.enviado_em.is_(None)).count() == 0
+
+
+def test_login_antigo_da_gisele_vira_o_gmail_dela(client, db):
+    from app.models import Usuario
+    from app.seed import _trocar_login_gisele
+    from tests.conftest import entrar
+    gi = db.query(Usuario).filter_by(email="contatogiselemiranda@gmail.com").one()
+    gi.email = "giselesteves@escutanexo.com"
+    db.commit()
+    _trocar_login_gisele(db)
+    db.expire_all()
+    assert db.get(Usuario, gi.id).email == "contatogiselemiranda@gmail.com"
+    assert entrar(client, "contatogiselemiranda@gmail.com", "SenhaGi123").status_code == 303

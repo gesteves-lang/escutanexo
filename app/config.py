@@ -20,7 +20,7 @@ FUSO = ZoneInfo("America/Sao_Paulo")
 
 # Contas iniciais de administração (criadas na primeira vez que o site sobe)
 ADMIN_GUILHERME_EMAIL = _env("ADMIN_GUILHERME_EMAIL", "gesteves@escutanexo.com")
-ADMIN_GISELE_EMAIL = _env("ADMIN_GISELE_EMAIL", "giselesteves@escutanexo.com")
+ADMIN_GISELE_EMAIL = _env("ADMIN_GISELE_EMAIL", "contatogiselemiranda@gmail.com")  # login da Gisele (desde 29/12/2026)
 
 # Inteligência artificial (reflexões do diário). Sem chave, o botão some.
 ANTHROPIC_API_KEY = _env("ANTHROPIC_API_KEY")

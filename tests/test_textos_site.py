@@ -14,7 +14,7 @@ def _png():
 
 def test_admin_troca_texto_e_volta_ao_original(client, db, tmp_path, monkeypatch):
     assert "Atendimento on-line no Brasil e exterior" in client.get("/").text
-    entrar(client, "giselesteves@escutanexo.com", "SenhaGi123")
+    entrar(client, "contatogiselemiranda@gmail.com", "SenhaGi123")
     token = csrf_de(client, "/admin/textos")
     r = client.post("/admin/textos", data={"csrf": token, "acao": "textos", "t.inicio.titulo": "Título novo\n<b>sem html</b>"},
                     follow_redirects=False)
@@ -94,7 +94,7 @@ def test_admin_edita_tema_com_perguntas_e_foto(client, db, tmp_path, monkeypatch
 
 
 def test_admin_edita_programa_e_guia(client, db):
-    entrar(client, "giselesteves@escutanexo.com", "SenhaGi123")
+    entrar(client, "contatogiselemiranda@gmail.com", "SenhaGi123")
     token = csrf_de(client, "/admin/textos/programa/casais")
     client.post("/admin/textos/programa/casais", data={"csrf": token, "acao": "textos", "nome": "Espaço do casal",
                                                      "como": "Passo um\nPasso dois"})

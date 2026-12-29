@@ -91,7 +91,7 @@ Descrição: Pode ajudar a organizar os pensamentos, compreender suas emoções 
 
 ## 5. Administração: duas áreas, Guilherme e Gisele
 - Os dois como administradores, com acesso a **Ajustes (configurações)** e **Biblioteca**.
-- Situação hoje: a conta de administradora da Gisele já existe (giselesteves@escutanexo.com, que encaminha para o Gmail dela) e enxerga as mesmas abas. Falta ela **conseguir entrar**: mandar um link de acesso para ela criar a senha e testar junto.
+- Situação hoje: a conta de administradora da Gisele já existe (desde 29/12/2026 o login é contatogiselemiranda@gmail.com; o giselesteves@escutanexo.com só repassava os e-mails e o link de senha não chegava) e enxerga as mesmas abas. Falta ela **conseguir entrar**: mandar um link de acesso para ela criar a senha e testar junto.
 - Conferir que cada um vê os próprios pacientes e que Biblioteca e Ajustes são compartilhados.
 
 ## 6. Nova identidade visual

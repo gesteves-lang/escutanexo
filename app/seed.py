@@ -6,7 +6,7 @@ import os
 import secrets
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import config
@@ -101,6 +101,7 @@ def semear(db: Session) -> None:
             prof.publico = dados["publico"]
     db.flush()
     _criar_admins(db)
+    _trocar_login_gisele(db)
     from app import ajustes
     # Os textos iniciais da Biblioteca entram só na primeira instalação. Depois disso a Biblioteca é de vocês:
     # o que for excluído no admin não volta quando o site reinicia (pedido do Guilherme em 08/12/2026).
@@ -112,6 +113,22 @@ def semear(db: Session) -> None:
         db.commit()
         garantir_ebooks(db)
         ajustes.gravar(db, "biblioteca_semeada", "sim")
+    db.commit()
+
+
+def _trocar_login_gisele(db: Session) -> None:
+    """29/12/2026: a Gisele passa a entrar com o Gmail dela (o endereço @escutanexo.com só repassava os e-mails,
+    e o link de criar senha não chegava até ela)."""
+    antigo, novo = "giselesteves@escutanexo.com", config.ADMIN_GISELE_EMAIL.lower()
+    if antigo == novo:
+        return
+    u = db.scalar(select(Usuario).where(func.lower(Usuario.email) == antigo, Usuario.papel == "admin"))
+    if u is None:
+        return
+    if db.scalar(select(Usuario).where(func.lower(Usuario.email) == novo)):
+        log.warning("Login da Gisele não trocado: já existe outra conta com %s", novo)
+        return
+    u.email = novo
     db.commit()
 
 

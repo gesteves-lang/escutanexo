@@ -26,9 +26,13 @@
 {% elif st.estado == 'DESLIGADO' %}
   <div class="cartao"><h3>Ainda não ligado no servidor</h3><p class="mudo">Falta ligar o serviço de WhatsApp no servidor. O Claude faz isso.</p></div>
 {% elif st.estado == 'ERRO' %}
-  <div class="cartao"><h3>Não consegui falar com o serviço de WhatsApp</h3><p class="mudo">Ele pode estar iniciando. Recarregue a página em 1 minuto. ({{ st.erro }})</p></div>
+  <div class="cartao"><h3>Não consegui falar com o serviço de WhatsApp</h3><p class="mudo">Ele pode estar iniciando. Recarregue a página em 1 minuto. ({{ st.erro }})</p>
+  <form method="post" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="novo_qr"><input type="hidden" name="linha" value="{{ linha }}"><button class="bt" type="submit">Gerar um QR Code novo</button></form>
+  <p class="mudo" style="font-size:13px">Se ficar mais de 2 minutos aqui, a conexão travou: o site refaz sozinho, ou toque no botão acima. Depois é só ler o QR Code com o celular de novo.</p></div>
 {% else %}
-  <div class="cartao"><h3>Preparando a conexão…</h3><p class="mudo">Aguarde alguns segundos; a página se atualiza sozinha. ({{ st.estado }})</p></div>
+  <div class="cartao"><h3>Preparando a conexão…</h3><p class="mudo">Aguarde alguns segundos; a página se atualiza sozinha. ({{ st.estado }})</p>
+  <form method="post" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="novo_qr"><input type="hidden" name="linha" value="{{ linha }}"><button class="bt" type="submit">Gerar um QR Code novo</button></form>
+  <p class="mudo" style="font-size:13px">Se ficar mais de 2 minutos aqui, a conexão travou: o site refaz sozinho, ou toque no botão acima. Depois é só ler o QR Code com o celular de novo.</p></div>
 {% endif %}
 <p class="mudo" style="margin-top:18px">Atenção: o WhatsApp conectado aqui funciona como um "aparelho conectado". O site só usa esta conexão para enviar mensagens; não lê nem guarda as suas conversas.</p>
 {% endblock %}

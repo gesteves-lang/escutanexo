@@ -135,6 +135,11 @@ async def whatsapp_acao(request: Request, db: Session = Depends(get_db), admin: 
         prof = admin.profissional
         ok, _ = enviar_whatsapp(prof.whatsapp if prof else "", "Grupo Nexo: teste dos lembretes. Se chegou, está tudo certo.", linha)
         return RedirectResponse(f"/admin/whatsapp?linha={linha}&teste={'ok' if ok else 'falhou'}", status_code=303)
+    if form.get("acao") == "novo_qr":
+        whatsapp_conexao.refazer(linha)
+        registrar_acesso(db, request, admin, "whatsapp_novo_qr", linha)
+        db.commit()
+        return RedirectResponse(f"/admin/whatsapp?linha={linha}", status_code=303)
     if form.get("acao") == "desconectar":
         whatsapp_conexao.desconectar(linha)
         registrar_acesso(db, request, admin, "whatsapp_desconectado", linha)
